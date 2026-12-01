@@ -1084,8 +1084,8 @@ func _advance_enemy_lock() -> void:
 		enemy.locked_exertion = ""
 		enemy.exertion_lock_turns = 0
 
-# Every enemy still standing takes a turn, in slot order, attacking a random standing ally. Then every
-# ally's conditions tick once, and the turn goes back to the party.
+# A random enemy still standing attacks a random standing ally. Then every ally's conditions tick once,
+# and the turn goes back to the party.
 func enemy_turn():
 	_store_active_ally()
 	for member in party:
@@ -1095,16 +1095,25 @@ func enemy_turn():
 		return
 	# Record every ally's condition now, so a condition applied by any enemy this turn doesn't tick down straight away.
 	var conditions_at_turn_start: Array = party.map(func(member): return member["condition"])
-	for enemy_entry in enemies:
-		if enemy_entry["defeated"]:
-			continue
-		# Once the party is out of the fight, the remaining enemies have no one to attack.
-		if _living_allies().is_empty():
-			break
+	# Every conflagrant enemy burns at the start of the enemy turn, attacking or not, and may burn out.
+	for enemy_entry in _living_enemies():
 		_select_enemy(enemy_entry)
-		var battle_over: bool = await _enemy_attack()
-		if battle_over:
-			return
+		if enemy_condition != null and enemy_condition.custom_properties.get("is_conflagrant", false):
+			_apply_enemy_conflagrant_burn()
+			await _play_enemy_animation(&"enemy_damaged")
+			if await _resolve_enemy_defeat():
+				return
+	# One enemy attacks per enemy turn: a random index into the enemies still standing picks which.
+	var living_enemies := _living_enemies()
+	_select_enemy(living_enemies[randi_range(0, living_enemies.size() - 1)])
+	var battle_over: bool = await _enemy_attack()
+	if battle_over:
+		return
+	# Every enemy still standing counts its condition and exertion lock down, attacking or not.
+	for enemy_entry in _living_enemies():
+		_select_enemy(enemy_entry)
+		_advance_enemy_condition_turn()
+		_advance_enemy_lock()
 	# Allies who weren't targeted still take their own burn tick (an ally who already burned this turn
 	# doesn't burn again), and every standing ally's conditions count down. COUNTERING lasts until the end
 	# of the enemy turn, so it ends here if no enemy attacked that ally.
@@ -1121,18 +1130,9 @@ func enemy_turn():
 		return
 	_start_party_turn()
 
-# The active enemy's own attack: it burns first if it is conflagrant, then picks a random standing ally
-# and resolves one of its exertions on it, and finally its own condition and exertion lock count down.
-# Returns true if the battle has ended (every enemy defeated), so the enemy turn stops.
+# The active enemy's attack: it picks a random standing ally and resolves one of its exertions on it.
+# Returns true if the battle has ended (a counter defeated the last enemy), so the enemy turn stops.
 func _enemy_attack() -> bool:
-	# A conflagrant enemy burns at the start of its turn, and may burn out before it can act.
-	if enemy_condition != null and enemy_condition.custom_properties.get("is_conflagrant", false):
-		_apply_enemy_conflagrant_burn()
-		await _play_enemy_animation(&"enemy_damaged")
-		if await _resolve_enemy_defeat():
-			return true
-		if active_enemy["defeated"]:
-			return false
 	var living := _living_allies()
 	# Allies are ordered by id, so with AE (id 0) and Elizyka (id 1) both standing this rolls 0 or 1 to pick the target.
 	var target: Dictionary = living[randi_range(0, living.size() - 1)]
@@ -1207,8 +1207,6 @@ func _enemy_attack() -> bool:
 			return false
 	if not conflagrant_burn_applied_this_turn and condition != null and condition.custom_properties.get("is_conflagrant", false):
 		_apply_conflagrant_burn()
-	_advance_enemy_condition_turn()
-	_advance_enemy_lock()
 	return false
 
 # Restores every ally after a loss, shows the defeat text, and sends the player back to the first-floor scene.
