@@ -67,12 +67,30 @@ var party: Array[Dictionary] = []
 # The party entry and resource file of the ally the battle is currently resolving.
 var active_ally: Dictionary = {}
 var ally: Resource = null
-# The enemy's condition, counted down at the end of each enemy turn like an ally's.
+# The enemy slots in EnemiesController. Each is filled with its own copy of the contacted enemy's resource.
+const ENEMY_SLOTS := ["EnemiesController/1", "EnemiesController/2", "EnemiesController/3"]
+# Values that belong to one enemy. They are copied into the variables below while that enemy is active,
+# the same way ALLY_CONDITION_KEYS works for allies.
+const ENEMY_STATE_KEYS := ["current_enemy_WN", "enemy_condition", "enemy_condition_turns_remaining", "previous_enemy_exertion"]
+# One entry per enemy slot, holding its resource copy, its nodes, its own values and whether it is defeated.
+var enemies: Array[Dictionary] = []
+# The entry of the enemy the battle is currently resolving: the one attacking, or the one being hit.
+# `enemy` above is its resource.
+var active_enemy: Dictionary = {}
+# The active enemy's condition, counted down at the end of its own attack like an ally's.
 var enemy_condition: StatusEffect = null
 var enemy_condition_turns_remaining: int = 0
-# The enemy's ConditionIcon, placed over the top-right of the enemy sprite like the allies' icons over their portraits.
+# The active enemy's ConditionIcon. The icon keeps the spot and size it has in the editor.
 var enemy_condition_icon: TextureRect
-const ENEMY_CONDITION_ICON_OFFSET := Vector2(-20, -20)
+# Target selection after ASSAULT or an exertion that hits an enemy: the arrow over the chosen enemy is
+# shown and its name is in EnemyNamePanel. Left and right move between enemies still standing.
+var selecting_target: bool = false
+var target_index: int = 0
+# What to do once a target is confirmed, such as resolving ASSAULT on it.
+var target_action: Callable
+# The exertions that hit an enemy, so a target is picked before they resolve. Exertions on the ally
+# itself, like COUNTERSTROKE, resolve straight away.
+const ENEMY_TARGETED_EXERTIONS := ["JEST", "ASH"]
 const CONFLAGRANT_CONDITION_PATH := "res://scripts/res/conditions/conflagrant.tres"
 # ASH raises the active ally's EM to this for its own hit only.
 const ASH_EM := 1.1
@@ -87,36 +105,29 @@ const DIALOGUE_AUTO_CLOSE_SECONDS := 4.0
 
 # Initializes the battle scene, loads the enemy and ally resources, and decides who acts first based on ERL.
 func _ready():
-	enemy = _resolve_enemy_resource_for_id(State.active_enemy_id)
-	if enemy == null:
+	var enemy_base: Resource = _resolve_enemy_resource_for_id(State.active_enemy_id)
+	if enemy_base == null:
 		return
 
 	$ExertPanel.position = Vector2(381, 687)
 	$CombatDialogue.position = Vector2(381, 701)
-	$EnemyContainer/Damage.modulate.a = 0.0
+	$Textbox.position = Vector2(18, 9)
 
 	_build_party()
 	for container_name in ALL_ALLY_CONTAINERS:
 		var container: Control = get_node_or_null(container_name)
 		if container != null:
 			ally_container_layouts[container] = {"position": container.position, "visible": container.visible}
-	set_WN($EnemyContainer/ProgressBar, enemy.WN, enemy.WN)
-	$EnemyContainer/Enemy.texture = enemy.texture
+	_build_enemies(enemy_base)
+	_select_enemy(enemies[0])
+	# All the enemies are copies of the same resource, so they share one ERL for the race below.
+	current_enemy_ERL = enemy_base.ERL
+	# The enemy name panel is only shown while picking a target.
+	$EnemyNamePanel.hide()
 
-	current_enemy_WN = enemy.WN
-	current_enemy_ERL = enemy.ERL
-
-	enemy_condition_icon = $EnemyContainer/ConditionIcon
-	# EnemyContainer is a VBoxContainer, which would stack the icon as a row under the Damage label.
-	# A top-level control is skipped by the container, so the icon can be placed over the sprite instead.
-	enemy_condition_icon.top_level = true
-	enemy_condition_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	enemy_condition_icon.hide()
-
-	$Textbox.hide()
+	# The textbox, name panel and action menu are set up by display_text below; the action menu is shown
+	# when the first ally's turn starts (_start_party_turn).
 	$CombatDialogue.hide()
-	$NamePanel.show()
-	$ControlPanel.show()
 	$ExertPanel.hide()
 	$DescriptionPanel.hide()
 	# Clear every ally's condition HUD before the battle starts.
@@ -134,11 +145,13 @@ func _ready():
 		_load_ally_menus()
 	_refresh_menu_selection()
 
-	# The battle opens behind the blink; wait for the eye to open so the first message isn't hidden or
-	# timed out underneath it.
+	# The battle opens on "X appears", shown now so the eye opens onto the message rather than the action menu.
+	var appears_text: String = "%d %s appear" % [enemies.size(), enemy.name.to_upper()]
+	display_text(appears_text)
 	if TransitionAnimation.is_transitioning:
 		await TransitionAnimation.finished
-	display_text("%s appears" % enemy.name.to_upper())
+		# Show it again so its auto-close timer counts from when the eye is open, not from behind the blink.
+		display_text(appears_text)
 	await textbox_closed
 	if _living_allies().is_empty():
 		await _party_out_of_battle()
@@ -178,7 +191,7 @@ func _build_party() -> void:
 			"center_condition_icon": container.get_node("CenterCondition"),
 			"wn_label": data.get_node("Wholeness/Stat"),
 			"mt_label": data.get_node("Mentality/Stat"),
-			"condition_label": _first_existing_node(data, ["Condition", "Panel/Condition"]),
+			"condition_label": _first_existing_node(data, ["ConditionPanel/Condition", "Condition", "Panel/Condition"]),
 			"condition": null,
 			"secondary_condition": null,
 			"condition_turns_remaining": 0,
@@ -201,6 +214,125 @@ func _build_party() -> void:
 			icon_slot.hide()
 		_update_ally_stats(member)
 		party.append(member)
+
+# Fills every enemy slot with its own copy of the contacted enemy's resource, so damage, conditions and
+# exertion locks on one enemy don't touch the others (or the resource that load() caches for later battles).
+func _build_enemies(enemy_base: Resource) -> void:
+	for slot_path in ENEMY_SLOTS:
+		var panel: Control = get_node(slot_path)
+		var enemy_resource: Resource = enemy_base.duplicate()
+		var entry := {
+			"resource": enemy_resource,
+			"panel": panel,
+			"sprite": panel.get_node("Enemy"),
+			"bar": panel.get_node("ProgressBar"),
+			"damage_label": panel.get_node("Damage"),
+			"condition_icon": panel.get_node("ConditionIcon"),
+			"arrow": panel.get_node("Arrow"),
+			"current_enemy_WN": enemy_resource.WN,
+			"enemy_condition": null,
+			"enemy_condition_turns_remaining": 0,
+			"previous_enemy_exertion": "",
+			"defeated": false,
+		}
+		entry["sprite"].texture = enemy_resource.texture
+		set_WN(entry["bar"], enemy_resource.WN, enemy_resource.WN)
+		# The Damage label stays in place, invisible; a copy of it floats up when the enemy is hit.
+		entry["damage_label"].modulate.a = 0.0
+		entry["arrow"].hide()
+		var icon_slot: TextureRect = entry["condition_icon"]
+		icon_slot.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon_slot.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		icon_slot.hide()
+		enemies.append(entry)
+
+# Swaps which enemy the battle is working on, like _select_ally: the current enemy's values are saved
+# to its entry, then the given enemy's resource, nodes and values are loaded into the shared variables.
+func _select_enemy(entry: Dictionary) -> void:
+	_store_active_enemy()
+	active_enemy = entry
+	enemy = entry["resource"]
+	enemy_condition_icon = entry["condition_icon"]
+	for key in ENEMY_STATE_KEYS:
+		set(key, entry[key])
+
+# Saves the shared enemy variables back into the active enemy's entry.
+func _store_active_enemy() -> void:
+	if active_enemy.is_empty():
+		return
+	for key in ENEMY_STATE_KEYS:
+		active_enemy[key] = get(key)
+
+# Returns the enemies that haven't been defeated, in slot order.
+func _living_enemies() -> Array[Dictionary]:
+	var living: Array[Dictionary] = []
+	for entry in enemies:
+		if not entry["defeated"]:
+			living.append(entry)
+	return living
+
+# Plays one of the AnimationPlayer's enemy animations (enemy_damaged, enemy_dead) on the active enemy.
+# The animation tracks point at "Enemy:modulate" relative to the player's root node, so moving the
+# root node to the active enemy's slot makes the same animation work for every enemy.
+func _play_enemy_animation(animation_name: StringName) -> void:
+	var animation_player: AnimationPlayer = $AnimationPlayer
+	animation_player.root_node = animation_player.get_path_to(active_enemy["panel"])
+	animation_player.play(animation_name)
+	await animation_player.animation_finished
+
+# Starts picking which enemy to hit. The arrow shows over the selected enemy and its name in
+# EnemyNamePanel; left and right move between enemies still standing, accept calls on_confirm on the
+# chosen enemy, and back returns to the menu it came from.
+func _begin_target_selection(on_confirm: Callable) -> void:
+	var living := _living_enemies()
+	if living.is_empty():
+		return
+	target_action = on_confirm
+	selecting_target = true
+	target_index = clampi(target_index, 0, living.size() - 1)
+	$EnemyNamePanel.show()
+	_refresh_target_selection()
+
+# Shows the arrow over the selected enemy only, and puts its name in the enemy name panel.
+func _refresh_target_selection() -> void:
+	var living := _living_enemies()
+	if living.is_empty():
+		return
+	target_index = posmod(target_index, living.size())
+	var selected: Dictionary = living[target_index]
+	for entry in enemies:
+		entry["arrow"].visible = is_same(entry, selected)
+	$EnemyNamePanel/EnemyName.text = selected["resource"].name
+
+# Hides the arrows and the enemy name panel once a target is chosen or the selection is cancelled.
+func _end_target_selection() -> void:
+	selecting_target = false
+	for entry in enemies:
+		entry["arrow"].hide()
+	$EnemyNamePanel.hide()
+
+# Handles the keys while picking a target: left decreases the index, right increases it (wrapping
+# around), accept confirms, and X/Esc goes back to the menu that was open.
+func _target_selection_input(event: InputEvent) -> void:
+	var living := _living_enemies()
+	if event.is_action_pressed("ui_left"):
+		target_index = posmod(target_index - 1, living.size())
+		_refresh_target_selection()
+	elif event.is_action_pressed("ui_right"):
+		target_index = posmod(target_index + 1, living.size())
+		_refresh_target_selection()
+	elif _is_accept(event):
+		var target: Dictionary = living[target_index]
+		_end_target_selection()
+		_select_enemy(target)
+		target_action.call()
+	elif _is_back(event):
+		_end_target_selection()
+		_refresh_menu_selection()
+	else:
+		return
+	get_viewport().set_input_as_handled()
 
 # Returns the first of the given child paths that exists under the parent.
 func _first_existing_node(parent: Node, paths: Array) -> Node:
@@ -490,13 +622,12 @@ func _apply_player_damage(amount: int) -> void:
 		damage_label.modulate.a = 1.0
 	)
 
-# Shows a floating label over the enemy with the damage it just took.
-# The enemy's Damage label sits inside a VBoxContainer, so it stays transparent in place to keep the
-# layout steady, and a copy is floated from the battle root where the container cannot reposition it.
+# Shows a floating label over the active enemy with the damage it just took.
+# The enemy's Damage label stays transparent in its slot, and a copy is floated up from the battle root.
 func _show_enemy_damage(amount: int) -> void:
 	if amount <= 0:
 		return
-	var damage_label: Label = $EnemyContainer/Damage
+	var damage_label: Label = active_enemy["damage_label"]
 	var floating_label := damage_label.duplicate() as Label
 	floating_label.name = "EnemyDamageFloat"
 	floating_label.text = "-%d" % amount
@@ -504,7 +635,7 @@ func _show_enemy_damage(amount: int) -> void:
 	add_child(floating_label)
 	floating_label.size = damage_label.size
 	# Start the number centred over the enemy sprite rather than at the label's slot below it.
-	var enemy_rect: Rect2 = $EnemyContainer/Enemy.get_global_rect()
+	var enemy_rect: Rect2 = active_enemy["sprite"].get_global_rect()
 	floating_label.global_position = enemy_rect.get_center() - floating_label.size * 0.5 + ENEMY_DAMAGE_OFFSET
 	var tween := create_tween()
 	tween.tween_property(floating_label, "position", floating_label.position + Vector2(0, -24), 1.0)
@@ -513,12 +644,12 @@ func _show_enemy_damage(amount: int) -> void:
 		floating_label.queue_free()
 	)
 
-# Takes WN off the enemy, updates its bar and floats the damage number over it.
+# Takes WN off the active enemy, updates its bar and floats the damage number over it.
 func _apply_enemy_damage(amount: int) -> void:
 	if amount <= 0:
 		return
 	current_enemy_WN = max(0, current_enemy_WN - amount)
-	set_WN($EnemyContainer/ProgressBar, current_enemy_WN, enemy.WN)
+	set_WN(active_enemy["bar"], current_enemy_WN, enemy.WN)
 	_show_enemy_damage(amount)
 
 # Puts a status effect on the enemy for its full duration, replacing any condition it already has.
@@ -536,7 +667,7 @@ func _apply_enemy_condition(condition_path: String) -> void:
 	_set_condition_active(enemy_condition, true)
 	_check_enemy_condition()
 
-# Shows the enemy's condition icon over its sprite, or clears the condition once it has run out.
+# Shows the active enemy's condition icon in its ConditionIcon slot, or clears the condition once it has run out.
 func _check_enemy_condition() -> void:
 	if enemy_condition == null or enemy_condition_turns_remaining <= 0:
 		_set_condition_active(enemy_condition, false)
@@ -545,11 +676,6 @@ func _check_enemy_condition() -> void:
 		enemy_condition_icon.hide()
 		return
 	_condition_icon_for_status(enemy_condition_icon, enemy_condition)
-	enemy_condition_icon.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-	enemy_condition_icon.size = Vector2(48, 48)
-	enemy_condition_icon.scale = Vector2(0.6, 0.6)
-	var enemy_rect: Rect2 = $EnemyContainer/Enemy.get_global_rect()
-	enemy_condition_icon.global_position = enemy_rect.position + Vector2(enemy_rect.size.x - 48 * 0.6, 0) + ENEMY_CONDITION_ICON_OFFSET
 
 # Burns the enemy for a share of its max WN while it is conflagrant, using the same extra_dmg_factor as the allies' burn.
 func _apply_enemy_conflagrant_burn() -> void:
@@ -669,14 +795,15 @@ func _clear_countering() -> void:
 		condition_turns_remaining = 0
 	check_condition()
 
-# The countering ally hits back for COUNTER_FACTOR of the damage the enemy dealt this turn.
+# The countering ally hits back at the attacking enemy for COUNTER_FACTOR of the damage it dealt.
+# COUNTERING is used up, so the other enemies' attacks this turn land as normal.
 func _counter_enemy() -> void:
 	player_damage = roundi(COUNTER_FACTOR * enemy_DO)
 	display_text("%s countered" % ally.name)
 	await textbox_closed
+	_clear_countering()
 	_apply_enemy_damage(player_damage)
-	$AnimationPlayer.play("enemy_damaged")
-	await $AnimationPlayer.animation_finished
+	await _play_enemy_animation(&"enemy_damaged")
 	display_text("%s dealt %d damage" % [ally.name, player_damage])
 	await textbox_closed
 
@@ -744,7 +871,7 @@ func _active_conditions() -> Array[StatusEffect]:
 			active.append(secondary_condition)
 	return active
 
-# Fades the active ally's portrait while it has a condition with a "portrait_opacity" custom property,
+# Fades the active ally'ss portrait while it has a condition with a "portrait_opacity" custom property,
 # such as DISENGAGED (0.3). With several, the lowest opacity is used; with none, the portrait is fully opaque.
 func _update_portrait_opacity() -> void:
 	var opacity := 1.0
@@ -845,6 +972,11 @@ func _input(event: InputEvent) -> void:
 				return
 			viewport.set_input_as_handled()
 			_close_textbox(textbox_id, false)
+		return
+
+	# While picking an enemy, left/right/accept/back go to the target selection instead of the menu.
+	if selecting_target:
+		_target_selection_input(event)
 		return
 
 	var buttons := _get_active_menu_buttons()
@@ -952,24 +1084,56 @@ func _advance_enemy_lock() -> void:
 		enemy.locked_exertion = ""
 		enemy.exertion_lock_turns = 0
 
-# Picks a random standing ally to target, resolves the enemy's exertion on it, ticks every ally's
-# conditions, then hands the turn back to the party.
+# Every enemy still standing takes a turn, in slot order, attacking a random standing ally. Then every
+# ally's conditions tick once, and the turn goes back to the party.
 func enemy_turn():
 	_store_active_ally()
 	for member in party:
 		member["conflagrant_burn_applied_this_turn"] = false
-	var living := _living_allies()
-	if living.is_empty():
+	if _living_allies().is_empty():
 		await _party_out_of_battle()
 		return
+	# Record every ally's condition now, so a condition applied by any enemy this turn doesn't tick down straight away.
+	var conditions_at_turn_start: Array = party.map(func(member): return member["condition"])
+	for enemy_entry in enemies:
+		if enemy_entry["defeated"]:
+			continue
+		# Once the party is out of the fight, the remaining enemies have no one to attack.
+		if _living_allies().is_empty():
+			break
+		_select_enemy(enemy_entry)
+		var battle_over: bool = await _enemy_attack()
+		if battle_over:
+			return
+	# Allies who weren't targeted still take their own burn tick (an ally who already burned this turn
+	# doesn't burn again), and every standing ally's conditions count down. COUNTERING lasts until the end
+	# of the enemy turn, so it ends here if no enemy attacked that ally.
+	for i in party.size():
+		var member: Dictionary = party[i]
+		if member["resource"].current_WN <= 0 or member["disengaged"]:
+			continue
+		_select_ally(member)
+		_apply_conflagrant_burn()
+		_clear_countering()
+		_advance_condition_turn(conditions_at_turn_start[i])
+	if _living_allies().is_empty():
+		await _party_out_of_battle()
+		return
+	_start_party_turn()
+
+# The active enemy's own attack: it burns first if it is conflagrant, then picks a random standing ally
+# and resolves one of its exertions on it, and finally its own condition and exertion lock count down.
+# Returns true if the battle has ended (every enemy defeated), so the enemy turn stops.
+func _enemy_attack() -> bool:
 	# A conflagrant enemy burns at the start of its turn, and may burn out before it can act.
 	if enemy_condition != null and enemy_condition.custom_properties.get("is_conflagrant", false):
 		_apply_enemy_conflagrant_burn()
-		$AnimationPlayer.play("enemy_damaged")
-		await $AnimationPlayer.animation_finished
-		if current_enemy_WN == 0:
-			await _enemy_defeated()
-			return
+		await _play_enemy_animation(&"enemy_damaged")
+		if await _resolve_enemy_defeat():
+			return true
+		if active_enemy["defeated"]:
+			return false
+	var living := _living_allies()
 	# Allies are ordered by id, so with AE (id 0) and Elizyka (id 1) both standing this rolls 0 or 1 to pick the target.
 	var target: Dictionary = living[randi_range(0, living.size() - 1)]
 	_select_ally(target)
@@ -985,21 +1149,18 @@ func enemy_turn():
 	_remove_locked_exertion_from_pool(available_exertions)
 	if available_exertions.is_empty():
 		push_error("%s has no available exertions" % enemy.name)
-		return
+		return false
 	enemy_exertion = available_exertions.pick_random()
 	if enemy_exertion == "ROCK" and previous_enemy_exertion == "ROCK":
 		while available_exertions.has("ROCK"):
 			available_exertions.erase("ROCK")
 		if available_exertions.is_empty():
 			push_error("%s has no alternative exertion after ROCK" % enemy.name)
-			return
+			return false
 		enemy_exertion = available_exertions.pick_random()
 	previous_enemy_exertion = enemy_exertion
 	display_text("%s used %s" % [enemy.name, enemy_exertion])
 	await textbox_closed
-	# Record every ally's condition now, so a condition applied during this turn doesn't tick down straight away.
-	_store_active_ally()
-	var conditions_at_turn_start: Array = party.map(func(member): return member["condition"])
 	var was_bracing = bracing_pending or (
 		condition != null and condition.custom_properties.get("is_bracing", false)
 	)
@@ -1028,7 +1189,7 @@ func enemy_turn():
 		var bracing_effect := load("res://scripts/res/conditions/bracing.tres") as StatusEffect
 		if bracing_effect == null:
 			push_error("Failed to load the bracing status effect")
-			return
+			return false
 		bracing_effect.flat_modifiers["pi_tDIM"] = randf_range(0.46, 0.54)
 		enemy_DI = int(enemy_DO * bracing_effect.flat_modifiers["pi_tDIM"])
 		bracing_pending = false
@@ -1040,28 +1201,15 @@ func enemy_turn():
 		_apply_player_damage(enemy_DI)
 	if countered:
 		await _counter_enemy()
-		if current_enemy_WN == 0:
-			await _enemy_defeated()
-			return
+		if await _resolve_enemy_defeat():
+			return true
+		if active_enemy["defeated"]:
+			return false
 	if not conflagrant_burn_applied_this_turn and condition != null and condition.custom_properties.get("is_conflagrant", false):
 		_apply_conflagrant_burn()
-	# Allies who weren't targeted still take their own burn tick, and every standing ally's conditions count down.
-	# COUNTERING lasts one enemy turn, so it ends here whether or not the enemy attacked that ally.
-	for i in party.size():
-		var member: Dictionary = party[i]
-		if member["resource"].current_WN <= 0 or member["disengaged"]:
-			continue
-		_select_ally(member)
-		if not is_same(member, target):
-			_apply_conflagrant_burn()
-		_clear_countering()
-		_advance_condition_turn(conditions_at_turn_start[i])
 	_advance_enemy_condition_turn()
 	_advance_enemy_lock()
-	if _living_allies().is_empty():
-		await _party_out_of_battle()
-		return
-	_start_party_turn()
+	return false
 
 # Restores every ally after a loss, shows the defeat text, and sends the player back to the first-floor scene.
 func player_defeated() -> void:
@@ -1092,8 +1240,13 @@ func party_disengaged() -> void:
 		State.disengaged_from_enemy = false
 		push_error("Failed to load the outside scene: %s" % scene_change_error)
 
-# Resolves the active ally's assault action, applies damage, and transitions back to the outside scene when the enemy is slain.
+# ASSAULT first asks which enemy to hit; _assault resolves it once one is chosen.
 func _on_assault_pressed() -> void:
+	_begin_target_selection(_assault)
+
+# Resolves the active ally's assault on the chosen enemy (the active enemy), then ends the ally's turn,
+# or ends the battle if that was the last enemy standing.
+func _assault() -> void:
 	display_text("%s swung" % ally.name)
 	await textbox_closed
 
@@ -1101,27 +1254,41 @@ func _on_assault_pressed() -> void:
 	player_damage = roundi((ally.VHM + ally.EB) * ally.EM * ally.pi_ACM * DV)
 	_apply_enemy_damage(player_damage)
 
-	$AnimationPlayer.play("enemy_damaged")
-	await $AnimationPlayer.animation_finished
+	await _play_enemy_animation(&"enemy_damaged")
 
 	display_text("%s dealt %d damage" % [ally.name, player_damage])
 	await textbox_closed
 
-	if current_enemy_WN == 0:
-		await _enemy_defeated()
+	if await _resolve_enemy_defeat():
 		return
 
 	_end_ally_turn()
 
-# Plays the enemy's defeat, records it so it stays gone, and returns to the outside scene.
+# If the active enemy has just run out of WN, plays its defeat. Returns true once every enemy is
+# defeated and the battle is being left, so the caller stops instead of carrying on with the turn.
+func _resolve_enemy_defeat() -> bool:
+	if current_enemy_WN > 0 or active_enemy["defeated"]:
+		return false
+	await _enemy_defeated()
+	if _living_enemies().is_empty():
+		await _win_battle()
+		return true
+	return false
+
+# Plays the active enemy's defeat. It stays in its slot, faded out, and can't be targeted or attack again.
 func _enemy_defeated() -> void:
+	active_enemy["defeated"] = true
+	_set_condition_active(enemy_condition, false)
+	enemy_condition = null
+	enemy_condition_turns_remaining = 0
 	enemy_condition_icon.hide()
 	display_text("%s is defeated" % enemy.name.to_upper())
 	await textbox_closed
 
-	$AnimationPlayer.play("enemy_dead")
-	await $AnimationPlayer.animation_finished
+	await _play_enemy_animation(&"enemy_dead")
 
+# Once every enemy is defeated, records the overworld enemy as beaten so it stays gone, and returns to the outside scene.
+func _win_battle() -> void:
 	if State.active_enemy_id.is_empty():
 		push_error("Cannot record victory: active enemy ID is empty")
 		return
@@ -1188,13 +1355,21 @@ func _restore_standard_exertion_MT() -> void:
 	ally.current_MT = min(ally.max_MT, ally.current_MT + MT_RESTORED_BY_STANDARD_EXERTIONS)
 	_update_ally_stats(active_ally)
 
-# Pays a mechanics or imageries exertion's MT cost, resolves its effect, and ends the turn.
-# Exertions without an effect yet only pay their cost.
-# If the active ally can't afford it, nothing happens and the panel stays open so another exertion can be picked.
+# Picks a mechanics or imageries exertion. One that hits an enemy (ENEMY_TARGETED_EXERTIONS) asks which
+# enemy first; the rest resolve straight away. If the active ally can't afford it, nothing happens and
+# the panel stays open so another exertion can be picked.
 func _on_mt_exertion_pressed(exertion_name: String, cost: int) -> void:
 	if ally.current_MT < cost:
 		$DescriptionPanel/Label.text = "Not enough MT for %s" % exertion_name
 		return
+	if ENEMY_TARGETED_EXERTIONS.has(exertion_name):
+		_begin_target_selection(_resolve_mt_exertion.bind(exertion_name, cost))
+	else:
+		_resolve_mt_exertion(exertion_name, cost)
+
+# Pays the exertion's MT cost, resolves its effect on the active enemy if it hits one, and ends the turn,
+# or ends the battle if that was the last enemy standing. Exertions without an effect yet only pay their cost.
+func _resolve_mt_exertion(exertion_name: String, cost: int) -> void:
 	ally.current_MT -= cost
 	_update_ally_stats(active_ally)
 	_hide_exert_panel()
@@ -1207,8 +1382,7 @@ func _on_mt_exertion_pressed(exertion_name: String, cost: int) -> void:
 			await _exert_ash()
 		"COUNTERSTROKE":
 			await _exert_counterstroke()
-	if current_enemy_WN == 0:
-		await _enemy_defeated()
+	if await _resolve_enemy_defeat():
 		return
 	_end_ally_turn()
 
@@ -1229,12 +1403,14 @@ func _exert_ash() -> void:
 	ally.EM = base_EM
 	_apply_enemy_damage(player_damage)
 
-	$AnimationPlayer.play("enemy_damaged")
-	await $AnimationPlayer.animation_finished
+	await _play_enemy_animation(&"enemy_damaged")
 
 	display_text("%s dealt %d damage" % [ally.name, player_damage])
 	await textbox_closed
 
+	# An enemy the hit has defeated doesn't need setting alight.
+	if current_enemy_WN == 0:
+		return
 	_apply_enemy_condition(CONFLAGRANT_CONDITION_PATH)
 	display_text("%s is %s" % [enemy.name, enemy_condition.effect_name.to_lower()])
 	await textbox_closed

@@ -5,12 +5,24 @@
 [ext_resource type="Texture2D" uid="uid://bb7gaowvmiwqa" path="res://assets/background/taiwan3.jpg" id="3_uuwk3"]
 [ext_resource type="FontFile" uid="uid://cjed4d02nrwc5" path="res://uxui/font/Courier Prime/Courier Prime Bold.ttf" id="4_uuwk3"]
 [ext_resource type="FontFile" uid="uid://daep05kl8e0hm" path="res://uxui/font/Lora/static/Lora-Regular.ttf" id="6_3u3hm"]
+[ext_resource type="Texture2D" uid="uid://0hc2uawkynk0" path="res://assets/misc/Selected_Enemy_Marker.png" id="6_ce6at"]
 [ext_resource type="Texture2D" uid="uid://q77krs3skau6" path="res://assets/characters/ae/AE.png" id="7_3u3hm"]
 [ext_resource type="FontFile" uid="uid://c6mwkd1n8xig3" path="res://uxui/font/Courier Prime/Courier Prime.ttf" id="7_yq2ln"]
 [ext_resource type="Texture2D" uid="uid://dudk4kgi571d5" path="res://assets/characters/npc/allies/Elizyka.png" id="8_ce6at"]
 [ext_resource type="Texture2D" uid="uid://c18yap2u76iwl" path="res://assets/characters/npc/allies/Kletzt.png" id="9_f5pu5"]
 [ext_resource type="FontFile" uid="uid://t86kcugym3ie" path="res://uxui/font/Special Elite/SpecialElite-Regular.ttf" id="9_yq2ln"]
 [ext_resource type="Texture2D" uid="uid://ypqswc8s2bs8" path="res://assets/characters/npc/allies/Wilseffn.png" id="10_qcad0"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_wvmkm"]
+bg_color = Color(0, 0, 0, 0.8235294)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0, 0, 0, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_uv2ou"]
+bg_color = Color(0.6, 0.6, 0.6, 0)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dxett"]
 bg_color = Color(0.6, 0.6, 0.6, 0)
@@ -80,14 +92,6 @@ bg_color = Color(0.6, 0.6, 0.6, 0)
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_jw8mq"]
 bg_color = Color(1, 1, 1, 0)
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_wvmkm"]
-bg_color = Color(0, 0, 0, 0.8235294)
-border_width_left = 4
-border_width_top = 4
-border_width_right = 4
-border_width_bottom = 4
-border_color = Color(0, 0, 0, 1)
-
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_647dl"]
 content_margin_left = 24.0
 content_margin_top = 24.0
@@ -111,7 +115,7 @@ length = 0.001
 tracks/0/type = "value"
 tracks/0/imported = false
 tracks/0/enabled = true
-tracks/0/path = NodePath("EnemyContainer/Enemy:modulate")
+tracks/0/path = NodePath("Enemy:modulate")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
@@ -126,7 +130,7 @@ resource_name = "enemy_damaged"
 tracks/0/type = "value"
 tracks/0/imported = false
 tracks/0/enabled = true
-tracks/0/path = NodePath("EnemyContainer/Enemy:modulate")
+tracks/0/path = NodePath("Enemy:modulate")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
@@ -141,7 +145,7 @@ resource_name = "enemy_dead"
 tracks/0/type = "value"
 tracks/0/imported = false
 tracks/0/enabled = true
-tracks/0/path = NodePath("EnemyContainer/Enemy:modulate")
+tracks/0/path = NodePath("Enemy:modulate")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
@@ -201,29 +205,76 @@ script = ExtResource("1_o02fv")
 enemy = ExtResource("2_iw1lj")
 
 [node name="ColorRect" type="TextureRect" parent="." unique_id=1825682530]
-layout_mode = 0
-offset_left = -29.0
-offset_top = -28.0
-offset_right = 1936.0
-offset_bottom = 1121.0
-texture = ExtResource("3_uuwk3")
-
-[node name="EnemyContainer" type="Panel" parent="." unique_id=891367029]
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -182.0
-offset_top = -199.0
-offset_right = 182.0
-offset_bottom = 199.0
+offset_left = -1208.5
+offset_top = -837.0
+offset_right = 1208.5
+offset_bottom = 631.0
 grow_horizontal = 2
 grow_vertical = 2
+texture = ExtResource("3_uuwk3")
+
+[node name="EnemyNamePanel" type="Panel" parent="." unique_id=617474151]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -571.75
+offset_top = 13.0
+offset_right = 571.75
+offset_bottom = 121.0
+grow_horizontal = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_wvmkm")
+
+[node name="EnemyName" type="Label" parent="EnemyNamePanel" unique_id=1790695477]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -33.0
+offset_top = -81.0
+offset_right = 33.0
+offset_bottom = -8.0
+grow_horizontal = 2
+grow_vertical = 0
+size_flags_horizontal = 6
+theme_override_constants/line_spacing = 3
+theme_override_constants/paragraph_spacing = 0
+theme_override_fonts/font = ExtResource("9_yq2ln")
+theme_override_font_sizes/font_size = 72
+text = "Name"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="EnemiesController" type="Panel" parent="." unique_id=1929699004]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -736.0
+offset_top = -310.0
+offset_right = 736.0
+offset_bottom = 284.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_uv2ou")
+
+[node name="1" type="Panel" parent="EnemiesController" unique_id=891367029]
+layout_mode = 1
+offset_right = 364.0
+offset_bottom = 398.0
 theme_override_styles/panel = SubResource("StyleBoxFlat_dxett")
 
-[node name="ProgressBar" type="ProgressBar" parent="EnemyContainer" unique_id=1606812824]
+[node name="ProgressBar" type="ProgressBar" parent="EnemiesController/1" unique_id=1606812824]
 custom_minimum_size = Vector2(0, 32)
 layout_mode = 0
 offset_right = 364.0
@@ -234,7 +285,7 @@ step = 1.0
 value = 50.0
 show_percentage = false
 
-[node name="Label" type="Label" parent="EnemyContainer/ProgressBar" unique_id=1661462336]
+[node name="Label" type="Label" parent="EnemiesController/1/ProgressBar" unique_id=1661462336]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -248,7 +299,17 @@ text = "HP: 25/50"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Enemy" type="TextureRect" parent="EnemyContainer" unique_id=1696506467]
+[node name="Arrow" type="TextureRect" parent="EnemiesController/1" unique_id=1569081373]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -110.0
+offset_bottom = 110.0
+grow_horizontal = 0
+texture = ExtResource("6_ce6at")
+
+[node name="Enemy" type="TextureRect" parent="EnemiesController/1" unique_id=1696506467]
 layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
@@ -260,7 +321,7 @@ offset_bottom = 338.0
 grow_horizontal = 2
 stretch_mode = 3
 
-[node name="Damage" type="Label" parent="EnemyContainer" unique_id=91439474]
+[node name="Damage" type="Label" parent="EnemiesController/1" unique_id=91439474]
 layout_mode = 0
 offset_left = 142.0
 offset_top = 40.0
@@ -272,7 +333,166 @@ theme_override_fonts/font = ExtResource("4_uuwk3")
 theme_override_font_sizes/font_size = 67
 text = "67"
 
-[node name="ConditionIcon" type="TextureRect" parent="EnemyContainer" unique_id=1545379971]
+[node name="ConditionIcon" type="TextureRect" parent="EnemiesController/1" unique_id=1545379971]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -40.0
+offset_top = 51.0
+offset_bottom = 91.0
+grow_horizontal = 0
+
+[node name="2" type="Panel" parent="EnemiesController" unique_id=535443815]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -182.0
+offset_right = 182.0
+offset_bottom = 398.0
+grow_horizontal = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_dxett")
+
+[node name="ProgressBar" type="ProgressBar" parent="EnemiesController/2" unique_id=978248473]
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 0
+offset_right = 364.0
+offset_bottom = 32.0
+theme_override_styles/background = SubResource("StyleBoxFlat_dvkl2")
+theme_override_styles/fill = SubResource("StyleBoxFlat_0x7ap")
+step = 1.0
+value = 50.0
+show_percentage = false
+
+[node name="Label" type="Label" parent="EnemiesController/2/ProgressBar" unique_id=824620774]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(1, 0, 0, 1)
+theme_override_fonts/font = ExtResource("4_uuwk3")
+theme_override_font_sizes/font_size = 60
+text = "HP: 25/50"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Arrow" type="TextureRect" parent="EnemiesController/2" unique_id=667784585]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -110.0
+offset_bottom = 110.0
+grow_horizontal = 0
+texture = ExtResource("6_ce6at")
+
+[node name="Enemy" type="TextureRect" parent="EnemiesController/2" unique_id=428314653]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -150.0
+offset_top = 38.0
+offset_right = 150.0
+offset_bottom = 338.0
+grow_horizontal = 2
+stretch_mode = 3
+
+[node name="Damage" type="Label" parent="EnemiesController/2" unique_id=1524813856]
+layout_mode = 0
+offset_left = 142.0
+offset_top = 40.0
+offset_right = 222.0
+offset_bottom = 109.0
+size_flags_horizontal = 4
+theme_override_colors/font_color = Color(0.69259906, 0, 0.25522032, 1)
+theme_override_fonts/font = ExtResource("4_uuwk3")
+theme_override_font_sizes/font_size = 67
+text = "67"
+
+[node name="ConditionIcon" type="TextureRect" parent="EnemiesController/2" unique_id=1101893085]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -40.0
+offset_top = 51.0
+offset_bottom = 91.0
+grow_horizontal = 0
+
+[node name="3" type="Panel" parent="EnemiesController" unique_id=764612534]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -364.0
+offset_bottom = 398.0
+grow_horizontal = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_dxett")
+
+[node name="ProgressBar" type="ProgressBar" parent="EnemiesController/3" unique_id=655287211]
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 0
+offset_right = 364.0
+offset_bottom = 32.0
+theme_override_styles/background = SubResource("StyleBoxFlat_dvkl2")
+theme_override_styles/fill = SubResource("StyleBoxFlat_0x7ap")
+step = 1.0
+value = 50.0
+show_percentage = false
+
+[node name="Label" type="Label" parent="EnemiesController/3/ProgressBar" unique_id=1994898443]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(1, 0, 0, 1)
+theme_override_fonts/font = ExtResource("4_uuwk3")
+theme_override_font_sizes/font_size = 60
+text = "HP: 25/50"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Arrow" type="TextureRect" parent="EnemiesController/3" unique_id=357409654]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -110.0
+offset_bottom = 110.0
+grow_horizontal = 0
+texture = ExtResource("6_ce6at")
+
+[node name="Enemy" type="TextureRect" parent="EnemiesController/3" unique_id=91886395]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -150.0
+offset_top = 38.0
+offset_right = 150.0
+offset_bottom = 338.0
+grow_horizontal = 2
+stretch_mode = 3
+
+[node name="Damage" type="Label" parent="EnemiesController/3" unique_id=1095923273]
+layout_mode = 0
+offset_left = 142.0
+offset_top = 40.0
+offset_right = 222.0
+offset_bottom = 109.0
+size_flags_horizontal = 4
+theme_override_colors/font_color = Color(0.69259906, 0, 0.25522032, 1)
+theme_override_fonts/font = ExtResource("4_uuwk3")
+theme_override_font_sizes/font_size = 67
+text = "67"
+
+[node name="ConditionIcon" type="TextureRect" parent="EnemiesController/3" unique_id=2042154348]
 layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
@@ -848,9 +1068,9 @@ layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
 offset_left = 18.0
-offset_top = 9.0
+offset_top = -354.0
 offset_right = -15.0
-offset_bottom = 305.0
+offset_bottom = -58.0
 grow_horizontal = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_8qng1")
 
@@ -875,6 +1095,7 @@ theme_override_font_sizes/font_size = 67
 text = ">"
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1192299852]
+root_node = NodePath("../EnemiesController/1")
 libraries/ = SubResource("AnimationLibrary_a37co")
 
 [node name="AeContainer" type="Panel" parent="." unique_id=1884017970]
@@ -882,9 +1103,9 @@ layout_mode = 1
 anchors_preset = -1
 anchor_top = -0.13055556
 offset_left = 58.0
-offset_top = 687.0
+offset_top = 685.0
 offset_right = 376.0
-offset_bottom = 1025.0
+offset_bottom = 1023.0
 theme_override_styles/panel = SubResource("StyleBoxEmpty_8qng1")
 
 [node name="Portrait" type="TextureRect" parent="AeContainer" unique_id=722763652]
@@ -1036,12 +1257,26 @@ theme_override_fonts/font = ExtResource("9_yq2ln")
 theme_override_font_sizes/font_size = 28
 text = "N/A"
 
-[node name="Condition" type="Label" parent="AeContainer/PlayerPanel/PlayerData" unique_id=2066300639]
+[node name="ConditionPanel" type="Panel" parent="AeContainer/PlayerPanel/PlayerData" unique_id=137535871]
 layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Condition" type="Label" parent="AeContainer/PlayerPanel/PlayerData/ConditionPanel" unique_id=1773510957]
+layout_mode = 1
+anchors_preset = 11
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -220.0
+offset_top = 12.0
+offset_bottom = 13.0
+grow_horizontal = 0
+grow_vertical = 2
 size_flags_horizontal = 2
 theme_override_constants/line_spacing = 3
 theme_override_fonts/font = ExtResource("9_yq2ln")
-theme_override_font_sizes/font_size = 26
+theme_override_font_sizes/font_size = 28
+horizontal_alignment = 2
 
 [node name="Elizyka" type="Panel" parent="." unique_id=8923524]
 layout_mode = 1
@@ -1202,17 +1437,17 @@ theme_override_fonts/font = ExtResource("9_yq2ln")
 theme_override_font_sizes/font_size = 28
 text = "N/A"
 
-[node name="Panel" type="Panel" parent="Elizyka/PlayerPanel/PlayerData" unique_id=1768880164]
+[node name="ConditionPanel" type="Panel" parent="Elizyka/PlayerPanel/PlayerData" unique_id=1768880164]
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="Panel" type="Panel" parent="Elizyka/PlayerPanel/PlayerData/Panel" unique_id=1756564570]
+[node name="Tick" type="Panel" parent="Elizyka/PlayerPanel/PlayerData/ConditionPanel" unique_id=1756564570]
 layout_mode = 0
 offset_right = 54.0
 offset_bottom = 54.0
 theme_override_styles/panel = SubResource("StyleBoxFlat_o8rks")
 
-[node name="Condition" type="Label" parent="Elizyka/PlayerPanel/PlayerData/Panel" unique_id=1921498571]
+[node name="Condition" type="Label" parent="Elizyka/PlayerPanel/PlayerData/ConditionPanel" unique_id=1921498571]
 layout_mode = 1
 anchors_preset = 11
 anchor_left = 1.0
