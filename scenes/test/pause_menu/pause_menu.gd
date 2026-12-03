@@ -208,6 +208,8 @@ func _control_buttons():
 # Highlights the selected entry of a menu:
 # - a character panel shows its grey ColorRect,
 # - an exertion row gets the same grey (25% white) background, so its purple price keeps its colour,
+# - an equipped field stays white with no background while it is only hovered over; its text turns yellow
+#   once it is chosen with Enter,
 # - every other button turns its text yellow. Article rows show their name and count in child labels,
 #   so those labels turn yellow too.
 func _set_highlight(node, is_highlighted):
@@ -217,12 +219,19 @@ func _set_highlight(node, is_highlighted):
 	if node.get_parent() == $ExertionPanel/ExertionList:
 		_set_grey_highlight(node, is_highlighted)
 		return
+	if node.get_parent() == $EquippablePanelAe/EquipabblesEquip:
+		_set_yellow_text(node, false)
+		return
+	_set_yellow_text(node, is_highlighted)
+
+# Turns a button's text and its child labels yellow, or puts their normal colours back.
+func _set_yellow_text(node, is_yellow):
 	var text_nodes = [node]
 	for child in node.get_children():
 		if child is Label:
 			text_nodes.append(child)
 	for text_node in text_nodes:
-		if is_highlighted:
+		if is_yellow:
 			text_node.add_theme_color_override("font_color", Color("Yellow"))
 		else:
 			text_node.remove_theme_color_override("font_color")
@@ -353,6 +362,7 @@ func _physics_process(_delta: float) -> void:
 			back()
 		elif current_menu == "equip_slots":
 			selected_slot_pos=selected_pos
+			_set_yellow_text(options[selected_pos], true)
 			_open("equippables")
 		elif current_menu == "equippables":
 			equip($EquippablePanelAe/EquipabblesEquip.get_child(selected_slot_pos).name, options[selected_pos].get_child(0).text)
