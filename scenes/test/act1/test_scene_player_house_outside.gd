@@ -6,6 +6,14 @@ var player_near_elizyka: bool = false
 const TILE_SIZE := 120
 const DISENGAGE_TILES := 1
 
+const ELIZYKA_LINES: Array[String] = [
+	"6 7, man. 6 7.",
+	"Hapi hapi haapi.",
+	"He really said, \"No one takes my period\". Tuff, right?",
+	"I just saw a mute guy swear yesterday.",
+	"My mom was a hamster and my dad was a dumpster."
+]
+
 # Initializes the overworld scene, clears defeated enemies by their world-space position, and restores the player to the exact enemy location after battle.
 func _ready() -> void:
 	$AePlaceholder/Dialogue.hide()
@@ -37,6 +45,7 @@ func _ready() -> void:
 
 	State.active_enemy_id = &""
 	State.active_enemy_position = Vector2.ZERO
+	State.active_encounter_enemies = []
 
 	if returning_from_battle and not found_active_enemy:
 		push_error("Could not find the enemy from the completed battle")
@@ -47,7 +56,7 @@ func _ready() -> void:
 # If a wall is in the way, AE stays on the tile it stepped from, which is still outside the enemy's reach.
 func _disengage_position(player: Node2D) -> Vector2:
 	var origin: Vector2 = State.player_tile_position
-	var away: Vector2 = -State.player_direction * TILE_SIZE * DISENGAGE_TILES
+	var away: Vector2 = - State.player_direction * TILE_SIZE * DISENGAGE_TILES
 	var origin_transform := Transform2D(player.global_rotation, origin)
 	if player is CharacterBody2D and player.test_move(origin_transform, away):
 		return origin
@@ -98,7 +107,7 @@ func _input(event: InputEvent) -> void:
 		return
 
 	if $AePlaceholder/Dialogue.visible:
-		if event.is_action_pressed("ui_accept"):
+		if event.is_action_pressed("ui_accept") or event.is_action_pressed("interact"):
 			get_viewport().set_input_as_handled()
 			$AePlaceholder/Dialogue.hide()
 		elif event.is_action_pressed("open_pause_menu"):
@@ -106,5 +115,5 @@ func _input(event: InputEvent) -> void:
 		return
 
 	if player_near_elizyka and event.is_action_pressed("interact"):
-		display_text("Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.")
+		display_text(ELIZYKA_LINES.pick_random())
 		get_viewport().set_input_as_handled()

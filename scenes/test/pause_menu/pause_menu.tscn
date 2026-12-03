@@ -408,7 +408,7 @@ offset_transform_enabled = true
 theme_override_fonts/font = ExtResource("1_eyvtn")
 theme_override_font_sizes/font_size = 32
 theme_override_styles/normal = SubResource("StyleBoxFlat_ay5dm")
-text = "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua."
+text = "Clear the premises of unwanted guests."
 vertical_alignment = 1
 autowrap_mode = 3
 

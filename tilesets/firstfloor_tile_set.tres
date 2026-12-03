@@ -300,28 +300,25 @@ texture_region_size = Vector2i(120, 120)
 11:6/0 = 0
 11:6/0/physics_layer_0/polygon_0/points = PackedVector2Array(-60, -60, 60, -60, 60, 60, -60, 60)
 
-[sub_resource type="CompressedTexture2D" id="CompressedTexture2D_tjtrf"]
-load_path = "res://.godot/imported/Receptium.png-78c91dddc9b4f96de0a715540c1245b6.ctex"
-
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_tkbyn"]
 resource_name = "stairs"
-texture = SubResource("CompressedTexture2D_tjtrf")
+texture = ExtResource("1_tjtrf")
 texture_region_size = Vector2i(120, 120)
 9:5/0 = 0
 10:5/0 = 0
 10:6/0 = 0
 10:7/0 = 0
-10:7/0/physics_layer_0/polygon_0/points = PackedVector2Array(46.444916, -60, 54.641083, -60, 53.54825, 60, 45.8985, 60)
+10:7/0/physics_layer_0/polygon_0/points = PackedVector2Array(50.82, -60, 60, -60, 60, 60, 51.787994, 60)
 10:8/0 = 0
-10:8/0/physics_layer_0/polygon_0/points = PackedVector2Array(46.444916, -60, 54.641083, -60, 53.54825, 60, 45.8985, 60)
+10:8/0/physics_layer_0/polygon_0/points = PackedVector2Array(50.82, -60, 60, -60, 60, 60, 51.787994, 60)
 10:9/0 = 0
-10:9/0/physics_layer_0/polygon_0/points = PackedVector2Array(46.444916, -60, 54.641083, -60, 53.54825, 60, 45.8985, 60)
+10:9/0/physics_layer_0/polygon_0/points = PackedVector2Array(50.82, -60, 60, -60, 60, 60, 51.787994, 60)
 9:9/0 = 0
 9:8/0 = 0
-9:7/0 = 0
-9:6/0 = 0
 9:10/0 = 0
 10:10/0 = 0
+9:6/0 = 0
+9:7/0 = 0
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_v1amf"]
 resource_name = "floor"

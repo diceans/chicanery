@@ -41,7 +41,7 @@ var exertion_scroll: Array = [0, 0, 0]
 var exertion_row_templates: Dictionary = {}
 const MT_RESTORED_BY_STANDARD_EXERTIONS := 15
 # Every ally container in the scene, so the others can be hidden while the exertion panel is open.
-const ALL_ALLY_CONTAINERS := ["AeContainer", "Elizyka", "Kietzt", "Wilseffn"]
+const ALL_ALLY_CONTAINERS := ["AeContainer", "Elizyka", "Kletzt", "Wilseffn"]
 # Each ally container's starting position and visibility, restored when the exertion panel closes.
 var ally_container_layouts: Dictionary = {}
 # Each menu button's original normal style and its highlighted copy.
@@ -58,8 +58,13 @@ var textbox_id: int = 0
 const ENEMY_DAMAGE_OFFSET := Vector2(0, 0)
 const UNALIVE_CONDITION_PATH := "res://scripts/res/conditions/unalive.tres"
 const DISENGAGED_CONDITION_PATH := "res://scripts/res/conditions/disengaged.tres"
+const DISENGAGED_ANNOUNCEMENTS: Array[String] = [
+	"%s flees.",
+	"%s is now Disengaged.",
+	"%s slipped away from the fight.",
+]
 # The HUD container for each ally, keyed by the id in the ally's resource file.
-const ALLY_CONTAINERS := {0: "AeContainer", 1: "Elizyka"}
+const ALLY_CONTAINERS := {0: "AeContainer", 1: "Elizyka", 2: "Kletzt", 3: "Wilseffn"}
 # Condition values that belong to one ally. They are copied into the variables above while that ally is active.
 const ALLY_CONDITION_KEYS := ["condition", "secondary_condition", "condition_turns_remaining", "secondary_condition_turns_remaining", "bracing_pending", "conflagrant_burn_applied_this_turn"]
 # One entry per ally in battle, holding its resource file, its HUD nodes and its own condition values.
@@ -90,10 +95,13 @@ var target_index: int = 0
 var target_action: Callable
 # The exertions that hit an enemy, so a target is picked before they resolve. Exertions on the ally
 # itself, like COUNTERSTROKE, resolve straight away.
-const ENEMY_TARGETED_EXERTIONS := ["JEST", "ASH"]
+const ENEMY_TARGETED_EXERTIONS := ["JEST", "ASH", "PULVERISE"]
 const CONFLAGRANT_CONDITION_PATH := "res://scripts/res/conditions/conflagrant.tres"
+const CONSTRICTED_CONDITION_PATH := "res://scripts/res/conditions/constricted.tres"
 # ASH raises the active ally's EM to this for its own hit only.
 const ASH_EM := 1.1
+# PULVERISE raises the active ally's EM to this for its hit (applied to both target and user).
+const PULVERISE_EM := 4.0
 const JEST_DAMAGE := 0
 const JEST_LINE := "What do you call an alligator wearing a vest? An investigator!"
 # COUNTERSTROKE puts the ally in COUNTERING until the end of the next enemy turn. If the enemy hits
@@ -105,9 +113,16 @@ const DIALOGUE_AUTO_CLOSE_SECONDS := 4.0
 
 # Initializes the battle scene, loads the enemy and ally resources, and decides who acts first based on ERL.
 func _ready():
-	var enemy_base: Resource = _resolve_enemy_resource_for_id(State.active_enemy_id)
-	if enemy_base == null:
-		return
+	var lineup: Array[Resource] = []
+	for res in State.active_encounter_enemies:
+		if res != null and lineup.size() < ENEMY_SLOTS.size():
+			lineup.append(res)
+	if lineup.is_empty():
+		var enemy_base: Resource = _resolve_enemy_resource_for_id(State.active_enemy_id)
+		if enemy_base == null:
+			return
+		for _i in range(ENEMY_SLOTS.size()):
+			lineup.append(enemy_base)
 
 	$ExertPanel.position = Vector2(381, 687)
 	$CombatDialogue.position = Vector2(381, 701)
@@ -118,10 +133,12 @@ func _ready():
 		var container: Control = get_node_or_null(container_name)
 		if container != null:
 			ally_container_layouts[container] = {"position": container.position, "visible": container.visible}
-	_build_enemies(enemy_base)
+	_build_enemies(lineup)
 	_select_enemy(enemies[0])
-	# All the enemies are copies of the same resource, so they share one ERL for the race below.
-	current_enemy_ERL = enemy_base.ERL
+	# Use the highest ERL among the spawned enemies for the turn-order race below.
+	current_enemy_ERL = enemies[0]["resource"].ERL
+	for entry in enemies:
+		current_enemy_ERL = max(current_enemy_ERL, entry["resource"].ERL)
 	# The enemy name panel is only shown while picking a target.
 	$EnemyNamePanel.hide()
 
@@ -146,7 +163,7 @@ func _ready():
 	_refresh_menu_selection()
 
 	# The battle opens on "X appears", shown now so the eye opens onto the message rather than the action menu.
-	var appears_text: String = "%d %s appear" % [enemies.size(), enemy.name.to_upper()]
+	var appears_text: String = _format_appears_text()
 	display_text(appears_text)
 	if TransitionAnimation.is_transitioning:
 		await TransitionAnimation.finished
@@ -157,21 +174,8 @@ func _ready():
 		await _party_out_of_battle()
 		return
 
-	# The ally who would act first races the enemy on ERL.
-	var current_player_ERL = ally.ERL
-	if current_player_ERL > current_enemy_ERL:
-		_start_party_turn()
-	elif current_player_ERL < current_enemy_ERL:
-		enemy_turn()
-	else:
-		# Break equal-ERL ties with d30 rolls.
-		while d30_player == d30_enemy:
-			d30_player = randi_range(1, 30)
-			d30_enemy = randi_range(1, 30)
-			if d30_player > d30_enemy:
-				_start_party_turn()
-			elif d30_player < d30_enemy:
-				enemy_turn()
+	# Start the unified ERL turn queue across both allies and enemies.
+	_next_turn()
 
 # Pairs each ally resource in State.party with its HUD container and fills the HUD with that ally's stats.
 func _build_party() -> void:
@@ -215,12 +219,26 @@ func _build_party() -> void:
 		_update_ally_stats(member)
 		party.append(member)
 
-# Fills every enemy slot with its own copy of the contacted enemy's resource, so damage, conditions and
-# exertion locks on one enemy don't touch the others (or the resource that load() caches for later battles).
-func _build_enemies(enemy_base: Resource) -> void:
-	for slot_path in ENEMY_SLOTS:
-		var panel: Control = get_node(slot_path)
-		var enemy_resource: Resource = enemy_base.duplicate()
+# Places each enemy in the encounter lineup into a random available slot, hiding unused slots.
+# Each enemy gets its own duplicated resource so damage, conditions and exertion locks stay independent.
+func _build_enemies(lineup: Array[Resource]) -> void:
+	var slot_indices: Array[int] = []
+	for i in range(ENEMY_SLOTS.size()):
+		slot_indices.append(i)
+	slot_indices.shuffle()
+
+	var assigned: Dictionary = {}
+	for i in range(lineup.size()):
+		assigned[slot_indices[i]] = lineup[i]
+
+	# Iterate in left-to-right slot order so target selection moves cleanly across the screen.
+	for slot_index in range(ENEMY_SLOTS.size()):
+		var panel: Control = get_node(ENEMY_SLOTS[slot_index])
+		if not assigned.has(slot_index):
+			panel.hide()
+			continue
+		panel.show()
+		var enemy_resource: Resource = assigned[slot_index].duplicate()
 		var entry := {
 			"resource": enemy_resource,
 			"panel": panel,
@@ -234,6 +252,7 @@ func _build_enemies(enemy_base: Resource) -> void:
 			"enemy_condition_turns_remaining": 0,
 			"previous_enemy_exertion": "",
 			"defeated": false,
+			"turns": 0,
 		}
 		entry["sprite"].texture = enemy_resource.texture
 		set_WN(entry["bar"], enemy_resource.WN, enemy_resource.WN)
@@ -246,6 +265,23 @@ func _build_enemies(enemy_base: Resource) -> void:
 		icon_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		icon_slot.hide()
 		enemies.append(entry)
+
+# Formats the battle-start announcement for single, uniform, or mixed enemy lineups.
+func _format_appears_text() -> String:
+	if enemies.size() == 1:
+		return "%s appears" % enemies[0]["resource"].name.to_upper()
+	var counts: Dictionary = {}
+	var order: Array[String] = []
+	for entry in enemies:
+		var enemy_name: String = entry["resource"].name.to_upper()
+		if not counts.has(enemy_name):
+			counts[enemy_name] = 0
+			order.append(enemy_name)
+		counts[enemy_name] += 1
+	var parts: Array[String] = []
+	for enemy_name in order:
+		parts.append("%d %s" % [counts[enemy_name], enemy_name])
+	return "%s appear" % ", ".join(parts)
 
 # Swaps which enemy the battle is working on, like _select_ally: the current enemy's values are saved
 # to its entry, then the given enemy's resource, nodes and values are loaded into the shared variables.
@@ -384,6 +420,11 @@ func _party_out_of_battle() -> void:
 # Returns the first standing ally whose turn count is 0, or an empty entry if nobody is standing.
 func _next_ally() -> Dictionary:
 	var living := _living_allies()
+	living.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if a["resource"].ERL != b["resource"].ERL:
+			return a["resource"].ERL > b["resource"].ERL
+		return a["resource"].id < b["resource"].id
+	)
 	for member in living:
 		if member["resource"].turns == 0:
 			return member
@@ -394,17 +435,55 @@ func _next_ally() -> Dictionary:
 		member["resource"].turns = 0
 	return living[0]
 
-# Hands the turn to the next ally who hasn't acted this round. A constricted ally loses the turn instead.
-func _start_party_turn() -> void:
-	var next_ally := _next_ally()
-	if next_ally.is_empty():
+# Picks the next living combatant across both allies and enemies by highest ERL (random tiebreaker).
+# Once every living combatant has acted this round, resets everyone's turn counter for a new round.
+func _next_turn() -> void:
+	if _living_allies().is_empty():
 		await _party_out_of_battle()
 		return
+	if _living_enemies().is_empty():
+		return
+
+	var candidates: Array[Dictionary] = []
+	for member in _living_allies():
+		if member["resource"].turns == 0:
+			candidates.append({"side": "ally", "entry": member, "erl": float(member["resource"].ERL)})
+	for enemy_entry in _living_enemies():
+		if enemy_entry["turns"] == 0:
+			candidates.append({"side": "enemy", "entry": enemy_entry, "erl": float(enemy_entry["resource"].ERL)})
+
+	if candidates.is_empty():
+		for member in party:
+			member["resource"].turns = 0
+		for enemy_entry in enemies:
+			enemy_entry["turns"] = 0
+		for member in _living_allies():
+			candidates.append({"side": "ally", "entry": member, "erl": float(member["resource"].ERL)})
+		for enemy_entry in _living_enemies():
+			candidates.append({"side": "enemy", "entry": enemy_entry, "erl": float(enemy_entry["resource"].ERL)})
+
+	var best_erl: float = candidates[0]["erl"]
+	for candidate in candidates:
+		if candidate["erl"] > best_erl:
+			best_erl = candidate["erl"]
+	var tied: Array[Dictionary] = []
+	for candidate in candidates:
+		if candidate["erl"] == best_erl:
+			tied.append(candidate)
+
+	var chosen: Dictionary = tied.pick_random()
+	if chosen["side"] == "ally":
+		_start_ally_turn(chosen["entry"])
+	else:
+		enemy_turn(chosen["entry"])
+
+# Hands the turn to the chosen ally. A constricted ally loses the turn instead.
+func _start_ally_turn(next_ally: Dictionary) -> void:
 	_select_ally(next_ally)
 	check_condition()
 	$NamePanel/PlayerName.text = ally.name
 	if condition != null and condition.custom_properties.get("is_constricted", false):
-		display_text("%s is constricted" % ally.name)
+		display_text("%s missed the beat." % ally.name)
 		await textbox_closed
 		_end_ally_turn()
 		return
@@ -416,14 +495,10 @@ func _start_party_turn() -> void:
 	$DescriptionPanel.hide()
 	_refresh_menu_selection()
 
-# Marks the active ally as having acted, resets every ally's turn count once all standing allies
-# have acted, then passes the turn to the enemy.
+# Marks the active ally as having acted and hands control to the next combatant by ERL.
 func _end_ally_turn() -> void:
 	ally.turns += 1
-	if _living_allies().all(func(member): return member["resource"].turns > 0):
-		for member in party:
-			member["resource"].turns = 0
-	enemy_turn()
+	_next_turn()
 
 # Returns one of the active ally's menu lists from its resource file. An ally whose resource doesn't
 # list its own actions, standard exertions or descriptors yet uses AE's, so its menu is never empty.
@@ -568,11 +643,16 @@ func _update_exertion_description(selected_index: int) -> void:
 	var exertion_name: String = button.get_meta("exertion_name", button.text.strip_edges().to_upper())
 	$DescriptionPanel/Label.text = _ally_list("exertions_descriptors").get(exertion_name, "")
 
-# Updates an enemy progress bar and its numeric label to reflect the current and max WN values.
+# Updates an enemy progress bar and its numeric label, hiding the label once the enemy is defeated.
 func set_WN(progress_bar, WN, max_WN):
 	progress_bar.value = WN
 	progress_bar.max_value = max_WN
-	progress_bar.get_node("Label").text = "%d/%d" % [WN, max_WN]
+	var wn_label: Label = progress_bar.get_node("Label")
+	if WN <= 0:
+		wn_label.hide()
+	else:
+		wn_label.text = "%d/%d" % [WN, max_WN]
+		wn_label.show()
 
 # Refreshes an ally's WN HUD to show the current health and maximum health values.
 func set_player_WN(condition_label: Label, WN: int, max_WN: int) -> void:
@@ -1084,34 +1164,57 @@ func _advance_enemy_lock() -> void:
 		enemy.locked_exertion = ""
 		enemy.exertion_lock_turns = 0
 
-# A random enemy still standing attacks a random standing ally. Then every ally's conditions tick once,
-# and the turn goes back to the party.
-func enemy_turn():
+# Returns the next living enemy to act this round: highest ERL first, breaking ties randomly.
+func _next_enemy() -> Dictionary:
+	var living := _living_enemies()
+	if living.is_empty():
+		return {}
+	var candidates: Array[Dictionary] = []
+	for entry in living:
+		if entry["turns"] == 0:
+			candidates.append(entry)
+	if candidates.is_empty():
+		for entry in enemies:
+			entry["turns"] = 0
+		candidates = living
+	var best_erl: float = candidates[0]["resource"].ERL
+	for entry in candidates:
+		if entry["resource"].ERL > best_erl:
+			best_erl = entry["resource"].ERL
+	var tied: Array[Dictionary] = []
+	for entry in candidates:
+		if entry["resource"].ERL == best_erl:
+			tied.append(entry)
+	return tied.pick_random()
+
+# The chosen enemy attacks a random standing ally, then conditions tick and control passes to the next combatant by ERL.
+func enemy_turn(chosen_enemy: Dictionary = {}):
 	_store_active_ally()
 	for member in party:
 		member["conflagrant_burn_applied_this_turn"] = false
 	if _living_allies().is_empty():
 		await _party_out_of_battle()
 		return
-	# Record every ally's condition now, so a condition applied by any enemy this turn doesn't tick down straight away.
+	# Record every ally's condition now, so a condition applied by this enemy doesn't tick down straight away.
 	var conditions_at_turn_start: Array = party.map(func(member): return member["condition"])
-	# Every conflagrant enemy burns at the start of the enemy turn, attacking or not, and may burn out.
-	for enemy_entry in _living_enemies():
-		_select_enemy(enemy_entry)
-		if enemy_condition != null and enemy_condition.custom_properties.get("is_conflagrant", false):
-			_apply_enemy_conflagrant_burn()
-			await _play_enemy_animation(&"enemy_damaged")
-			if await _resolve_enemy_defeat():
-				return
-	# One enemy attacks per enemy turn: a random index into the enemies still standing picks which.
-	var living_enemies := _living_enemies()
-	_select_enemy(living_enemies[randi_range(0, living_enemies.size() - 1)])
+	var next_enemy := chosen_enemy if not chosen_enemy.is_empty() else _next_enemy()
+	if next_enemy.is_empty():
+		return
+	next_enemy["turns"] = 1
+	_select_enemy(next_enemy)
+	# If this enemy is conflagrant, it burns at the start of its turn and may burn out before attacking.
+	if enemy_condition != null and enemy_condition.custom_properties.get("is_conflagrant", false):
+		_apply_enemy_conflagrant_burn()
+		await _play_enemy_animation(&"enemy_damaged")
+		if await _resolve_enemy_defeat():
+			return
+		if active_enemy["defeated"]:
+			_next_turn()
+			return
 	var battle_over: bool = await _enemy_attack()
 	if battle_over:
 		return
-	# Every enemy still standing counts its condition and exertion lock down, attacking or not.
-	for enemy_entry in _living_enemies():
-		_select_enemy(enemy_entry)
+	if not active_enemy["defeated"]:
 		_advance_enemy_condition_turn()
 		_advance_enemy_lock()
 	# Allies who weren't targeted still take their own burn tick (an ally who already burned this turn
@@ -1128,7 +1231,7 @@ func enemy_turn():
 	if _living_allies().is_empty():
 		await _party_out_of_battle()
 		return
-	_start_party_turn()
+	_next_turn()
 
 # The active enemy's attack: it picks a random standing ally and resolves one of its exertions on it.
 # Returns true if the battle has ended (a counter defeated the last enemy), so the enemy turn stops.
@@ -1211,26 +1314,27 @@ func _enemy_attack() -> bool:
 
 # Restores every ally after a loss, shows the defeat text, and sends the player back to the first-floor scene.
 func player_defeated() -> void:
-	display_text("You are defeated")
+	display_text("Æ's ensemble failed.")
 	await textbox_closed
 
-	for member in party:
-		member["resource"].current_WN = member["resource"].max_WN
-		member["resource"].turns = 0
+	for ally_resource in State.party:
+		ally_resource.current_WN = ally_resource.max_WN
+		ally_resource.current_MT = ally_resource.max_MT
+		ally_resource.turns = 0
 	var scene_change_error = TransitionAnimation.change_scene("res://scenes/test/act1/test_scene_player_house_first_floor.tscn")
 	if scene_change_error != OK:
 		push_error("Failed to load the first-floor scene: %s" % scene_change_error)
 
 # Ends the battle after every ally still standing has disengaged. Disengaged allies keep their WN,
-# while unalive allies (0 WN) are restored to their max WN so the party leaves with nobody at 0.
+# while unalive allies (0 WN) are restored to 1 WN so the party leaves with nobody at 0.
 # The enemy isn't recorded as defeated; the outside scene puts AE back near the enemy, a step away from it.
 func party_disengaged() -> void:
-	display_text("The party disengaged")
+	display_text("The party disengaged.")
 	await textbox_closed
 
 	for member in party:
 		if not member["disengaged"] and member["resource"].current_WN <= 0:
-			member["resource"].current_WN = member["resource"].max_WN
+			member["resource"].current_WN = 1
 		member["resource"].turns = 0
 	State.disengaged_from_enemy = true
 	var scene_change_error = TransitionAnimation.change_scene("res://scenes/test/act1/test_scene_player_house_outside.tscn")
@@ -1245,7 +1349,7 @@ func _on_assault_pressed() -> void:
 # Resolves the active ally's assault on the chosen enemy (the active enemy), then ends the ally's turn,
 # or ends the battle if that was the last enemy standing.
 func _assault() -> void:
-	display_text("%s swung" % ally.name)
+	display_text("%s ASSAULTs" % ally.name)
 	await textbox_closed
 
 	var DV = randf_range(0.95, 1.05)
@@ -1380,7 +1484,12 @@ func _resolve_mt_exertion(exertion_name: String, cost: int) -> void:
 			await _exert_ash()
 		"COUNTERSTROKE":
 			await _exert_counterstroke()
+		"PULVERISE":
+			await _exert_pulverise()
 	if await _resolve_enemy_defeat():
+		return
+	if _living_allies().is_empty():
+		await _party_out_of_battle()
 		return
 	_end_ally_turn()
 
@@ -1410,13 +1519,40 @@ func _exert_ash() -> void:
 	if current_enemy_WN == 0:
 		return
 	_apply_enemy_condition(CONFLAGRANT_CONDITION_PATH)
-	display_text("%s is %s" % [enemy.name, enemy_condition.effect_name.to_lower()])
+	display_text("%s is now %s." % [enemy.name, enemy_condition.effect_name.capitalize()])
 	await textbox_closed
 
 # COUNTERSTROKE: the active ally starts COUNTERING, which is resolved and cleared on the enemy's turn.
 func _exert_counterstroke() -> void:
 	_apply_countering()
-	display_text("%s is countering" % ally.name)
+	display_text("%s is now Countering." % ally.name)
+	await textbox_closed
+
+# PULVERISE: deals 4x VHM (EM = 4) damage to both the chosen enemy and the user, then inflicts Constricted on the user for 1 turn.
+func _exert_pulverise() -> void:
+	var base_EM: float = ally.EM
+	ally.EM = max(ally.EM, PULVERISE_EM)
+	var DV = randf_range(0.95, 1.05)
+	player_damage = roundi((ally.VHM + ally.EB) * ally.EM * ally.pi_ACM * DV)
+	ally.EM = base_EM
+
+	_apply_enemy_damage(player_damage)
+	await _play_enemy_animation(&"enemy_damaged")
+	display_text("%s dealt %d damage" % [ally.name, player_damage])
+	await textbox_closed
+
+	_apply_player_damage(player_damage)
+	display_text("%s took %d damage" % [ally.name, player_damage])
+	await textbox_closed
+
+	if ally.current_WN <= 0:
+		return
+	_apply_condition(CONSTRICTED_CONDITION_PATH)
+	if condition != null and condition.custom_properties.get("is_constricted", false):
+		condition_turns_remaining = 1
+	elif secondary_condition != null and secondary_condition.custom_properties.get("is_constricted", false):
+		secondary_condition_turns_remaining = 1
+	display_text("%s is now Constricted." % ally.name)
 	await textbox_closed
 
 # Resolves the FORBEAR exertion, restoring some MT, and ends the active ally's turn without attacking.
@@ -1432,10 +1568,10 @@ func _on_forbear_pressed() -> void:
 func _on_forsake_pressed() -> void:
 	_hide_exert_panel()
 	_restore_standard_exertion_MT()
-	display_text("%s forsook" % ally.name)
+	display_text("%s forsakes" % ally.name)
 	await textbox_closed
 	_apply_disengaged()
-	display_text("%s disengaged" % ally.name)
+	display_text(DISENGAGED_ANNOUNCEMENTS.pick_random() % ally.name)
 	await textbox_closed
 	_end_ally_turn()
 

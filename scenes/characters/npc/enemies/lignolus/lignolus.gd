@@ -1,6 +1,7 @@
 extends CharacterBody2D
 
 @export var enemy_id: StringName = &""
+@export var encounter_enemies: Array[Resource] = []
 
 # Adds the lignolus to the world-enemy group so it can be tracked and cleaned up like other foes.
 func _ready() -> void:
@@ -18,6 +19,7 @@ func _on_area_2d_body_entered(body: Node2D) -> void:
 
 		State.active_enemy_id = enemy_id
 		State.active_enemy_position = global_position
+		State.active_encounter_enemies = encounter_enemies.duplicate()
 		# Remember where AE stepped from and which way it was moving, in case the party disengages.
 		if body is AE:
 			State.player_tile_position = body.tile_position

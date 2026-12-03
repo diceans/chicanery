@@ -1,0 +1,37 @@
+[gd_resource type="Resource" format=3 uid="uid://dsvv055wb0vsq"]
+
+[ext_resource type="Script" uid="uid://wu2p1mtt84wi" path="res://scripts/stats/base_ally.gd" id="1_7ov12"]
+[ext_resource type="Texture2D" uid="uid://c18yap2u76iwl" path="res://assets/characters/npc/allies/Kletzt.png" id="2_1vbgj"]
+
+[resource]
+script = ExtResource("1_7ov12")
+name = "Klêtzt"
+id = 2
+texture = ExtResource("2_1vbgj")
+current_WN = 65.0
+max_WN = 65.0
+current_MT = 80
+max_MT = 80
+VHM = 15.0
+ERL = 4.0
+actions = ["ASSAULT", "EXERT", "ARTICLE", "BRACE"]
+standard_exertions = ["FORBEAR", "FORSAKE", "FOREDOOM"]
+mechanics_exertions = {
+"AFFRONT": 5,
+"FLAIL": 10,
+"POISE": 0
+}
+imageries_exertions = {
+"ADUMBRATE": 10,
+"DEFENESTRATE": 30
+}
+exertions_descriptors = {
+"ADUMBRATE": "Cause someone to hallucinate for a while.",
+"AFFRONT": "Berate someone’s entire lineage and treat them like dregs.",
+"DEFENESTRATE": "Summon a fully functional window, then launch someone through it at Mach π.",
+"FLAIL": "Sometimes, it’s volume over weight.",
+"FORBEAR": "Stand by and commit to nothing.",
+"FOREDOOM": "My life is mine to take.",
+"FORSAKE": "Disengage from the battle, either for tactical or cowardly purposes.",
+"POISE": "Wind down so you don’t blow your brains up."
+}

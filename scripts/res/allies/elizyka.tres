@@ -22,18 +22,28 @@ mechanics_exertions = {
 }
 imageries_exertions = {
 "ASH": 20,
-"DEMIT": 15,
-"DISENTHRALL": 20,
-"EXEMPT": 15,
-"IMPLODE": 10,
-"IRRADIATE": 25,
-"MISTIFY": 10,
-"VITRIFY": 20
+"DEVOLVE": 60,
+"DISENTHRALL": 40,
+"EXEMPT": 50,
+"IMPLODE": 15,
+"IRRADIATE": 50,
+"MISTIFY": 30,
+"VITRIFY": 50
 }
 exertions_descriptors = {
-"COUNTERSTROKE": "It is basic decency to return a good stroke when you get one.",
+"ASH": "Send someone to Hell for a fraction of a second.",
+"CHAFF": "Grab those gold horns.",
+"DEVOLVE": "Share your boons and banes with someone else.",
+"DISENTHRALL": "Free yourself from both boons and banes.",
+"EXEMPT": "Shield yourself from both boons and banes.",
+"FINGER SALUTE": "Flash an exquisite gesture of friendship to someone.",
 "FORBEAR": "Stand by and commit to nothing.",
-"FOREDOOM": "Seize your life before someone else does.",
-"FORSAKE": "Disengage from the fight."
+"FOREDOOM": "My life is mine to take.",
+"FORSAKE": "Disengage from the battle, either for tactical or cowardly purposes.",
+"IMPLODE": "Because outward is too conventional.",
+"IRRADIATE": "Shower someone in a generous amount of ionising radiation.",
+"MISTIFY": "Temporarily intercept someone’s vision.",
+"PERUSE": "Recall available information on any present fighter.",
+"VITRIFY": "Turn someone into fragile glass. Clink."
 }
-spawnpoints = [Vector2(2990, 340), Vector2(-965, 20)]
+spawnpoints = [Vector2(2979, 362), Vector2(-991, 41)]

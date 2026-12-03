@@ -103,7 +103,7 @@ border_width_bottom = 4
 border_color = Color(0, 0, 0, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_8qng1"]
-bg_color = Color(0, 0, 0, 0.8235294)
+bg_color = Color(0, 0, 0, 0.6862745)
 border_width_left = 4
 border_width_top = 4
 border_width_right = 4
@@ -1464,7 +1464,7 @@ theme_override_fonts/font = ExtResource("9_yq2ln")
 theme_override_font_sizes/font_size = 28
 horizontal_alignment = 2
 
-[node name="Kietzt" type="Panel" parent="." unique_id=1692087399]
+[node name="Kletzt" type="Panel" parent="." unique_id=1692087399]
 layout_mode = 1
 anchors_preset = -1
 anchor_top = -0.13055556
@@ -1474,7 +1474,7 @@ offset_right = 1036.0
 offset_bottom = 1023.0
 theme_override_styles/panel = SubResource("StyleBoxEmpty_8qng1")
 
-[node name="TextureRect" type="TextureRect" parent="Kietzt" unique_id=1170441983]
+[node name="TextureRect" type="TextureRect" parent="Kletzt" unique_id=1170441983]
 layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
@@ -1488,7 +1488,67 @@ size_flags_vertical = 3
 texture = ExtResource("9_f5pu5")
 expand_mode = 1
 
-[node name="PlayerPanel" type="Panel" parent="Kietzt" unique_id=984356951]
+[node name="SideCondition" type="TextureRect" parent="Kletzt" unique_id=1824712517]
+layout_mode = 1
+anchors_preset = 6
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = -40.0
+offset_top = -155.5
+offset_right = 40.0
+offset_bottom = -75.5
+grow_horizontal = 0
+grow_vertical = 2
+
+[node name="SideCondition2" type="TextureRect" parent="Kletzt" unique_id=433537637]
+layout_mode = 1
+anchors_preset = 6
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = -40.0
+offset_top = -75.5
+offset_right = 40.0
+offset_bottom = 4.5
+grow_horizontal = 0
+grow_vertical = 2
+
+[node name="CenterCondition" type="TextureRect" parent="Kletzt" unique_id=1682208917]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -40.0
+offset_top = -40.0
+offset_right = 40.0
+offset_bottom = 40.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Damage2" type="Label" parent="Kletzt" unique_id=1401232374]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -40.0
+offset_top = -34.5
+offset_right = 40.0
+offset_bottom = 34.5
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.69259906, 0, 0.25522032, 1)
+theme_override_fonts/font = ExtResource("4_uuwk3")
+theme_override_font_sizes/font_size = 67
+text = "67"
+
+[node name="PlayerPanel" type="Panel" parent="Kletzt" unique_id=984356951]
 layout_mode = 0
 offset_top = 324.0
 offset_right = 318.0
@@ -1496,38 +1556,99 @@ offset_bottom = 479.0
 size_flags_vertical = 3
 theme_override_styles/panel = SubResource("StyleBoxFlat_i7okt")
 
-[node name="PlayerData" type="VBoxContainer" parent="Kietzt/PlayerPanel" unique_id=266124770]
+[node name="PlayerData" type="VBoxContainer" parent="Kletzt/PlayerPanel" unique_id=266124770]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 13.0
-offset_top = 13.0
-offset_right = -37.0
+offset_left = 9.0
+offset_top = 21.0
+offset_right = -12.0
 offset_bottom = -34.0
 grow_horizontal = 2
 grow_vertical = 2
 offset_transform_enabled = true
+theme_override_constants/separation = 8
 alignment = 1
 
-[node name="WN" type="Label" parent="Kietzt/PlayerPanel/PlayerData" unique_id=1373997104]
+[node name="Wholeness" type="Panel" parent="Kletzt/PlayerPanel/PlayerData" unique_id=1366104956]
 layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Name" type="Label" parent="Kletzt/PlayerPanel/PlayerData/Wholeness" unique_id=2107108382]
+layout_mode = 1
+offset_right = 146.0
+offset_bottom = 27.0
 theme_override_fonts/font = ExtResource("9_yq2ln")
-theme_override_font_sizes/font_size = 26
-text = "WN: N/A"
+theme_override_font_sizes/font_size = 28
+text = "WHOLENESS"
 vertical_alignment = 1
 
-[node name="Condition" type="Label" parent="Kietzt/PlayerPanel/PlayerData" unique_id=1376111896]
+[node name="Stat" type="Label" parent="Kletzt/PlayerPanel/PlayerData/Wholeness" unique_id=1822343188]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -44.0
+offset_bottom = 27.0
+grow_horizontal = 0
+theme_override_fonts/font = ExtResource("9_yq2ln")
+theme_override_font_sizes/font_size = 28
+text = "N/A"
+
+[node name="Mentality" type="Panel" parent="Kletzt/PlayerPanel/PlayerData" unique_id=383952472]
 layout_mode = 2
+size_flags_vertical = 3
+offset_transform_enabled = true
+
+[node name="Name" type="Label" parent="Kletzt/PlayerPanel/PlayerData/Mentality" unique_id=1176540770]
+layout_mode = 1
+offset_right = 139.0
+offset_bottom = 27.0
+theme_override_fonts/font = ExtResource("9_yq2ln")
+theme_override_font_sizes/font_size = 28
+text = "MENTALITY"
+vertical_alignment = 1
+
+[node name="Stat" type="Label" parent="Kletzt/PlayerPanel/PlayerData/Mentality" unique_id=989655166]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -44.0
+offset_bottom = 27.0
+grow_horizontal = 0
+theme_override_colors/font_color = Color(0.84705883, 0.5882353, 1, 1)
+theme_override_fonts/font = ExtResource("9_yq2ln")
+theme_override_font_sizes/font_size = 28
+text = "N/A"
+
+[node name="ConditionPanel" type="Panel" parent="Kletzt/PlayerPanel/PlayerData" unique_id=1768880165]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Tick" type="Panel" parent="Kletzt/PlayerPanel/PlayerData/ConditionPanel" unique_id=1756564571]
+layout_mode = 0
+offset_right = 54.0
+offset_bottom = 54.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_o8rks")
+
+[node name="Condition" type="Label" parent="Kletzt/PlayerPanel/PlayerData/ConditionPanel" unique_id=1921498572]
+layout_mode = 1
+anchors_preset = 11
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -220.0
+offset_top = 12.0
+offset_bottom = 13.0
+grow_horizontal = 0
+grow_vertical = 2
 size_flags_horizontal = 2
 theme_override_constants/line_spacing = 3
 theme_override_fonts/font = ExtResource("9_yq2ln")
-theme_override_font_sizes/font_size = 26
-
-[node name="Placeholder" type="Label" parent="Kietzt/PlayerPanel/PlayerData" unique_id=247216937]
-layout_mode = 2
-theme_override_fonts/font = ExtResource("9_yq2ln")
-theme_override_font_sizes/font_size = 26
+theme_override_font_sizes/font_size = 28
+horizontal_alignment = 2
 
 [node name="Wilseffn" type="Panel" parent="." unique_id=1721984962]
 layout_mode = 1
@@ -1553,6 +1674,66 @@ size_flags_vertical = 3
 texture = ExtResource("10_qcad0")
 expand_mode = 1
 
+[node name="SideCondition" type="TextureRect" parent="Wilseffn" unique_id=1824712518]
+layout_mode = 1
+anchors_preset = 6
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = -40.0
+offset_top = -155.5
+offset_right = 40.0
+offset_bottom = -75.5
+grow_horizontal = 0
+grow_vertical = 2
+
+[node name="SideCondition2" type="TextureRect" parent="Wilseffn" unique_id=433537638]
+layout_mode = 1
+anchors_preset = 6
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = -40.0
+offset_top = -75.5
+offset_right = 40.0
+offset_bottom = 4.5
+grow_horizontal = 0
+grow_vertical = 2
+
+[node name="CenterCondition" type="TextureRect" parent="Wilseffn" unique_id=1682208918]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -40.0
+offset_top = -40.0
+offset_right = 40.0
+offset_bottom = 40.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Damage2" type="Label" parent="Wilseffn" unique_id=1401232375]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -40.0
+offset_top = -34.5
+offset_right = 40.0
+offset_bottom = 34.5
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.69259906, 0, 0.25522032, 1)
+theme_override_fonts/font = ExtResource("4_uuwk3")
+theme_override_font_sizes/font_size = 67
+text = "67"
+
 [node name="PlayerPanel" type="Panel" parent="Wilseffn" unique_id=1775893642]
 layout_mode = 0
 offset_top = 324.0
@@ -1566,33 +1747,94 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 13.0
-offset_top = 13.0
-offset_right = -37.0
+offset_left = 9.0
+offset_top = 21.0
+offset_right = -12.0
 offset_bottom = -34.0
 grow_horizontal = 2
 grow_vertical = 2
 offset_transform_enabled = true
+theme_override_constants/separation = 8
 alignment = 1
 
-[node name="WN" type="Label" parent="Wilseffn/PlayerPanel/PlayerData" unique_id=639272064]
+[node name="Wholeness" type="Panel" parent="Wilseffn/PlayerPanel/PlayerData" unique_id=1366104957]
 layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Name" type="Label" parent="Wilseffn/PlayerPanel/PlayerData/Wholeness" unique_id=2107108383]
+layout_mode = 1
+offset_right = 146.0
+offset_bottom = 27.0
 theme_override_fonts/font = ExtResource("9_yq2ln")
-theme_override_font_sizes/font_size = 26
-text = "WN: N/A"
+theme_override_font_sizes/font_size = 28
+text = "WHOLENESS"
 vertical_alignment = 1
 
-[node name="Condition" type="Label" parent="Wilseffn/PlayerPanel/PlayerData" unique_id=1214547755]
+[node name="Stat" type="Label" parent="Wilseffn/PlayerPanel/PlayerData/Wholeness" unique_id=1822343189]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -44.0
+offset_bottom = 27.0
+grow_horizontal = 0
+theme_override_fonts/font = ExtResource("9_yq2ln")
+theme_override_font_sizes/font_size = 28
+text = "N/A"
+
+[node name="Mentality" type="Panel" parent="Wilseffn/PlayerPanel/PlayerData" unique_id=383952473]
 layout_mode = 2
+size_flags_vertical = 3
+offset_transform_enabled = true
+
+[node name="Name" type="Label" parent="Wilseffn/PlayerPanel/PlayerData/Mentality" unique_id=1176540771]
+layout_mode = 1
+offset_right = 139.0
+offset_bottom = 27.0
+theme_override_fonts/font = ExtResource("9_yq2ln")
+theme_override_font_sizes/font_size = 28
+text = "MENTALITY"
+vertical_alignment = 1
+
+[node name="Stat" type="Label" parent="Wilseffn/PlayerPanel/PlayerData/Mentality" unique_id=989655167]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -44.0
+offset_bottom = 27.0
+grow_horizontal = 0
+theme_override_colors/font_color = Color(0.84705883, 0.5882353, 1, 1)
+theme_override_fonts/font = ExtResource("9_yq2ln")
+theme_override_font_sizes/font_size = 28
+text = "N/A"
+
+[node name="ConditionPanel" type="Panel" parent="Wilseffn/PlayerPanel/PlayerData" unique_id=1768880166]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Tick" type="Panel" parent="Wilseffn/PlayerPanel/PlayerData/ConditionPanel" unique_id=1756564572]
+layout_mode = 0
+offset_right = 54.0
+offset_bottom = 54.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_o8rks")
+
+[node name="Condition" type="Label" parent="Wilseffn/PlayerPanel/PlayerData/ConditionPanel" unique_id=1921498573]
+layout_mode = 1
+anchors_preset = 11
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -220.0
+offset_top = 12.0
+offset_bottom = 13.0
+grow_horizontal = 0
+grow_vertical = 2
 size_flags_horizontal = 2
 theme_override_constants/line_spacing = 3
 theme_override_fonts/font = ExtResource("9_yq2ln")
-theme_override_font_sizes/font_size = 26
-
-[node name="Placeholder" type="Label" parent="Wilseffn/PlayerPanel/PlayerData" unique_id=490035868]
-layout_mode = 2
-theme_override_fonts/font = ExtResource("9_yq2ln")
-theme_override_font_sizes/font_size = 26
+theme_override_font_sizes/font_size = 28
+horizontal_alignment = 2
 
 [node name="DescriptionPanel" type="Panel" parent="." unique_id=1746829512]
 layout_mode = 1

@@ -35,7 +35,7 @@ const HIGHLIGHT_COLOR = Color(1, 1, 1, 0.25)
 # Which overview option opens each sub-menu, so backing out puts the cursor back on it.
 const MENU_OPTION_INDEX = {"items": 0, "equip_slots": 1, "exertion_types": 2, "quit": 5, "settings": 6}
 # The character panels that show a party member's stats, with the id from that ally's resource file.
-const CHARACTER_PANEL_IDS = {"AePanel": 0, "ElizykaPanel": 1}
+const CHARACTER_PANEL_IDS = {"AePanel": 0, "ElizykaPanel": 1, "KletztPanel": 2, "WilseffnPanel": 3}
 # Which resource properties each StatNumber label shows. Two properties are shown as "current/max".
 # Add a label to StatNumber and an entry here to show another stat.
 const STAT_PROPERTIES = {
@@ -303,7 +303,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		open_menu()
 
-func _physics_process(delta: float) -> void:
+func _physics_process(_delta: float) -> void:
 	# Nothing reacts while the menu is hidden.
 	if not visible:
 		return
@@ -473,9 +473,9 @@ func _exit_tree() -> void:
 	for template in [item_template, exertion_template]:
 		if template != null and template.get_parent() == null:
 			template.queue_free()
-func use(item,player):
-	print("used %s on %s" % [item, player])
-	inventory[item]-=1
+func use(item_name, player):
+	print("used %s on %s" % [item_name, player])
+	inventory[item_name] -= 1
 func equip(slot,equippable):
 	print("equipped %s in %s" % [equippable, slot])
 func choose_exertion(exertion_type,exertion):

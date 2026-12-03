@@ -5,4 +5,26 @@
 
 [resource]
 script = ExtResource("1_557gl")
+name = "Wilseffn"
+id = 3
 texture = ExtResource("2_557gl")
+current_WN = 55.0
+max_WN = 55.0
+current_MT = 80
+max_MT = 80
+VHM = 10.0
+actions = ["ASSAULT", "EXERT", "ARTICLE", "BRACE"]
+standard_exertions = ["FORBEAR", "FORSAKE", "FOREDOOM"]
+mechanics_exertions = {
+"AFFRIGHT": 5
+}
+imageries_exertions = {
+"PULVERISE": 25
+}
+exertions_descriptors = {
+"AFFRIGHT": "Come up to someone and make intense eye contact with them.",
+"FORBEAR": "Stand by and commit to nothing.",
+"FOREDOOM": "My life is mine to take.",
+"FORSAKE": "Disengage from the battle, either for tactical or cowardly purposes.",
+"PULVERISE": "Ram into someone at 300 kph."
+}

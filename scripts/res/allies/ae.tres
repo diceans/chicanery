@@ -10,25 +10,30 @@ id = 0
 texture = ExtResource("2_farnt")
 current_WN = 60.0
 max_WN = 60.0
-current_MT = 85
-max_MT = 85
+current_MT = 90
+max_MT = 90
 VHM = 12.0
-ERL = 16.0
+ERL = 10.0
 actions = ["ASSAULT", "EXERT", "ARTICLE", "BRACE"]
 standard_exertions = ["FORBEAR", "FORSAKE", "FOREDOOM"]
 mechanics_exertions = {
-"COUNTERSTROKE": 15,
-"INQUIRE": 15,
-"JEST": 10
+"COUNTERSTROKE": 20,
+"INQUIRE": 10,
+"JEST": 5
 }
 imageries_exertions = {
-"DEMIT": 15,
-"DISENTHRALL": 20,
-"EXEMPT": 15
+"DEVOLVE": 60,
+"DISENTHRALL": 40,
+"EXEMPT": 50
 }
 exertions_descriptors = {
 "COUNTERSTROKE": "It is basic decency to return a good stroke when you get one.",
+"DEVOLVE": "Share your boons and banes with someone else.",
+"DISENTHRALL": "Free yourself from both boons and banes.",
+"EXEMPT": "Shield yourself from both boons and banes.",
 "FORBEAR": "Stand by and commit to nothing.",
-"FOREDOOM": "Seize your life before someone else does.",
-"FORSAKE": "Disengage from the fight."
+"FOREDOOM": "My life is mine to take.",
+"FORSAKE": "Disengage from the battle, either for tactical or cowardly purposes.",
+"INQUIRE": "Consult the wizard about any present fighter to gather information on them.",
+"JEST": "Utter a series of words to an ally to lift the mood."
 }
