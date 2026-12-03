@@ -183,7 +183,7 @@ shape = SubResource("RectangleShape2D_vw7al")
 z_index = 1
 y_sort_enabled = true
 position = Vector2(2257, 1183)
-encounter_enemies = Array[Resource]([ExtResource("10_thssm"), ExtResource("10_thssm"), ExtResource("10_thssm")])
+encounter_enemies = Array[Resource]([ExtResource("10_thssm"), ExtResource("10_thssm"), ExtResource("10_thssm"), ExtResource("10_thssm")])
 
 [node name="Anfugel2" parent="Enemies/Anfugels" unique_id=146931934 instance=ExtResource("5_cunso")]
 z_index = 1
@@ -203,7 +203,7 @@ encounter_enemies = Array[Resource]([ExtResource("10_thssm")])
 z_index = 1
 y_sort_enabled = true
 position = Vector2(-989, 1807)
-encounter_enemies = Array[Resource]([ExtResource("10_thssm"), ExtResource("12_dvt0q"), ExtResource("12_dvt0q")])
+encounter_enemies = Array[Resource]([ExtResource("10_thssm"), ExtResource("10_thssm"), ExtResource("12_dvt0q"), ExtResource("12_dvt0q")])
 
 [node name="Lignolus2" parent="Enemies/Lignoluses" unique_id=1502463436 instance=ExtResource("6_7w2d8")]
 z_index = 1

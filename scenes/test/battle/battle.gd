@@ -60,7 +60,10 @@ var party: Array[Dictionary] = []
 var active_ally: Dictionary = {}
 var ally: Resource = null
 # The enemy slots in EnemiesController. Each is filled with its own copy of the contacted enemy's resource.
-const ENEMY_SLOTS := ["EnemiesController/1", "EnemiesController/2", "EnemiesController/3"]
+const ENEMY_SLOTS := ["EnemiesController/1", "EnemiesController/2", "EnemiesController/3", "EnemiesController/4"]
+# Encounters with up to SMALL_LINEUP_SIZE enemies only use the first SMALL_LINEUP_SLOTS slots, leaving the last one empty.
+const SMALL_LINEUP_SIZE := 2
+const SMALL_LINEUP_SLOTS := 3
 # Values that belong to one enemy. They are copied into the variables below while that enemy is active,
 # the same way ALLY_CONDITION_KEYS works for allies.
 const ENEMY_STATE_KEYS := ["current_enemy_WN", "enemy_condition", "enemy_condition_turns_remaining"]
@@ -200,9 +203,8 @@ func _build_party() -> void:
 # Places each enemy in the encounter lineup into a random available slot, hiding unused slots.
 # Each enemy gets its own duplicated resource so damage, conditions and cooldowns stay independent.
 func _build_enemies(lineup: Array[Resource]) -> void:
-	var slot_indices: Array[int] = []
-	for i in range(ENEMY_SLOTS.size()):
-		slot_indices.append(i)
+	var slot_count: int = SMALL_LINEUP_SLOTS if lineup.size() <= SMALL_LINEUP_SIZE else ENEMY_SLOTS.size()
+	var slot_indices: Array = range(slot_count)
 	slot_indices.shuffle()
 
 	var assigned: Dictionary = {}

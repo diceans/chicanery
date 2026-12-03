@@ -261,10 +261,10 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -736.0
-offset_top = -310.0
-offset_right = 736.0
-offset_bottom = 284.0
+offset_left = -926.0
+offset_top = -341.0
+offset_right = 919.0
+offset_bottom = 253.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_uv2ou")
@@ -316,9 +316,9 @@ anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
 offset_left = -150.0
-offset_top = 38.0
+offset_top = 53.0
 offset_right = 150.0
-offset_bottom = 338.0
+offset_bottom = 353.0
 grow_horizontal = 2
 stretch_mode = 3
 
@@ -349,8 +349,8 @@ layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
-offset_left = -182.0
-offset_right = 182.0
+offset_left = -506.0
+offset_right = -142.0
 offset_bottom = 398.0
 grow_horizontal = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_dxett")
@@ -396,9 +396,9 @@ anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
 offset_left = -150.0
-offset_top = 38.0
+offset_top = 53.0
 offset_right = 150.0
-offset_bottom = 338.0
+offset_bottom = 353.0
 grow_horizontal = 2
 stretch_mode = 3
 
@@ -429,7 +429,8 @@ layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -364.0
+offset_left = -1018.0
+offset_right = -654.0
 offset_bottom = 398.0
 grow_horizontal = 0
 theme_override_styles/panel = SubResource("StyleBoxFlat_dxett")
@@ -475,9 +476,9 @@ anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
 offset_left = -150.0
-offset_top = 38.0
+offset_top = 52.0
 offset_right = 150.0
-offset_bottom = 338.0
+offset_bottom = 352.0
 grow_horizontal = 2
 stretch_mode = 3
 
@@ -494,6 +495,86 @@ theme_override_font_sizes/font_size = 67
 text = "67"
 
 [node name="ConditionIcon" type="TextureRect" parent="EnemiesController/3" unique_id=2042154348]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -40.0
+offset_top = 51.0
+offset_bottom = 91.0
+grow_horizontal = 0
+
+[node name="4" type="Panel" parent="EnemiesController" unique_id=433190421]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -600.0
+offset_right = -236.0
+offset_bottom = 398.0
+grow_horizontal = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_dxett")
+
+[node name="ProgressBar" type="ProgressBar" parent="EnemiesController/4" unique_id=1913847289]
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 0
+offset_right = 364.0
+offset_bottom = 32.0
+theme_override_styles/background = SubResource("StyleBoxFlat_dvkl2")
+theme_override_styles/fill = SubResource("StyleBoxFlat_0x7ap")
+step = 1.0
+value = 50.0
+show_percentage = false
+
+[node name="Label" type="Label" parent="EnemiesController/4/ProgressBar" unique_id=1590767171]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(1, 0, 0, 1)
+theme_override_fonts/font = ExtResource("4_uuwk3")
+theme_override_font_sizes/font_size = 60
+text = "HP: 25/50"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Arrow" type="TextureRect" parent="EnemiesController/4" unique_id=1849934823]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -110.0
+offset_bottom = 110.0
+grow_horizontal = 0
+texture = ExtResource("6_ce6at")
+
+[node name="Enemy" type="TextureRect" parent="EnemiesController/4" unique_id=374719604]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -150.0
+offset_top = 52.0
+offset_right = 150.0
+offset_bottom = 352.0
+grow_horizontal = 2
+stretch_mode = 3
+
+[node name="Damage" type="Label" parent="EnemiesController/4" unique_id=1968779194]
+layout_mode = 0
+offset_left = 142.0
+offset_top = 40.0
+offset_right = 222.0
+offset_bottom = 109.0
+size_flags_horizontal = 4
+theme_override_colors/font_color = Color(0.69259906, 0, 0.25522032, 1)
+theme_override_fonts/font = ExtResource("4_uuwk3")
+theme_override_font_sizes/font_size = 67
+text = "67"
+
+[node name="ConditionIcon" type="TextureRect" parent="EnemiesController/4" unique_id=506818610]
 layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
@@ -1855,6 +1936,7 @@ offset_left = 4.0
 offset_top = 5.0
 offset_right = 361.0
 offset_bottom = 186.0
+theme_override_colors/font_color = Color(0.7372549, 0.7372549, 0.7372549, 1)
 theme_override_fonts/font = ExtResource("13_f5pu5")
 theme_override_font_sizes/font_size = 24
 theme_override_styles/normal = SubResource("StyleBoxFlat_j0ler")
@@ -1864,9 +1946,9 @@ autowrap_mode = 3
 [node name="Description" type="Label" parent="DescriptionPanel" unique_id=568657172]
 layout_mode = 0
 offset_left = 4.0
-offset_top = 186.0
+offset_top = 143.0
 offset_right = 361.0
-offset_bottom = 385.0
+offset_bottom = 342.0
 theme_override_fonts/font = ExtResource("6_3u3hm")
 theme_override_font_sizes/font_size = 26
 theme_override_styles/normal = SubResource("StyleBoxFlat_j0ler")
