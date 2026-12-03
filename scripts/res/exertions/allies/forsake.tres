@@ -1,0 +1,19 @@
+[gd_resource type="Resource" format=3 uid="uid://wckgqnf71p5f"]
+
+[ext_resource type="Resource" uid="uid://e1lgkj6dvbxs" path="res://scripts/res/conditions/disengaged.tres" id="1_g6yj6"]
+[ext_resource type="Script" uid="uid://d11gjjegde4cl" path="res://scripts/stats/exertions_allies.gd" id="2_temrq"]
+
+[resource]
+script = ExtResource("2_temrq")
+name = "FORSAKE"
+id = "exe_forsake"
+descriptions = ["Disengage from the battle, either for tactical or cowardly purposes.", "Apply Disengaged on yourself and flee from the battle. All living party members must FORSAKE to end the battle."]
+category = "Standard"
+delivery_type = "Inoffensive"
+metric_changes = {
+"MT": -15
+}
+condition_add = {
+"DISENGAGED": ExtResource("1_g6yj6")
+}
+usage_limit = 1

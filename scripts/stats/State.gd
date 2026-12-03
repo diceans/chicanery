@@ -11,7 +11,7 @@ var party: Array[Resource] = [
 var return_player_to_enemy = false
 var active_enemy_id: StringName = &""
 var active_enemy_position: Vector2 = Vector2.ZERO
-# Optional per-encounter enemy lineup (array of enemy .tres resources). If empty, battle falls back to 3 of active_enemy_id.
+# The enemies (.tres resources) in the encounter being fought, from the touched enemy's encounter_enemies.
 var active_encounter_enemies: Array[Resource] = []
 var defeated_enemy_positions: Dictionary = {}
 # Set when the party leaves a battle by disengaging, so the outside scene puts AE back near that enemy.

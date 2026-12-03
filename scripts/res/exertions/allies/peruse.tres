@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3 uid="uid://tmnim3v42vhd"]
+
+[ext_resource type="Script" uid="uid://d11gjjegde4cl" path="res://scripts/stats/exertions_allies.gd" id="1_anyrx"]
+
+[resource]
+script = ExtResource("1_anyrx")
+name = "PERUSE"
+id = "exe_peruse"
+descriptions = ["Recall available information on any present fighter.", "Gather available information on any fighter in the battle. Only available if Elizyka is not Insane or Bisson."]
+category = "Mechanic"
+delivery_type = "Inoffensive"
+metric_changes = {
+"MT": 20
+}
+usage_limit = 9999999

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" format=3 uid="uid://d4dp2wu5wy2os"]
+
+[ext_resource type="Script" uid="uid://d11gjjegde4cl" path="res://scripts/stats/exertions_allies.gd" id="1_jeevf"]
+
+[resource]
+script = ExtResource("1_jeevf")
+name = "FLAIL"
+id = "exe_flail"
+descriptions = ["Sometimes, it’s volume over weight.", "Inflicts Countering on the user for 1 turn and increases Pressure by 10."]
+category = "Mechanic"
+delivery_type = "Inoffensive"
+metric_changes = {
+"MT": 10
+}
+cooldown = 2
+usage_limit = 9999999

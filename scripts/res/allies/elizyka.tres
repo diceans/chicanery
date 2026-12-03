@@ -2,6 +2,20 @@
 
 [ext_resource type="Script" uid="uid://wu2p1mtt84wi" path="res://scripts/stats/base_ally.gd" id="1_asgq8"]
 [ext_resource type="Texture2D" uid="uid://dudk4kgi571d5" path="res://assets/characters/npc/allies/Elizyka.png" id="2_5ovra"]
+[ext_resource type="Resource" uid="uid://dmgvfheypk36i" path="res://scripts/res/exertions/allies/ash.tres" id="3_u4xbh"]
+[ext_resource type="Resource" uid="uid://cyftqlnjbejh1" path="res://scripts/res/exertions/allies/chaff.tres" id="4_kktnl"]
+[ext_resource type="Resource" uid="uid://b58jrwpqq2cys" path="res://scripts/res/exertions/allies/devolve.tres" id="5_yopr0"]
+[ext_resource type="Resource" uid="uid://bdf8na7js5bi8" path="res://scripts/res/exertions/allies/disenthrall.tres" id="6_lmmgc"]
+[ext_resource type="Resource" uid="uid://bpfhclrdd5rub" path="res://scripts/res/exertions/allies/exempt.tres" id="7_1vpte"]
+[ext_resource type="Resource" uid="uid://dl852fiwkudcm" path="res://scripts/res/exertions/allies/finger_salute.tres" id="8_ah570"]
+[ext_resource type="Resource" uid="uid://bx6x3jno2g1yd" path="res://scripts/res/exertions/allies/forbear.tres" id="9_evylf"]
+[ext_resource type="Resource" uid="uid://dlxbumycs04l1" path="res://scripts/res/exertions/allies/foredoom.tres" id="10_f3l7m"]
+[ext_resource type="Resource" uid="uid://wckgqnf71p5f" path="res://scripts/res/exertions/allies/forsake.tres" id="11_1q7mm"]
+[ext_resource type="Resource" uid="uid://b2dfaxg23tu5h" path="res://scripts/res/exertions/allies/implode.tres" id="12_0vnn7"]
+[ext_resource type="Resource" uid="uid://cn8apd65om62d" path="res://scripts/res/exertions/allies/irradiate.tres" id="13_pbnxq"]
+[ext_resource type="Resource" uid="uid://b8gicn6aek3kf" path="res://scripts/res/exertions/allies/mistify.tres" id="14_lfkl2"]
+[ext_resource type="Resource" uid="uid://tmnim3v42vhd" path="res://scripts/res/exertions/allies/peruse.tres" id="15_wghxx"]
+[ext_resource type="Resource" uid="uid://djuarhsc8ddxm" path="res://scripts/res/exertions/allies/vitrify.tres" id="16_h1hyv"]
 
 [resource]
 script = ExtResource("1_asgq8")
@@ -14,36 +28,20 @@ max_MT = 100
 VHM = 10.0
 ERL = 12.0
 actions = ["ASSAULT", "EXERT", "ARTICLE", "BRACE"]
-standard_exertions = ["FORBEAR", "FORSAKE", "FOREDOOM"]
-mechanics_exertions = {
-"CHAFF": 15,
-"FINGER SALUTE": 0,
-"PERUSE": 20
-}
-imageries_exertions = {
-"ASH": 20,
-"DEVOLVE": 60,
-"DISENTHRALL": 40,
-"EXEMPT": 50,
-"IMPLODE": 15,
-"IRRADIATE": 50,
-"MISTIFY": 30,
-"VITRIFY": 50
-}
-exertions_descriptors = {
-"ASH": "Send someone to Hell for a fraction of a second.",
-"CHAFF": "Grab those gold horns.",
-"DEVOLVE": "Share your boons and banes with someone else.",
-"DISENTHRALL": "Free yourself from both boons and banes.",
-"EXEMPT": "Shield yourself from both boons and banes.",
-"FINGER SALUTE": "Flash an exquisite gesture of friendship to someone.",
-"FORBEAR": "Stand by and commit to nothing.",
-"FOREDOOM": "My life is mine to take.",
-"FORSAKE": "Disengage from the battle, either for tactical or cowardly purposes.",
-"IMPLODE": "Because outward is too conventional.",
-"IRRADIATE": "Shower someone in a generous amount of ionising radiation.",
-"MISTIFY": "Temporarily intercept someone’s vision.",
-"PERUSE": "Recall available information on any present fighter.",
-"VITRIFY": "Turn someone into fragile glass. Clink."
+exertions_list = {
+"ASH": ExtResource("3_u4xbh"),
+"CHAFF": ExtResource("4_kktnl"),
+"DEVOLVE": ExtResource("5_yopr0"),
+"DISENTHRALL": ExtResource("6_lmmgc"),
+"EXEMPT": ExtResource("7_1vpte"),
+"FINGER SALUTE": ExtResource("8_ah570"),
+"FORBEAR": ExtResource("9_evylf"),
+"FOREDOOM": ExtResource("10_f3l7m"),
+"FORSAKE": ExtResource("11_1q7mm"),
+"IMPLODE": ExtResource("12_0vnn7"),
+"IRRADIATE": ExtResource("13_pbnxq"),
+"MISTIFY": ExtResource("14_lfkl2"),
+"PERUSE": ExtResource("15_wghxx"),
+"VITRIFY": ExtResource("16_h1hyv")
 }
 spawnpoints = [Vector2(2979, 362), Vector2(-991, 41)]

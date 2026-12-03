@@ -2,6 +2,14 @@
 
 [ext_resource type="Script" uid="uid://wu2p1mtt84wi" path="res://scripts/stats/base_ally.gd" id="1_7ov12"]
 [ext_resource type="Texture2D" uid="uid://c18yap2u76iwl" path="res://assets/characters/npc/allies/Kletzt.png" id="2_1vbgj"]
+[ext_resource type="Resource" uid="uid://cyb5yjmncjqqi" path="res://scripts/res/exertions/allies/adumbrate.tres" id="3_n6w46"]
+[ext_resource type="Resource" uid="uid://ckjfnwf3c4g3r" path="res://scripts/res/exertions/allies/affront.tres" id="4_3x1n6"]
+[ext_resource type="Resource" uid="uid://c8466ob1xick4" path="res://scripts/res/exertions/allies/defenestrate.tres" id="5_5ye4i"]
+[ext_resource type="Resource" uid="uid://d4dp2wu5wy2os" path="res://scripts/res/exertions/allies/flail.tres" id="6_d2dp7"]
+[ext_resource type="Resource" uid="uid://bx6x3jno2g1yd" path="res://scripts/res/exertions/allies/forbear.tres" id="7_4giin"]
+[ext_resource type="Resource" uid="uid://dlxbumycs04l1" path="res://scripts/res/exertions/allies/foredoom.tres" id="8_yolmg"]
+[ext_resource type="Resource" uid="uid://wckgqnf71p5f" path="res://scripts/res/exertions/allies/forsake.tres" id="9_h8rra"]
+[ext_resource type="Resource" uid="uid://bsewxfjfdprhs" path="res://scripts/res/exertions/allies/poise.tres" id="10_tamcl"]
 
 [resource]
 script = ExtResource("1_7ov12")
@@ -15,23 +23,13 @@ max_MT = 80
 VHM = 15.0
 ERL = 4.0
 actions = ["ASSAULT", "EXERT", "ARTICLE", "BRACE"]
-standard_exertions = ["FORBEAR", "FORSAKE", "FOREDOOM"]
-mechanics_exertions = {
-"AFFRONT": 5,
-"FLAIL": 10,
-"POISE": 0
-}
-imageries_exertions = {
-"ADUMBRATE": 10,
-"DEFENESTRATE": 30
-}
-exertions_descriptors = {
-"ADUMBRATE": "Cause someone to hallucinate for a while.",
-"AFFRONT": "Berate someone’s entire lineage and treat them like dregs.",
-"DEFENESTRATE": "Summon a fully functional window, then launch someone through it at Mach π.",
-"FLAIL": "Sometimes, it’s volume over weight.",
-"FORBEAR": "Stand by and commit to nothing.",
-"FOREDOOM": "My life is mine to take.",
-"FORSAKE": "Disengage from the battle, either for tactical or cowardly purposes.",
-"POISE": "Wind down so you don’t blow your brains up."
+exertions_list = {
+"ADUMBRATE": ExtResource("3_n6w46"),
+"AFFRONT": ExtResource("4_3x1n6"),
+"DEFENESTRATE": ExtResource("5_5ye4i"),
+"FLAIL": ExtResource("6_d2dp7"),
+"FORBEAR": ExtResource("7_4giin"),
+"FOREDOOM": ExtResource("8_yolmg"),
+"FORSAKE": ExtResource("9_h8rra"),
+"POISE": ExtResource("10_tamcl")
 }

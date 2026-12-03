@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" uid="uid://fmpfei7rq57s" path="res://scripts/stats/base_enemy.gd" id="1_tqit0"]
 [ext_resource type="Texture2D" uid="uid://bi71d4qvl7tj5" path="res://assets/characters/npc/enemies/Lignolus/inbattle_1-removebg-preview.png" id="2_tqit0"]
+[ext_resource type="Resource" uid="uid://dc0p44lcsahh3" path="res://scripts/res/exertions/enemies/project.tres" id="3_45dn5"]
+[ext_resource type="Resource" uid="uid://cdwu82qq5nyg2" path="res://scripts/res/exertions/enemies/rive.tres" id="4_1hhwd"]
 
 [resource]
 script = ExtResource("1_tqit0")
@@ -11,3 +13,7 @@ WN = 45.0
 VHM = 13.0
 ERL = 0.0
 exertions = ["PROJECT", "RIVE", "RIVE", "RIVE"]
+exertions_list = {
+"PROJECT": ExtResource("3_45dn5"),
+"RIVE": ExtResource("4_1hhwd")
+}

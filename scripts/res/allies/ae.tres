@@ -2,6 +2,15 @@
 
 [ext_resource type="Script" uid="uid://wu2p1mtt84wi" path="res://scripts/stats/base_ally.gd" id="1_h12ia"]
 [ext_resource type="Texture2D" uid="uid://q77krs3skau6" path="res://assets/characters/ae/AE.png" id="2_farnt"]
+[ext_resource type="Resource" uid="uid://b58bs2swspje" path="res://scripts/res/exertions/allies/counterstroke.tres" id="3_cjo3r"]
+[ext_resource type="Resource" uid="uid://b58jrwpqq2cys" path="res://scripts/res/exertions/allies/devolve.tres" id="4_r6782"]
+[ext_resource type="Resource" uid="uid://bdf8na7js5bi8" path="res://scripts/res/exertions/allies/disenthrall.tres" id="5_8lowo"]
+[ext_resource type="Resource" uid="uid://bpfhclrdd5rub" path="res://scripts/res/exertions/allies/exempt.tres" id="6_gptbw"]
+[ext_resource type="Resource" uid="uid://bx6x3jno2g1yd" path="res://scripts/res/exertions/allies/forbear.tres" id="7_c0fth"]
+[ext_resource type="Resource" uid="uid://dlxbumycs04l1" path="res://scripts/res/exertions/allies/foredoom.tres" id="8_l1sna"]
+[ext_resource type="Resource" uid="uid://wckgqnf71p5f" path="res://scripts/res/exertions/allies/forsake.tres" id="9_w3xdw"]
+[ext_resource type="Resource" uid="uid://d4f01so6bybmf" path="res://scripts/res/exertions/allies/inquire.tres" id="10_3qdr7"]
+[ext_resource type="Resource" uid="uid://cwoovfgk5cpvb" path="res://scripts/res/exertions/allies/jest.tres" id="11_peqhq"]
 
 [resource]
 script = ExtResource("1_h12ia")
@@ -15,25 +24,14 @@ max_MT = 90
 VHM = 12.0
 ERL = 10.0
 actions = ["ASSAULT", "EXERT", "ARTICLE", "BRACE"]
-standard_exertions = ["FORBEAR", "FORSAKE", "FOREDOOM"]
-mechanics_exertions = {
-"COUNTERSTROKE": 20,
-"INQUIRE": 10,
-"JEST": 5
-}
-imageries_exertions = {
-"DEVOLVE": 60,
-"DISENTHRALL": 40,
-"EXEMPT": 50
-}
-exertions_descriptors = {
-"COUNTERSTROKE": "It is basic decency to return a good stroke when you get one.",
-"DEVOLVE": "Share your boons and banes with someone else.",
-"DISENTHRALL": "Free yourself from both boons and banes.",
-"EXEMPT": "Shield yourself from both boons and banes.",
-"FORBEAR": "Stand by and commit to nothing.",
-"FOREDOOM": "My life is mine to take.",
-"FORSAKE": "Disengage from the battle, either for tactical or cowardly purposes.",
-"INQUIRE": "Consult the wizard about any present fighter to gather information on them.",
-"JEST": "Utter a series of words to an ally to lift the mood."
+exertions_list = {
+"COUNTERSTROKE": ExtResource("3_cjo3r"),
+"DEVOLVE": ExtResource("4_r6782"),
+"DISENTHRALL": ExtResource("5_8lowo"),
+"EXEMPT": ExtResource("6_gptbw"),
+"FORBEAR": ExtResource("7_c0fth"),
+"FOREDOOM": ExtResource("8_l1sna"),
+"FORSAKE": ExtResource("9_w3xdw"),
+"INQUIRE": ExtResource("10_3qdr7"),
+"JEST": ExtResource("11_peqhq")
 }

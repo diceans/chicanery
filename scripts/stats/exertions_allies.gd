@@ -1,0 +1,20 @@
+extends Resource
+
+@export var name: String
+@export var id: String
+@export var descriptions: Array = []
+@export var category: String
+@export var delivery_type: String
+@export var metric_changes: Dictionary = {}
+@export var condition_add: Dictionary = {}
+@export var condition_remove: Dictionary = {}
+@export var cooldown: int
+@export var usage_limit: int
+# Whether an enemy is picked before the exertion resolves. If not, it only affects its user.
+@export var targets_enemy: bool = false
+# Whether its damage also lands on the user.
+@export var hits_user: bool = false
+# Whether its conditions go to the user, even though it targets an enemy.
+@export var conditions_on_user: bool = false
+# A line the user says in the combat dialogue before the exertion takes effect.
+@export var dialogue: String = ""

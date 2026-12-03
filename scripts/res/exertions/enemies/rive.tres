@@ -1,0 +1,14 @@
+[gd_resource type="Resource" format=3 uid="uid://cdwu82qq5nyg2"]
+
+[ext_resource type="Script" uid="uid://f5fintxjub3a" path="res://scripts/stats/exertions_enemies.gd" id="1_jnsro"]
+
+[resource]
+script = ExtResource("1_jnsro")
+name = "RIVE"
+id = "exe_rive"
+category = "Enemy"
+delivery_type = "Kinetic"
+metric_changes = {
+"EM": 1.0
+}
+usage_limit = 9999999

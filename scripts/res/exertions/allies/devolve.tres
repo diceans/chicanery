@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3 uid="uid://b58jrwpqq2cys"]
+
+[ext_resource type="Script" uid="uid://d11gjjegde4cl" path="res://scripts/stats/exertions_allies.gd" id="1_enyns"]
+
+[resource]
+script = ExtResource("1_enyns")
+name = "DEVOLVE"
+id = "exe_devolve"
+descriptions = ["Share your boons and banes with someone else.", "Inflicts both the user’s positive and negative conditions on the target. Certain conditions are not affected."]
+category = "Imagery"
+delivery_type = "Unavoidable"
+metric_changes = {
+"MT": 60
+}
+usage_limit = 9999999

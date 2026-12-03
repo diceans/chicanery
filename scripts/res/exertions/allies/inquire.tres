@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3 uid="uid://d4f01so6bybmf"]
+
+[ext_resource type="Script" uid="uid://d11gjjegde4cl" path="res://scripts/stats/exertions_allies.gd" id="1_swyti"]
+
+[resource]
+script = ExtResource("1_swyti")
+name = "INQUIRE"
+id = "exe_inquire"
+descriptions = ["Consult the wizard about any present fighter to gather information on them.", "Gather available information on any fighter in the battle. Only available if Elizyka is present, conscious, and not Insane or Bisson. Free if used on Æ, Elizyka, or on a fighter already used on before."]
+category = "Mechanic"
+delivery_type = "Visual"
+metric_changes = {
+"MT": 10
+}
+usage_limit = 9999999

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3 uid="uid://bdf8na7js5bi8"]
+
+[ext_resource type="Script" uid="uid://d11gjjegde4cl" path="res://scripts/stats/exertions_allies.gd" id="1_tcaib"]
+
+[resource]
+script = ExtResource("1_tcaib")
+name = "DISENTHRALL"
+id = "exe_disenthrall"
+descriptions = ["Free yourself from both boons and banes.", "Remove positive and negative conditions from the target. Certain conditions are not affected."]
+category = "Imagery"
+delivery_type = "Unavoidable"
+metric_changes = {
+"MT": 40
+}
+usage_limit = 9999999

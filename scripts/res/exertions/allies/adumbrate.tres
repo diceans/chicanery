@@ -1,0 +1,16 @@
+[gd_resource type="Resource" format=3 uid="uid://cyb5yjmncjqqi"]
+
+[ext_resource type="Script" uid="uid://d11gjjegde4cl" path="res://scripts/stats/exertions_allies.gd" id="1_owfou"]
+
+[resource]
+script = ExtResource("1_owfou")
+name = "ADUMBRATE"
+id = "exe_adumbrate"
+descriptions = ["Cause someone to hallucinate for a while.", "Inflicts the target with Benighted for 2 turns."]
+category = "Imagery"
+delivery_type = "Unavoidable"
+metric_changes = {
+"MT": 10
+}
+cooldown = 3
+usage_limit = 9999999

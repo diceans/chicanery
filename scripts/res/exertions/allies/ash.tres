@@ -1,0 +1,21 @@
+[gd_resource type="Resource" format=3 uid="uid://dmgvfheypk36i"]
+
+[ext_resource type="Resource" uid="uid://c1epkld6gejej" path="res://scripts/res/conditions/conflagrant.tres" id="1_gpkkv"]
+[ext_resource type="Script" uid="uid://d11gjjegde4cl" path="res://scripts/stats/exertions_allies.gd" id="2_c4tul"]
+
+[resource]
+script = ExtResource("2_c4tul")
+name = "ASH"
+id = "exe_ash"
+descriptions = ["Send someone to Hell for a fraction of a second.", "Deals damage equal to x1.25 the user’s VHM and inflicts Conflagrant on the target."]
+category = "Imagery"
+delivery_type = "Unavoidable"
+metric_changes = {
+"EM": 1.25,
+"MT": 25
+}
+condition_add = {
+"CONFLAGRANT": ExtResource("1_gpkkv")
+}
+usage_limit = 9999999
+targets_enemy = true

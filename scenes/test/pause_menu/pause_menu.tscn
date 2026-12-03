@@ -7,6 +7,7 @@
 [ext_resource type="Texture2D" uid="uid://c18yap2u76iwl" path="res://assets/characters/npc/allies/Kletzt.png" id="5_t7r3o"]
 [ext_resource type="Texture2D" uid="uid://ypqswc8s2bs8" path="res://assets/characters/npc/allies/Wilseffn.png" id="6_8nphg"]
 [ext_resource type="FontFile" uid="uid://daep05kl8e0hm" path="res://uxui/font/Lora/static/Lora-Regular.ttf" id="7_t7r3o"]
+[ext_resource type="FontFile" uid="uid://d3y6bunpkekci" path="res://uxui/font/Lora/static/Lora-Italic.ttf" id="8_8nphg"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_h5n0k"]
 bg_color = Color(0.6, 0.6, 0.6, 0)
@@ -177,6 +178,14 @@ border_color = Color(0, 0, 0, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_j06rl"]
 bg_color = Color(0.6, 0.6, 0.6, 0)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_eausm"]
+bg_color = Color(0, 0, 0, 0.8235294)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0, 0, 0, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_647dl"]
 bg_color = Color(0.6, 0.6, 0.6, 0)
@@ -2111,19 +2120,41 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_j06rl")
 
-[node name="ExertionDescription" type="Label" parent="ExertionPanel" unique_id=613203226]
+[node name="ExertionDescription" type="Panel" parent="ExertionPanel" unique_id=962942381]
+layout_mode = 0
+offset_left = 23.0
+offset_top = 37.0
+offset_right = 508.0
+offset_bottom = 799.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_eausm")
+
+[node name="FlavourText" type="Label" parent="ExertionPanel/ExertionDescription" unique_id=613203226]
 layout_mode = 1
 anchors_preset = 9
 anchor_bottom = 1.0
-offset_left = 35.0
-offset_top = 55.0
-offset_right = 500.0
-offset_bottom = -282.0
+offset_left = 12.0
+offset_top = 14.0
+offset_right = 477.0
+offset_bottom = -530.0
+grow_vertical = 2
+offset_transform_enabled = true
+theme_override_fonts/font = ExtResource("8_8nphg")
+theme_override_font_sizes/font_size = 24
+text = "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat."
+autowrap_mode = 3
+
+[node name="Description" type="Label" parent="ExertionPanel/ExertionDescription" unique_id=1719738350]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+offset_left = 12.0
+offset_top = 232.5
+offset_right = 477.0
+offset_bottom = -266.5
 grow_vertical = 2
 offset_transform_enabled = true
 theme_override_fonts/font = ExtResource("7_t7r3o")
-theme_override_font_sizes/font_size = 24
-theme_override_styles/normal = SubResource("StyleBoxFlat_0itmv")
+theme_override_font_sizes/font_size = 26
 text = "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat."
 autowrap_mode = 3
 

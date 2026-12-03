@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3 uid="uid://bpfhclrdd5rub"]
+
+[ext_resource type="Script" uid="uid://d11gjjegde4cl" path="res://scripts/stats/exertions_allies.gd" id="1_bqvtn"]
+
+[resource]
+script = ExtResource("1_bqvtn")
+name = "EXEMPT"
+id = "exe_exempt"
+descriptions = ["Shield yourself from both boons and banes.", "Inflicts the target with Exempted for 3 turns, blocking positive and negative conditions from being inflicted on them. Certain conditions are not affected."]
+category = "Imagery"
+delivery_type = "Unavoidable"
+metric_changes = {
+"MT": 50
+}
+usage_limit = 9999999

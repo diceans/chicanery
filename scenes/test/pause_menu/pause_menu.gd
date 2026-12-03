@@ -1,4 +1,6 @@
 extends Control
+# The exertion functions shared with the battle scene.
+const Exertions = preload("res://scripts/stats/exertion_functions.gd")
 var inventory = {
 	"Apple Of Paradise":0,
 	"Hellshroom":1,
@@ -43,14 +45,12 @@ const STAT_PROPERTIES = {
 	"Mentality": ["current_MT", "max_MT"],
 	"Vehemence": ["VHM"],
 }
-# The exertion types in the same order as the ExertionType buttons.
-const EXERTION_TYPES = ["standard", "mechanics", "imageries"]
 # How many exertion rows fit in ExertionList before it scrolls.
 const EXERTION_ROWS_SHOWN = 12
-# Every exertion the party has, by type, with its MT price as text. Standard exertions have no price.
-var party_exertions = {}
-# Every exertion description from the party's resource files.
-var party_descriptors = {}
+# Every exertion the party has: one array per ExertionType button, each holding [name, MT price] pairs.
+var party_exertions = []
+# The resource file of each of those exertions, by name.
+var party_exertion_resources = {}
 # The first row of ExertionList, copied once per exertion of the chosen type.
 var exertion_template: Node
 var exertion_shown_pos = 0
@@ -127,29 +127,20 @@ func _format_stat(value):
 		return str(int(round(value)))
 	return "%.2f" % value
 
-# Combines every ally's exertions and descriptions into one list per type, so the exertion panel shows
-# everything the party can do. An exertion more than one ally knows is listed once, at the first ally's price.
+# Combines every ally's exertions into one list per type, so the exertion panel shows everything the
+# party can do. An exertion more than one ally knows is listed once.
 # Each type button's Quantity label shows how many exertions that type has.
 func _collect_party_exertions():
-	party_exertions = {"standard": {}, "mechanics": {}, "imageries": {}}
-	party_descriptors = {}
+	party_exertion_resources = {}
 	for ally in State.party:
-		for exertion in ally.standard_exertions:
-			if not party_exertions["standard"].has(exertion):
-				party_exertions["standard"][exertion] = ""
-		for type in ["mechanics", "imageries"]:
-			var prices: Dictionary = ally.get(type + "_exertions")
-			for exertion in prices:
-				if not party_exertions[type].has(exertion):
-					party_exertions[type][exertion] = str(prices[exertion])
-		for exertion in ally.exertions_descriptors:
-			if not party_descriptors.has(exertion):
-				party_descriptors[exertion] = ally.exertions_descriptors[exertion]
+		party_exertion_resources.merge(ally.exertions_list)
+	party_exertions = Exertions.sort_exertions(party_exertion_resources)
 	var type_buttons = $ExertionPanel/ExertionType.get_children()
-	for i in min(len(type_buttons), len(EXERTION_TYPES)):
-		type_buttons[i].get_node("Quantity").text = str(party_exertions[EXERTION_TYPES[i]].size())
+	for i in min(len(type_buttons), len(party_exertions)):
+		type_buttons[i].get_node("Quantity").text = str(party_exertions[i].size())
 
 # Fills ExertionList with one row per exertion of the given type, showing its name and MT price.
+# Standard exertions show no price.
 func _build_exertion_list(type):
 	var list = $ExertionPanel/ExertionList
 	# Use the first row as the template and detach it so the loop below doesn't free it.
@@ -158,11 +149,11 @@ func _build_exertion_list(type):
 		list.remove_child(exertion_template)
 	for row in list.get_children():
 		row.free()
-	var exertions = party_exertions[type]
-	for exertion in exertions:
+	var is_standard = Exertions.ALLY_CATEGORIES[type] == "Standard"
+	for pair in party_exertions[type]:
 		var row = exertion_template.duplicate()
-		row.get_node("Name").text = exertion
-		row.get_node("Quantity").text = exertions[exertion]
+		row.get_node("Name").text = pair[0]
+		row.get_node("Quantity").text = "" if is_standard else str(pair[1])
 		list.add_child(row)
 		_disable_mouse(row)
 	exertion_shown_pos = 0
@@ -277,7 +268,7 @@ func update_arrow():
 		move()
 
 	if current_menu=="exertion_types":
-		$ExertionPanel/ExertionDescription.text = ""
+		Exertions.show_descriptions($ExertionPanel/ExertionDescription, null)
 	elif current_menu=="exertions":
 		# Scroll so the highlighted row stays in view, like the article list.
 		if selected_pos-exertion_shown_pos>EXERTION_ROWS_SHOWN-1:
@@ -286,7 +277,7 @@ func update_arrow():
 			exertion_shown_pos=selected_pos
 		_scroll_list($ExertionPanel/ExertionList, exertion_shown_pos, EXERTION_ROWS_SHOWN)
 		var exertion = options[selected_pos].get_node("Name").text if not options.is_empty() else ""
-		$ExertionPanel/ExertionDescription.text = party_descriptors.get(exertion, "")
+		Exertions.show_descriptions($ExertionPanel/ExertionDescription, party_exertion_resources.get(exertion))
 
 func _open(menu):
 	current_menu = menu
@@ -368,10 +359,9 @@ func _physics_process(_delta: float) -> void:
 			back()
 		elif current_menu == "exertion_types":
 			# A type with no exertions has nothing to open.
-			var type = EXERTION_TYPES[selected_pos]
-			if not party_exertions[type].is_empty():
+			if not party_exertions[selected_pos].is_empty():
 				selected_type_pos=selected_pos
-				_build_exertion_list(type)
+				_build_exertion_list(selected_pos)
 				_open("exertions")
 		elif current_menu == "exertions":
 			choose_exertion($ExertionPanel/ExertionType.get_child(selected_type_pos).get_child(0).text, options[selected_pos].get_child(0).text)

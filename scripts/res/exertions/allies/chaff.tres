@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3 uid="uid://cyftqlnjbejh1"]
+
+[ext_resource type="Script" uid="uid://d11gjjegde4cl" path="res://scripts/stats/exertions_allies.gd" id="1_dwbas"]
+
+[resource]
+script = ExtResource("1_dwbas")
+name = "CHAFF"
+id = "exe_chaff"
+descriptions = ["Grab those gold horns.", "Every present fighter becomes Mortified. All party members gain a SAN boost."]
+category = "Mechanic"
+delivery_type = "Unavoidable"
+metric_changes = {
+"MT": 15
+}
+usage_limit = 9999999

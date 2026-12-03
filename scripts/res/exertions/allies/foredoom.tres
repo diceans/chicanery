@@ -1,0 +1,16 @@
+[gd_resource type="Resource" format=3 uid="uid://dlxbumycs04l1"]
+
+[ext_resource type="Resource" uid="uid://ci548khg3eyeo" path="res://scripts/res/conditions/unalive.tres" id="1_unali"]
+[ext_resource type="Script" uid="uid://d11gjjegde4cl" path="res://scripts/stats/exertions_allies.gd" id="2_ccbgl"]
+
+[resource]
+script = ExtResource("2_ccbgl")
+name = "FOREDOOM"
+id = "exe_foredoom"
+descriptions = ["My life is mine to take.", "End your life and return to the Receptium—if all party members are dead."]
+category = "Standard"
+delivery_type = "Unavoidable"
+condition_add = {
+"UNALIVE": ExtResource("1_unali")
+}
+usage_limit = 1

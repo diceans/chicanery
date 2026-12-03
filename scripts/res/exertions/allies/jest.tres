@@ -1,0 +1,17 @@
+[gd_resource type="Resource" format=3 uid="uid://cwoovfgk5cpvb"]
+
+[ext_resource type="Script" uid="uid://d11gjjegde4cl" path="res://scripts/stats/exertions_allies.gd" id="1_lkeer"]
+
+[resource]
+script = ExtResource("1_lkeer")
+name = "JEST"
+id = "exe_jest"
+descriptions = ["Utter a series of words to an ally to lift the mood.", "There is a 50% chance that the user and the target both become Mortified. The user and the target also receive a Sanity increase."]
+category = "Mechanic"
+delivery_type = "Acoustic"
+metric_changes = {
+"MT": 5
+}
+usage_limit = 9999999
+targets_enemy = true
+dialogue = "What do you call an alligator wearing a vest? An investigator!"

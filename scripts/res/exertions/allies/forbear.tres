@@ -1,0 +1,17 @@
+[gd_resource type="Resource" format=3 uid="uid://bx6x3jno2g1yd"]
+
+[ext_resource type="Script" uid="uid://d11gjjegde4cl" path="res://scripts/stats/exertions_allies.gd" id="1_bgcey"]
+
+[resource]
+script = ExtResource("1_bgcey")
+name = "FORBEAR"
+id = "exe_forbear"
+descriptions = ["Stand by and commit to nothing.", "For Æ and Klêtzt: Skip the current turn.
+For Elizyka: Skip the current turn and gain 25 Drive.
+For Wilseffn: Skip the current turn and gain 25 Stamina."]
+category = "Standard"
+delivery_type = "Inoffensive"
+metric_changes = {
+"MT": -15
+}
+usage_limit = 9999999

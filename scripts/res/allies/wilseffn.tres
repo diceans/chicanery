@@ -2,6 +2,11 @@
 
 [ext_resource type="Script" uid="uid://wu2p1mtt84wi" path="res://scripts/stats/base_ally.gd" id="1_557gl"]
 [ext_resource type="Texture2D" uid="uid://ypqswc8s2bs8" path="res://assets/characters/npc/allies/Wilseffn.png" id="2_557gl"]
+[ext_resource type="Resource" uid="uid://dwj4rje3xo5y6" path="res://scripts/res/exertions/allies/affright.tres" id="3_b34kb"]
+[ext_resource type="Resource" uid="uid://bx6x3jno2g1yd" path="res://scripts/res/exertions/allies/forbear.tres" id="4_dnij8"]
+[ext_resource type="Resource" uid="uid://dlxbumycs04l1" path="res://scripts/res/exertions/allies/foredoom.tres" id="5_eutal"]
+[ext_resource type="Resource" uid="uid://wckgqnf71p5f" path="res://scripts/res/exertions/allies/forsake.tres" id="6_jwjkk"]
+[ext_resource type="Resource" uid="uid://bkdt56g4jp15b" path="res://scripts/res/exertions/allies/pulverise.tres" id="7_4wxpd"]
 
 [resource]
 script = ExtResource("1_557gl")
@@ -14,17 +19,10 @@ current_MT = 80
 max_MT = 80
 VHM = 10.0
 actions = ["ASSAULT", "EXERT", "ARTICLE", "BRACE"]
-standard_exertions = ["FORBEAR", "FORSAKE", "FOREDOOM"]
-mechanics_exertions = {
-"AFFRIGHT": 5
-}
-imageries_exertions = {
-"PULVERISE": 25
-}
-exertions_descriptors = {
-"AFFRIGHT": "Come up to someone and make intense eye contact with them.",
-"FORBEAR": "Stand by and commit to nothing.",
-"FOREDOOM": "My life is mine to take.",
-"FORSAKE": "Disengage from the battle, either for tactical or cowardly purposes.",
-"PULVERISE": "Ram into someone at 300 kph."
+exertions_list = {
+"AFFRIGHT": ExtResource("3_b34kb"),
+"FORBEAR": ExtResource("4_dnij8"),
+"FOREDOOM": ExtResource("5_eutal"),
+"FORSAKE": ExtResource("6_jwjkk"),
+"PULVERISE": ExtResource("7_4wxpd")
 }

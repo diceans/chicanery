@@ -1,21 +1,8 @@
 extends Control
 signal textbox_closed
+# The exertion functions shared with the pause menu.
+const Exertions := preload("res://scripts/stats/exertion_functions.gd")
 @export var enemy: Resource = null;
-
-# Maps the active enemy type ID to the correct enemy resource so each battle loads the matching art and stats even when several enemies share the same type.
-func _resolve_enemy_resource_for_id(enemy_id: StringName) -> Resource:
-	if enemy_id.is_empty():
-		push_error("Cannot load enemy resource: active enemy ID is empty")
-		return null
-
-	var enemy_key := String(enemy_id).to_lower()
-	if enemy_key == "enemy_anfugel" or enemy_key.contains("anfugel"):
-		return load("res://scripts/res/enemies/anfugel.tres")
-	if enemy_key == "enemy_lignolus" or enemy_key.contains("lignolus"):
-		return load("res://scripts/res/enemies/lignolus.tres")
-
-	push_error("No enemy resource found for ID: %s" % enemy_id)
-	return null
 
 # Tracks battle values, menu selection, and the active status effect.
 var current_enemy_WN = 0
@@ -25,9 +12,10 @@ var d30_enemy = 0
 var player_damage = 0
 var enemy_DO = 0
 var enemy_DI = 0
-var player_exertion = ""
-var enemy_exertion = ""
-var previous_enemy_exertion = ""
+# Whether the ally being attacked was bracing or countering before the enemy's exertion resolved,
+# since some exertions replace the target's condition.
+var target_was_bracing: bool = false
+var target_was_countering: bool = false
 var action_index = 0
 var exertion_index = 0
 var action_buttons: Array[Button] = []
@@ -37,9 +25,8 @@ var exertion_columns: Array = [[], [], []]
 var exertion_column: int = 0
 # The first visible row of each column, for the columns that scroll.
 var exertion_scroll: Array = [0, 0, 0]
-# The first row of the Mechanics and Imageries panels, copied once per exertion in the ally's resource file.
+# The first row of the Mechanics and Imageries panels, copied once per exertion in the ally's exertions_list.
 var exertion_row_templates: Dictionary = {}
-const MT_RESTORED_BY_STANDARD_EXERTIONS := 15
 # Every ally container in the scene, so the others can be hidden while the exertion panel is open.
 const ALL_ALLY_CONTAINERS := ["AeContainer", "Elizyka", "Kletzt", "Wilseffn"]
 # Each ally container's starting position and visibility, restored when the exertion panel closes.
@@ -76,7 +63,7 @@ var ally: Resource = null
 const ENEMY_SLOTS := ["EnemiesController/1", "EnemiesController/2", "EnemiesController/3"]
 # Values that belong to one enemy. They are copied into the variables below while that enemy is active,
 # the same way ALLY_CONDITION_KEYS works for allies.
-const ENEMY_STATE_KEYS := ["current_enemy_WN", "enemy_condition", "enemy_condition_turns_remaining", "previous_enemy_exertion"]
+const ENEMY_STATE_KEYS := ["current_enemy_WN", "enemy_condition", "enemy_condition_turns_remaining"]
 # One entry per enemy slot, holding its resource copy, its nodes, its own values and whether it is defeated.
 var enemies: Array[Dictionary] = []
 # The entry of the enemy the battle is currently resolving: the one attacking, or the one being hit.
@@ -93,18 +80,7 @@ var selecting_target: bool = false
 var target_index: int = 0
 # What to do once a target is confirmed, such as resolving ASSAULT on it.
 var target_action: Callable
-# The exertions that hit an enemy, so a target is picked before they resolve. Exertions on the ally
-# itself, like COUNTERSTROKE, resolve straight away.
-const ENEMY_TARGETED_EXERTIONS := ["JEST", "ASH", "PULVERISE"]
-const CONFLAGRANT_CONDITION_PATH := "res://scripts/res/conditions/conflagrant.tres"
-const CONSTRICTED_CONDITION_PATH := "res://scripts/res/conditions/constricted.tres"
-# ASH raises the active ally's EM to this for its own hit only.
-const ASH_EM := 1.1
-# PULVERISE raises the active ally's EM to this for its hit (applied to both target and user).
-const PULVERISE_EM := 4.0
-const JEST_DAMAGE := 0
-const JEST_LINE := "What do you call an alligator wearing a vest? An investigator!"
-# COUNTERSTROKE puts the ally in COUNTERING until the end of the next enemy turn. If the enemy hits
+# COUNTERING lasts until the end of the next enemy turn. If the enemy hits
 # that ally, the ally takes no damage and hits back for COUNTER_FACTOR of the enemy's damage output.
 const COUNTERING_CONDITION_PATH := "res://scripts/res/conditions/countering.tres"
 const COUNTER_FACTOR := 0.7
@@ -118,11 +94,8 @@ func _ready():
 		if res != null and lineup.size() < ENEMY_SLOTS.size():
 			lineup.append(res)
 	if lineup.is_empty():
-		var enemy_base: Resource = _resolve_enemy_resource_for_id(State.active_enemy_id)
-		if enemy_base == null:
-			return
-		for _i in range(ENEMY_SLOTS.size()):
-			lineup.append(enemy_base)
+		push_error("%s has no encounter_enemies, so there is nobody to fight" % State.active_enemy_id)
+		return
 
 	$ExertPanel.position = Vector2(381, 687)
 	$CombatDialogue.position = Vector2(381, 701)
@@ -202,7 +175,12 @@ func _build_party() -> void:
 			"secondary_condition_turns_remaining": 0,
 			"bracing_pending": false,
 			"conflagrant_burn_applied_this_turn": false,
-			# Set by FORSAKE. A disengaged ally keeps its WN but is out of the battle for good.
+			# The ally's exertions by category, each as [name, MT price], for the exertion panel.
+			"exertions": Exertions.sort_exertions(ally_resource.exertions_list),
+			# Turns left until each exertion on cooldown is available, and how often each has been used this battle.
+			"cooldowns": {},
+			"uses": {},
+			# Set by DISENGAGED. A disengaged ally keeps its WN but is out of the battle for good.
 			"disengaged": false,
 		}
 		ally_resource.turns = 0
@@ -220,7 +198,7 @@ func _build_party() -> void:
 		party.append(member)
 
 # Places each enemy in the encounter lineup into a random available slot, hiding unused slots.
-# Each enemy gets its own duplicated resource so damage, conditions and exertion locks stay independent.
+# Each enemy gets its own duplicated resource so damage, conditions and cooldowns stay independent.
 func _build_enemies(lineup: Array[Resource]) -> void:
 	var slot_indices: Array[int] = []
 	for i in range(ENEMY_SLOTS.size()):
@@ -250,7 +228,9 @@ func _build_enemies(lineup: Array[Resource]) -> void:
 			"current_enemy_WN": enemy_resource.WN,
 			"enemy_condition": null,
 			"enemy_condition_turns_remaining": 0,
-			"previous_enemy_exertion": "",
+			"exertions": Exertions.sort_exertions(enemy_resource.exertions_list, Exertions.ENEMY_CATEGORIES),
+			"cooldowns": {},
+			"uses": {},
 			"defeated": false,
 			"turns": 0,
 		}
@@ -498,27 +478,31 @@ func _start_ally_turn(next_ally: Dictionary) -> void:
 # Marks the active ally as having acted and hands control to the next combatant by ERL.
 func _end_ally_turn() -> void:
 	ally.turns += 1
+	_advance_cooldowns(active_ally)
 	_next_turn()
 
-# Returns one of the active ally's menu lists from its resource file. An ally whose resource doesn't
-# list its own actions, standard exertions or descriptors yet uses AE's, so its menu is never empty.
-func _ally_list(property: String) -> Variant:
-	var value: Variant = ally.get(property)
-	if value.is_empty():
-		value = party[0]["resource"].get(property)
-	return value
-
-# Builds the action and exertion menus from the active ally's resource file.
+# Builds the action menu from the active ally's resource file, and the exertion panel from its exertions_list.
 func _load_ally_menus() -> void:
-	action_buttons = _get_menu_buttons($ControlPanel, _ally_list("actions"))
-	exertion_columns[0] = _get_menu_buttons($ExertPanel/Standard, _ally_list("standard_exertions"))
-	exertion_columns[1] = _build_exertion_rows($ExertPanel/Mechanics, ally.mechanics_exertions)
-	exertion_columns[2] = _build_exertion_rows($ExertPanel/Imageries, ally.imageries_exertions)
+	action_buttons = _get_menu_buttons($ControlPanel, ally.actions)
+	var exertions: Array = active_ally["exertions"]
+	exertion_columns[0] = _get_standard_buttons(exertions[0])
+	exertion_columns[1] = _build_exertion_rows($ExertPanel/Mechanics, exertions[1])
+	exertion_columns[2] = _build_exertion_rows($ExertPanel/Imageries, exertions[2])
 	exertion_buttons = exertion_columns[exertion_column]
 
-# Fills a Mechanics or Imageries panel with one row per exertion in the dictionary, showing its name
-# and MT cost. Pressing a row pays that cost.
-func _build_exertion_rows(panel: Control, exertions: Dictionary) -> Array[Button]:
+# Returns the Standard panel's buttons for the given [name, MT price] pairs. The buttons are fixed in the
+# scene, so each is tied to the exertion in its text the first time it is used.
+func _get_standard_buttons(exertions: Array) -> Array[Button]:
+	var buttons := _get_menu_buttons($ExertPanel/Standard, exertions.map(func(pair): return pair[0]))
+	for button in buttons:
+		if not button.has_meta("exertion_name"):
+			var exertion_name: String = button.text.strip_edges().to_upper()
+			button.set_meta("exertion_name", exertion_name)
+			button.pressed.connect(_on_exertion_pressed.bind(exertion_name))
+	return buttons
+
+# Fills a Mechanics or Imageries panel with one row per [name, MT price] pair. Pressing a row uses that exertion.
+func _build_exertion_rows(panel: Control, exertions: Array) -> Array[Button]:
 	if not exertion_row_templates.has(panel):
 		var template: Button = panel.get_child(0)
 		panel.remove_child(template)
@@ -527,13 +511,12 @@ func _build_exertion_rows(panel: Control, exertions: Dictionary) -> Array[Button
 		menu_button_styles.erase(row)
 		row.free()
 	var rows: Array[Button] = []
-	for exertion_name in exertions:
-		var cost: int = int(exertions[exertion_name])
+	for pair in exertions:
 		var row: Button = exertion_row_templates[panel].duplicate()
-		row.get_node("Name").text = exertion_name
-		row.get_node("Price").text = str(cost)
-		row.set_meta("exertion_name", exertion_name)
-		row.pressed.connect(_on_mt_exertion_pressed.bind(exertion_name, cost))
+		row.get_node("Name").text = pair[0]
+		row.get_node("Price").text = str(pair[1])
+		row.set_meta("exertion_name", pair[0])
+		row.pressed.connect(_on_exertion_pressed.bind(pair[0]))
 		panel.add_child(row)
 		_register_menu_button(row)
 		rows.append(row)
@@ -637,11 +620,10 @@ func _refresh_menu_selection() -> void:
 		_scroll_exertion_rows()
 		_update_exertion_description(selected_index)
 
-# Shows the descriptor of the highlighted exertion in the description panel.
+# Shows the flavour text and description of the highlighted exertion in the description panel.
 func _update_exertion_description(selected_index: int) -> void:
-	var button: Button = exertion_buttons[selected_index]
-	var exertion_name: String = button.get_meta("exertion_name", button.text.strip_edges().to_upper())
-	$DescriptionPanel/Label.text = _ally_list("exertions_descriptors").get(exertion_name, "")
+	var exertion_name: String = exertion_buttons[selected_index].get_meta("exertion_name", "")
+	Exertions.show_descriptions($DescriptionPanel, ally.exertions_list.get(exertion_name))
 
 # Updates an enemy progress bar and its numeric label, hiding the label once the enemy is defeated.
 func set_WN(progress_bar, WN, max_WN):
@@ -1144,25 +1126,22 @@ func _close_textbox(id: int, timed_out: bool) -> void:
 	_refresh_menu_selection()
 	textbox_closed.emit()
 
-# Removes any exertion currently locked by the enemy's status so it cannot be rolled again while the lock is active.
-func _remove_locked_exertion_from_pool(available_exertions: Array) -> void:
-	if enemy == null or not enemy.exertion_locked:
-		return
-	var locked_exertion := String(enemy.locked_exertion)
-	if locked_exertion.is_empty():
-		return
-	while available_exertions.has(locked_exertion):
-		available_exertions.erase(locked_exertion)
+# Whether the fighter (a party or enemies entry) can use the exertion: it is off cooldown and under its usage limit.
+func _is_exertion_available(entry: Dictionary, exertion: Resource) -> bool:
+	return entry["cooldowns"].get(exertion.name, 0) <= 0 and entry["uses"].get(exertion.name, 0) < exertion.usage_limit
 
-# Decrements the enemy lock countdown to keep the associated exertion unavailable for the correct number of turns.
-func _advance_enemy_lock() -> void:
-	if enemy == null or not enemy.exertion_locked:
-		return
-	enemy.exertion_lock_turns = max(0, enemy.exertion_lock_turns - 1)
-	if enemy.exertion_lock_turns <= 0:
-		enemy.exertion_locked = false
-		enemy.locked_exertion = ""
-		enemy.exertion_lock_turns = 0
+# Records that the fighter used an exertion: starts its cooldown and counts towards its usage limit.
+# One extra turn is added to the cooldown because the turn it was used on counts down too, so a
+# cooldown of 1 makes the fighter miss that exertion for its next turn.
+func _set_cooldown_and_usage(entry: Dictionary, exertion: Resource) -> void:
+	if exertion.cooldown > 0:
+		entry["cooldowns"][exertion.name] = exertion.cooldown + 1
+	entry["uses"][exertion.name] = entry["uses"].get(exertion.name, 0) + 1
+
+# Counts down every exertion the fighter has on cooldown, at the end of its own turn.
+func _advance_cooldowns(entry: Dictionary) -> void:
+	for exertion_name in entry["cooldowns"]:
+		entry["cooldowns"][exertion_name] = max(0, entry["cooldowns"][exertion_name] - 1)
 
 # Returns the next living enemy to act this round: highest ERL first, breaking ties randomly.
 func _next_enemy() -> Dictionary:
@@ -1216,7 +1195,7 @@ func enemy_turn(chosen_enemy: Dictionary = {}):
 		return
 	if not active_enemy["defeated"]:
 		_advance_enemy_condition_turn()
-		_advance_enemy_lock()
+		_advance_cooldowns(active_enemy)
 	# Allies who weren't targeted still take their own burn tick (an ally who already burned this turn
 	# doesn't burn again), and every standing ally's conditions count down. COUNTERING lasts until the end
 	# of the enemy turn, so it ends here if no enemy attacked that ally.
@@ -1244,65 +1223,32 @@ func _enemy_attack() -> bool:
 	await textbox_closed
 	enemy_DO = 0
 	enemy_DI = 0
-	var DV = randf_range(0.95, 1.05)
 	if condition != null and condition.custom_properties.get("is_conflagrant", false):
 		_apply_conflagrant_burn()
-	# Use a turn-local list so lock and reroll logic does not modify the enemy resource.
-	var available_exertions: Array = enemy.exertions.duplicate()
-	_remove_locked_exertion_from_pool(available_exertions)
-	if available_exertions.is_empty():
+	# `exertions` repeats names to weigh the odds. Only the ones off cooldown and under their limit are rolled.
+	var pool: Array[Resource] = []
+	for exertion_name in enemy.exertions:
+		var candidate: Resource = enemy.exertions_list.get(exertion_name)
+		if candidate == null:
+			push_error("%s has no %s in its exertions_list" % [enemy.name, exertion_name])
+		elif _is_exertion_available(active_enemy, candidate):
+			pool.append(candidate)
+	if pool.is_empty():
 		push_error("%s has no available exertions" % enemy.name)
 		return false
-	enemy_exertion = available_exertions.pick_random()
-	if enemy_exertion == "ROCK" and previous_enemy_exertion == "ROCK":
-		while available_exertions.has("ROCK"):
-			available_exertions.erase("ROCK")
-		if available_exertions.is_empty():
-			push_error("%s has no alternative exertion after ROCK" % enemy.name)
-			return false
-		enemy_exertion = available_exertions.pick_random()
-	previous_enemy_exertion = enemy_exertion
-	display_text("%s used %s" % [enemy.name, enemy_exertion])
+	var exertion: Resource = pool.pick_random()
+	_set_cooldown_and_usage(active_enemy, exertion)
+	display_text("%s used %s" % [enemy.name, exertion.name])
 	await textbox_closed
-	var was_bracing = bracing_pending or (
+	target_was_bracing = bracing_pending or (
 		condition != null and condition.custom_properties.get("is_bracing", false)
 	)
-	# Checked before the exertion resolves, because PINK and RIVE clear the target's main condition slot.
-	var was_countering := _is_countering()
-	# ROCK applies constriction but is not an offensive, damaging exertion.
-	if enemy_exertion == "ROCK":
-		_apply_condition("res://scripts/res/conditions/constricted.tres")
-	elif enemy_exertion == "PINK" or enemy_exertion == "RIVE":
-		enemy_DO = int(enemy.VHM * DV)
-		_apply_condition("")
-	elif enemy_exertion == "PROJECT":
-		enemy.exertion_locked = true
-		enemy.locked_exertion = "PROJECT"
-		# The move remains unavailable for one extra turn beyond the active CONFLAGRANT
-		# window so the raw PROJECT hit and the follow-on burn do not re-roll the same
-		# exertion while the condition is still in effect.
-		enemy.exertion_lock_turns = max(enemy.exertion_lock_turns, 3)
-		enemy.pi_tDIM = 0.5
-		enemy_DO = int(enemy.VHM * enemy.pi_tDIM * DV)
-		_apply_condition("res://scripts/res/conditions/conflagrant.tres")
-	# Bracing only applies to the immediate exertion hit. The burn from CONFLAGRANT is
-	# a separate status effect and should not be reduced by bracing.
-	enemy_DI = enemy_DO
-	if was_bracing and enemy_exertion != "ROCK" and enemy_DO > 0:
-		var bracing_effect := load("res://scripts/res/conditions/bracing.tres") as StatusEffect
-		if bracing_effect == null:
-			push_error("Failed to load the bracing status effect")
-			return false
-		bracing_effect.flat_modifiers["pi_tDIM"] = randf_range(0.46, 0.54)
-		enemy_DI = int(enemy_DO * bracing_effect.flat_modifiers["pi_tDIM"])
-		bracing_pending = false
-	# A countering target takes none of the hit and strikes back. ROCK deals no damage, so there is nothing to counter.
-	var countered := was_countering and enemy_DO > 0
-	if countered:
-		enemy_DI = 0
-	if enemy_DI > 0:
-		_apply_player_damage(enemy_DI)
-	if countered:
+	# Checked before the exertion resolves, because an exertion without conditions clears the target's main slot.
+	target_was_countering = _is_countering()
+	await _apply_exertion_conditions(exertion, enemy)
+	await _apply_metric_changes(exertion, enemy)
+	# A countering target takes none of the hit and strikes back. An exertion that deals no damage can't be countered.
+	if target_was_countering and enemy_DO > 0:
 		await _counter_enemy()
 		if await _resolve_enemy_defeat():
 			return true
@@ -1311,6 +1257,101 @@ func _enemy_attack() -> bool:
 	if not conflagrant_burn_applied_this_turn and condition != null and condition.custom_properties.get("is_conflagrant", false):
 		_apply_conflagrant_burn()
 	return false
+
+# A fighter's damage output with the given EM: (VHM + EB) * EM * condition modifiers * damage variance.
+func _damage_output(attacker: Resource, exertion_modifier: float) -> float:
+	var DV := randf_range(0.95, 1.05)
+	return (attacker.VHM + attacker.EB) * exertion_modifier * attacker.pi_ACM * DV
+
+# Applies an exertion's metric_changes for its user, the active ally or the active enemy.
+# MT is paid by the ally (or given back, if it is negative). An exertion with EM also deals damage: an
+# ally's to the chosen enemy, and an enemy's to the ally it is attacking.
+func _apply_metric_changes(exertion: Resource, user: Resource) -> void:
+	var changes: Dictionary = exertion.metric_changes
+	if user == ally and changes.has("MT"):
+		ally.current_MT = clampi(ally.current_MT - Exertions.mt_price(exertion), 0, ally.max_MT)
+		_update_ally_stats(active_ally)
+	if not changes.has("EM"):
+		return
+	var damage_output := _damage_output(user, changes["EM"])
+	if user == enemy:
+		enemy_DO = int(damage_output)
+		_damage_active_ally(exertion)
+		return
+	player_damage = roundi(damage_output)
+	await _damage_active_enemy()
+	if exertion.hits_user:
+		_apply_player_damage(player_damage)
+		display_text("%s took %d damage" % [ally.name, player_damage])
+		await textbox_closed
+
+# Deals player_damage to the active enemy and announces it.
+func _damage_active_enemy() -> void:
+	_apply_enemy_damage(player_damage)
+	await _play_enemy_animation(&"enemy_damaged")
+	display_text("%s dealt %d damage" % [ally.name, player_damage])
+	await textbox_closed
+
+# Works out enemy_DI from enemy_DO and deals it to the ally under attack. Bracing only reduces Kinetic
+# exertions, and any other delivery type doesn't use it up. The burn from CONFLAGRANT is a separate
+# status effect and isn't reduced by bracing.
+func _damage_active_ally(exertion: Resource) -> void:
+	enemy_DI = enemy_DO
+	if target_was_bracing and exertion.delivery_type == "Kinetic" and enemy_DO > 0:
+		var bracing_effect := load("res://scripts/res/conditions/bracing.tres") as StatusEffect
+		if bracing_effect == null:
+			push_error("Failed to load the bracing status effect")
+			return
+		bracing_effect.flat_modifiers["pi_tDIM"] = randf_range(0.46, 0.54)
+		enemy_DI = int(enemy_DO * bracing_effect.flat_modifiers["pi_tDIM"])
+		bracing_pending = false
+	if target_was_countering and enemy_DO > 0:
+		enemy_DI = 0
+	if enemy_DI > 0:
+		_apply_player_damage(enemy_DI)
+
+# Applies every condition in an exertion's condition_add. An enemy's go to the ally it is attacking. An
+# ally's go to the chosen enemy, or to the ally itself if the exertion has no target or sets conditions_on_user.
+func _apply_exertion_conditions(exertion: Resource, user: Resource) -> void:
+	if user == enemy:
+		if exertion.condition_add.is_empty():
+			_apply_condition("")
+		for status_effect: StatusEffect in exertion.condition_add.values():
+			_apply_ally_condition(status_effect)
+		return
+	var on_enemy: bool = exertion.targets_enemy and not exertion.conditions_on_user
+	for status_effect: StatusEffect in exertion.condition_add.values():
+		# A fighter the exertion has just defeated doesn't receive its conditions.
+		if (current_enemy_WN if on_enemy else ally.current_WN) <= 0:
+			return
+		if on_enemy:
+			_apply_enemy_condition(status_effect.resource_path)
+		else:
+			_apply_ally_condition(status_effect)
+		await _announce_condition(enemy.name if on_enemy else ally.name, status_effect)
+
+# Puts a condition on the active ally through the process that condition uses.
+func _apply_ally_condition(status_effect: StatusEffect) -> void:
+	var properties: Dictionary = status_effect.custom_properties
+	if properties.has("is_unalive"):
+		# Losing the rest of its WN is what makes an ally unalive.
+		_apply_player_damage(ceili(ally.current_WN))
+	elif properties.has("is_disengaged"):
+		_apply_disengaged()
+	elif properties.has("is_countering"):
+		_apply_countering()
+	else:
+		_apply_condition(status_effect.resource_path)
+
+# Announces the condition a fighter just received from an ally's exertion. UNALIVE shows on its own.
+func _announce_condition(fighter_name: String, status_effect: StatusEffect) -> void:
+	if status_effect.custom_properties.has("is_unalive"):
+		return
+	if status_effect.custom_properties.has("is_disengaged"):
+		display_text(DISENGAGED_ANNOUNCEMENTS.pick_random() % fighter_name)
+	else:
+		display_text("%s is now %s." % [fighter_name, status_effect.effect_name.capitalize()])
+	await textbox_closed
 
 # Restores every ally after a loss, shows the defeat text, and sends the player back to the first-floor scene.
 func player_defeated() -> void:
@@ -1352,14 +1393,8 @@ func _assault() -> void:
 	display_text("%s ASSAULTs" % ally.name)
 	await textbox_closed
 
-	var DV = randf_range(0.95, 1.05)
-	player_damage = roundi((ally.VHM + ally.EB) * ally.EM * ally.pi_ACM * DV)
-	_apply_enemy_damage(player_damage)
-
-	await _play_enemy_animation(&"enemy_damaged")
-
-	display_text("%s dealt %d damage" % [ally.name, player_damage])
-	await textbox_closed
+	player_damage = roundi(_damage_output(ally, ally.EM))
+	await _damage_active_enemy()
 
 	if await _resolve_enemy_defeat():
 		return
@@ -1452,137 +1487,44 @@ func _restore_ally_containers() -> void:
 		container.position = ally_container_layouts[container]["position"]
 		container.visible = ally_container_layouts[container]["visible"]
 
-# Gives back the MT that FORBEAR and FORSAKE restore, up to the active ally's max MT.
-func _restore_standard_exertion_MT() -> void:
-	ally.current_MT = min(ally.max_MT, ally.current_MT + MT_RESTORED_BY_STANDARD_EXERTIONS)
-	_update_ally_stats(active_ally)
-
-# Picks a mechanics or imageries exertion. One that hits an enemy (ENEMY_TARGETED_EXERTIONS) asks which
-# enemy first; the rest resolve straight away. If the active ally can't afford it, nothing happens and
-# the panel stays open so another exertion can be picked.
-func _on_mt_exertion_pressed(exertion_name: String, cost: int) -> void:
-	if ally.current_MT < cost:
-		$DescriptionPanel/Label.text = "Not enough MT for %s" % exertion_name
+# Picks an exertion. One that targets an enemy asks which enemy first; the rest resolve straight away.
+# If the active ally can't use it, the description panel says why and another exertion can be picked.
+func _on_exertion_pressed(exertion_name: String) -> void:
+	var exertion: Resource = ally.exertions_list[exertion_name]
+	var reason := _exertion_unavailable_reason(exertion)
+	if not reason.is_empty():
+		$DescriptionPanel/Description.text = reason
 		return
-	if ENEMY_TARGETED_EXERTIONS.has(exertion_name):
-		_begin_target_selection(_resolve_mt_exertion.bind(exertion_name, cost))
+	if exertion.targets_enemy:
+		_begin_target_selection(_resolve_exertion.bind(exertion))
 	else:
-		_resolve_mt_exertion(exertion_name, cost)
+		_resolve_exertion(exertion)
 
-# Pays the exertion's MT cost, resolves its effect on the active enemy if it hits one, and ends the turn,
-# or ends the battle if that was the last enemy standing. Exertions without an effect yet only pay their cost.
-func _resolve_mt_exertion(exertion_name: String, cost: int) -> void:
-	ally.current_MT -= cost
-	_update_ally_stats(active_ally)
+# Why the active ally can't use an exertion, or an empty string if it can.
+func _exertion_unavailable_reason(exertion: Resource) -> String:
+	if not _is_exertion_available(active_ally, exertion):
+		var turns: int = active_ally["cooldowns"].get(exertion.name, 0)
+		if turns > 0:
+			return "%s is on cooldown for %d more %s" % [exertion.name, turns, "turn" if turns == 1 else "turns"]
+		return "%s can't be used again in this battle" % exertion.name
+	if ally.current_MT < Exertions.mt_price(exertion):
+		return "Not enough MT for %s" % exertion.name
+	return ""
+
+# Resolves any exertion for the active ally from its resource file, on the active enemy if it targets one,
+# and ends the turn, or ends the battle if that was the last enemy or ally standing.
+func _resolve_exertion(exertion: Resource) -> void:
+	_set_cooldown_and_usage(active_ally, exertion)
 	_hide_exert_panel()
-	display_text("%s exerted %s" % [ally.name, exertion_name])
+	display_text("%s exerted %s" % [ally.name, exertion.name])
 	await textbox_closed
-	match exertion_name:
-		"JEST":
-			await _exert_jest()
-		"ASH":
-			await _exert_ash()
-		"COUNTERSTROKE":
-			await _exert_counterstroke()
-		"PULVERISE":
-			await _exert_pulverise()
+	if not exertion.dialogue.is_empty():
+		display_dialogue(ally.name, exertion.dialogue)
+		await textbox_closed
+	await _apply_metric_changes(exertion, ally)
+	await _apply_exertion_conditions(exertion, ally)
 	if await _resolve_enemy_defeat():
 		return
-	if _living_allies().is_empty():
-		await _party_out_of_battle()
-		return
-	_end_ally_turn()
-
-# JEST: the active ally tells a joke in the combat dialogue, then deals JEST_DAMAGE (0 for now).
-func _exert_jest() -> void:
-	display_dialogue(ally.name, JEST_LINE)
-	await textbox_closed
-	_apply_enemy_damage(JEST_DAMAGE)
-	display_text("%s dealt %d damage" % [ally.name, JEST_DAMAGE])
-	await textbox_closed
-
-# ASH: hits like ASSAULT with the active ally's EM raised to ASH_EM for this hit only, then sets the enemy CONFLAGRANT.
-func _exert_ash() -> void:
-	var base_EM: float = ally.EM
-	ally.EM = max(ally.EM, ASH_EM)
-	var DV = randf_range(0.95, 1.05)
-	player_damage = roundi((ally.VHM + ally.EB) * ally.EM * ally.pi_ACM * DV)
-	ally.EM = base_EM
-	_apply_enemy_damage(player_damage)
-
-	await _play_enemy_animation(&"enemy_damaged")
-
-	display_text("%s dealt %d damage" % [ally.name, player_damage])
-	await textbox_closed
-
-	# An enemy the hit has defeated doesn't need setting alight.
-	if current_enemy_WN == 0:
-		return
-	_apply_enemy_condition(CONFLAGRANT_CONDITION_PATH)
-	display_text("%s is now %s." % [enemy.name, enemy_condition.effect_name.capitalize()])
-	await textbox_closed
-
-# COUNTERSTROKE: the active ally starts COUNTERING, which is resolved and cleared on the enemy's turn.
-func _exert_counterstroke() -> void:
-	_apply_countering()
-	display_text("%s is now Countering." % ally.name)
-	await textbox_closed
-
-# PULVERISE: deals 4x VHM (EM = 4) damage to both the chosen enemy and the user, then inflicts Constricted on the user for 1 turn.
-func _exert_pulverise() -> void:
-	var base_EM: float = ally.EM
-	ally.EM = max(ally.EM, PULVERISE_EM)
-	var DV = randf_range(0.95, 1.05)
-	player_damage = roundi((ally.VHM + ally.EB) * ally.EM * ally.pi_ACM * DV)
-	ally.EM = base_EM
-
-	_apply_enemy_damage(player_damage)
-	await _play_enemy_animation(&"enemy_damaged")
-	display_text("%s dealt %d damage" % [ally.name, player_damage])
-	await textbox_closed
-
-	_apply_player_damage(player_damage)
-	display_text("%s took %d damage" % [ally.name, player_damage])
-	await textbox_closed
-
-	if ally.current_WN <= 0:
-		return
-	_apply_condition(CONSTRICTED_CONDITION_PATH)
-	if condition != null and condition.custom_properties.get("is_constricted", false):
-		condition_turns_remaining = 1
-	elif secondary_condition != null and secondary_condition.custom_properties.get("is_constricted", false):
-		secondary_condition_turns_remaining = 1
-	display_text("%s is now Constricted." % ally.name)
-	await textbox_closed
-
-# Resolves the FORBEAR exertion, restoring some MT, and ends the active ally's turn without attacking.
-func _on_forbear_pressed() -> void:
-	_hide_exert_panel()
-	_restore_standard_exertion_MT()
-	display_text("%s forbore" % ally.name)
-	await textbox_closed
-	_end_ally_turn()
-
-# Resolves the FORSAKE exertion: the active ally restores some MT and disengages, leaving the battle for good.
-# Once every ally still standing has disengaged, the enemy turn that follows ends the battle.
-func _on_forsake_pressed() -> void:
-	_hide_exert_panel()
-	_restore_standard_exertion_MT()
-	display_text("%s forsakes" % ally.name)
-	await textbox_closed
-	_apply_disengaged()
-	display_text(DISENGAGED_ANNOUNCEMENTS.pick_random() % ally.name)
-	await textbox_closed
-	_end_ally_turn()
-
-# Resolves the FOREDOOM exertion, instantly dropping the active ally's WN and checking whether the battle is lost.
-func _on_foredoom_pressed() -> void:
-	_hide_exert_panel()
-	display_text("%s foredoomed" % ally.name)
-	await textbox_closed
-	var foredoom_damage: int = int(ally.current_WN)
-	if foredoom_damage > 0:
-		_apply_player_damage(foredoom_damage)
 	if _living_allies().is_empty():
 		await _party_out_of_battle()
 		return

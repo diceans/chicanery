@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3 uid="uid://dl852fiwkudcm"]
+
+[ext_resource type="Script" uid="uid://d11gjjegde4cl" path="res://scripts/stats/exertions_allies.gd" id="1_lgotb"]
+
+[resource]
+script = ExtResource("1_lgotb")
+name = "FINGER SALUTE"
+id = "exe_finger_salute"
+descriptions = ["Flash an exquisite gesture of friendship to someone.", "Flip another fighter off—they might be irritated."]
+category = "Mechanic"
+delivery_type = "Visual"
+metric_changes = {
+"MT": 0
+}
+usage_limit = 9999999

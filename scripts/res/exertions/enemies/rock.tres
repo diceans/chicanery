@@ -1,0 +1,16 @@
+[gd_resource type="Resource" format=3 uid="uid://d31x1hspuhvlq"]
+
+[ext_resource type="Resource" uid="uid://bejyanef3f8hh" path="res://scripts/res/conditions/constricted.tres" id="1_const"]
+[ext_resource type="Script" uid="uid://f5fintxjub3a" path="res://scripts/stats/exertions_enemies.gd" id="2_sxtny"]
+
+[resource]
+script = ExtResource("2_sxtny")
+name = "ROCK"
+id = "exe_rock"
+category = "Enemy"
+delivery_type = "Unavoidable"
+condition_add = {
+"CONSTRICTED": ExtResource("1_const")
+}
+cooldown = 1
+usage_limit = 9999999

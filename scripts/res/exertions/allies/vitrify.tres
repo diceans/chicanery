@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3 uid="uid://djuarhsc8ddxm"]
+
+[ext_resource type="Script" uid="uid://d11gjjegde4cl" path="res://scripts/stats/exertions_allies.gd" id="1_lftba"]
+
+[resource]
+script = ExtResource("1_lftba")
+name = "VITRIFY"
+id = "exe_vitrify"
+descriptions = ["Turn someone into fragile glass. Clink.", "Afflicts Vitrified on the target for 2 turns, immobilising them and doubling the amount of kinetic damage they receive. Additionally, drains a quarter of the user’s maximum Wholeness."]
+category = "Imagery"
+delivery_type = "Unavoidable"
+metric_changes = {
+"MT": 50
+}
+usage_limit = 1

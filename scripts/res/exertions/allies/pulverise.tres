@@ -1,0 +1,24 @@
+[gd_resource type="Resource" format=3 uid="uid://bkdt56g4jp15b"]
+
+[ext_resource type="Resource" uid="uid://bejyanef3f8hh" path="res://scripts/res/conditions/constricted.tres" id="1_c1t3c"]
+[ext_resource type="Script" uid="uid://d11gjjegde4cl" path="res://scripts/stats/exertions_allies.gd" id="2_yxlof"]
+
+[resource]
+script = ExtResource("2_yxlof")
+name = "PULVERISE"
+id = "exe_pulverise"
+descriptions = ["Ram into someone at 300 kph.", "Deals kinetic damage equal to 4x the user’s Vehemence to both the target and the user. Inflicts Constricted on the user for 1 turn."]
+category = "Imagery"
+delivery_type = "Kinetic"
+metric_changes = {
+"EM": 4.0,
+"MT": 25
+}
+condition_add = {
+"CONSTRICTED": ExtResource("1_c1t3c")
+}
+cooldown = 4
+usage_limit = 9999999
+targets_enemy = true
+hits_user = true
+conditions_on_user = true

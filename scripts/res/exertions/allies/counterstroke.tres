@@ -1,0 +1,20 @@
+[gd_resource type="Resource" format=3 uid="uid://b58bs2swspje"]
+
+[ext_resource type="Resource" uid="uid://dju8x5nf8rom3" path="res://scripts/res/conditions/countering.tres" id="1_cwpgm"]
+[ext_resource type="Script" uid="uid://d11gjjegde4cl" path="res://scripts/stats/exertions_allies.gd" id="2_tdfla"]
+
+[resource]
+script = ExtResource("2_tdfla")
+name = "COUNTERSTROKE"
+id = "exe_counterstroke"
+descriptions = ["It is basic decency to return a good stroke when you get one.", "Prepare to deflect and return the first incoming attack until your next turn."]
+category = "Mechanic"
+delivery_type = "Inoffensive"
+metric_changes = {
+"MT": 20
+}
+condition_add = {
+"COUNTERING": ExtResource("1_cwpgm")
+}
+cooldown = 2
+usage_limit = 9999999

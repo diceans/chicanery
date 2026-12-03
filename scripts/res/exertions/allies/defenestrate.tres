@@ -1,0 +1,16 @@
+[gd_resource type="Resource" format=3 uid="uid://c8466ob1xick4"]
+
+[ext_resource type="Script" uid="uid://d11gjjegde4cl" path="res://scripts/stats/exertions_allies.gd" id="1_ecevv"]
+
+[resource]
+script = ExtResource("1_ecevv")
+name = "DEFENESTRATE"
+id = "exe_defenestrate"
+descriptions = ["Summon a fully functional window, then launch someone through it at Mach π.", "Deals damage equal to the user’s Vehemence to the target, inflicting Constricted on both the user and the target for 1 turn. Only works on those who know of windows."]
+category = "Imagery"
+delivery_type = "Kinetic"
+metric_changes = {
+"MT": 30
+}
+cooldown = 3
+usage_limit = 9999999

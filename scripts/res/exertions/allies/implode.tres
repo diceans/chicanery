@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3 uid="uid://b2dfaxg23tu5h"]
+
+[ext_resource type="Script" uid="uid://d11gjjegde4cl" path="res://scripts/stats/exertions_allies.gd" id="1_sjxnx"]
+
+[resource]
+script = ExtResource("1_sjxnx")
+name = "IMPLODE"
+id = "exe_implode"
+descriptions = ["Because outward is too conventional.", "Deals base damage equal to the user’s Vehemence. There is a 36% chance for the target to become Constricted for 1 turn."]
+category = "Imagery"
+delivery_type = "Unavoidable"
+metric_changes = {
+"MT": 15
+}
+usage_limit = 9999999

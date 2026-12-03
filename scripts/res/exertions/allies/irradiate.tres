@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3 uid="uid://cn8apd65om62d"]
+
+[ext_resource type="Script" uid="uid://d11gjjegde4cl" path="res://scripts/stats/exertions_allies.gd" id="1_absna"]
+
+[resource]
+script = ExtResource("1_absna")
+name = "IRRADIATE"
+id = "exe_irradiate"
+descriptions = ["Shower someone in a generous amount of ionising radiation.", "Inflicts Debile on the target after a delay of 2 turns, causing them to receive double the amount of incoming kinetic damage."]
+category = "Imagery"
+delivery_type = "Unavoidable"
+metric_changes = {
+"MT": 50
+}
+usage_limit = 1

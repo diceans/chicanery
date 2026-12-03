@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3 uid="uid://dwj4rje3xo5y6"]
+
+[ext_resource type="Script" uid="uid://d11gjjegde4cl" path="res://scripts/stats/exertions_allies.gd" id="1_gxvpx"]
+
+[resource]
+script = ExtResource("1_gxvpx")
+name = "AFFRIGHT"
+id = "exe_affright"
+descriptions = ["Come up to someone and make intense eye contact with them.", "Inflicts Mortified on the target for 1 turn."]
+category = "Mechanic"
+delivery_type = "Visual"
+metric_changes = {
+"MT": 5
+}
+usage_limit = 9999999
