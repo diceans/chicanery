@@ -12,6 +12,6 @@ For Wilseffn: Skip the current turn and gain 25 Stamina."]
 category = "Standard"
 delivery_type = "Inoffensive"
 metric_changes = {
-"MT": -15
+"MT": -2
 }
 usage_limit = 9999999

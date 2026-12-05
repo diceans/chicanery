@@ -44,4 +44,4 @@ exertions_list = {
 "PERUSE": ExtResource("15_wghxx"),
 "VITRIFY": ExtResource("16_h1hyv")
 }
-spawnpoints = [Vector2(2979, 362), Vector2(-991, 41)]
+spawnpoints = [Vector2(2881, 242), Vector2(-1079, -118)]

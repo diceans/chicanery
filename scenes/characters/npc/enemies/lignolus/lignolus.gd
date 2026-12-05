@@ -3,30 +3,43 @@ extends CharacterBody2D
 @export var enemy_id: StringName = &""
 @export var encounter_enemies: Array[Resource] = []
 
-# Adds the lignolus to the world-enemy group so it can be tracked and cleaned up like other foes.
+# The tile this enemy is placed on in the scene. It stays the same even if the enemy walks, so it is
+# how the overworld recognises this enemy after a battle.
+var home_tile: Vector2i
+
+# Adds the lignolus to the world-enemy group so outside-scene cleanup can target all active foes,
+# and listens for the tile manager starting an encounter with it.
 func _ready() -> void:
 	add_to_group("world_enemies")
+	home_tile = TileManager.tile_of(self)
+	TileManager.encounter_triggered.connect(_on_encounter_triggered)
+	# Deferred so defeated enemies are removed by the scene before they could claim a tile.
+	TileManager.register.call_deferred(self, TileManager.Kind.ENEMY)
 
-# Starts a battle when the player touches this lignolus and stores both its shared type ID and unique world position for battle/resource lookup and enemy cleanup.
-func _on_area_2d_body_entered(body: Node2D) -> void:
-	# A blink is already playing (into this battle or elsewhere), so this contact is ignored.
-	if TransitionAnimation.is_transitioning:
+# Starts a battle when the tile manager reports that the player and this lignolus tried to step into each
+# other's tile, and stores its shared type ID for the battle, its home tile so it can be removed if
+# defeated, and the tiles AE and it were on so AE can be put back afterwards.
+func _on_encounter_triggered(enemy: Node2D, player: Node2D) -> void:
+	if enemy != self:
 		return
-	if body.name == "AePlaceholder":
-		if enemy_id.is_empty():
-			push_error("Enemy %s is missing its unique enemy_id" % name)
-			return
+	if enemy_id.is_empty():
+		push_error("Enemy %s is missing its unique enemy_id" % name)
+		TileManager.encounter_started = false
+		return
 
-		State.active_enemy_id = enemy_id
-		State.active_enemy_position = global_position
-		State.active_encounter_enemies = encounter_enemies.duplicate()
-		# Remember where AE stepped from and which way it was moving, in case the party disengages.
-		if body is AE:
-			State.player_tile_position = body.tile_position
-			State.player_direction = body.ae_direction
-		# The blink plays, then the battle loads behind it.
-		var scene_change_error = TransitionAnimation.change_scene("res://scenes/test/battle/battle.tscn")
-		if scene_change_error != OK:
-			State.active_enemy_id = &""
-			State.active_enemy_position = Vector2.ZERO
-			push_error("Failed to load the battle scene: %s" % scene_change_error)
+	State.active_enemy_id = enemy_id
+	State.active_enemy_tile = home_tile
+	State.encounter_tile = TileManager.standing_tile(self)
+	State.active_encounter_enemies = encounter_enemies.duplicate()
+	# Remember the tile AE is on and which way it was facing, in case the party disengages.
+	State.player_tile = TileManager.standing_tile(player)
+	if player is AE:
+		State.player_direction = player.ae_direction
+	# The blink plays, then the battle loads behind it.
+	var scene_change_error = TransitionAnimation.change_scene("res://scenes/test/battle/battle.tscn")
+	if scene_change_error != OK:
+		State.active_enemy_id = &""
+		State.active_enemy_tile = Vector2i.ZERO
+		State.encounter_tile = Vector2i.ZERO
+		TileManager.encounter_started = false
+		push_error("Failed to load the battle scene: %s" % scene_change_error)

@@ -3,13 +3,13 @@ extends NodeState
 @export var player: AE
 @export var animate_sprite_2d: AnimatedSprite2D
 @export var speed: int = 400
-@export var tile_size: int = 120
 
 var target_position: Vector2
 var is_stepping: bool = false
 
 func _ready() -> void:
-	player.bumped.connect(_cancel_step)
+	# AE stops where it is when an encounter starts, even if an enemy stepped into it mid-step.
+	TileManager.encounter_triggered.connect(_on_encounter_triggered)
 
 # Runs any frame-based logic while the character is walking.
 func _on_process(_delta : float) -> void:
@@ -34,23 +34,12 @@ func _on_physics_process(delta : float) -> void:
 		player.global_position = target_position
 		player.velocity = Vector2.ZERO
 		is_stepping = false
-		player.reserved_tiles.clear()
+		player.tile_position = target_position
+		TileManager.finish_step(player)
 		_try_start_step(GameInputEvents.movement_input())
 	else:
 		player.velocity = remaining.normalized() * speed
 		player.move_and_slide()
-		_check_npc_bump()
-
-# Fallback only: tile reservations stop AE and NPCs from stepping into each other's path. If they
-# somehow still collide mid-step, both go back to the tile they stepped from so neither keeps pushing
-# into the other, and the NPC rests before walking again.
-func _check_npc_bump() -> void:
-	for i in player.get_slide_collision_count():
-		var other: Object = player.get_slide_collision(i).get_collider()
-		if other is Walking_NPC:
-			_cancel_step()
-			other.bumped.emit()
-			return
 
 # Stops the current step and puts AE back on the tile it started from, keeping AE on the movement grid.
 func _cancel_step() -> void:
@@ -59,15 +48,20 @@ func _cancel_step() -> void:
 	player.global_position = player.tile_position
 	player.velocity = Vector2.ZERO
 	is_stepping = false
-	player.reserved_tiles.clear()
+	TileManager.cancel_step(player)
 	animate_sprite_2d.stop()
 
+func _on_encounter_triggered(_enemy: Node2D, encounter_player: Node2D) -> void:
+	if encounter_player == player:
+		_cancel_step()
 
-# Faces the given direction and begins a step to the neighbouring tile unless a wall is in the way,
-# or a walking NPC has reserved that tile for its own step (the tile it's leaving or the one it's entering).
+
+# Faces the given direction and asks the tile manager for the neighbouring tile. The step is refused if a
+# wall is in the way or anyone owns that tile (standing on it, or stepping into or out of it). Walking into
+# an enemy starts the encounter instead; walking into an NPC or interactable leaves AE facing it.
 # A blocked step leaves AE facing that way, and it tries again next frame while the key is held.
 func _try_start_step(direction: Vector2) -> void:
-	if direction == Vector2.ZERO:
+	if direction == Vector2.ZERO or not player.can_move:
 		return
 	player.ae_direction = direction
 
@@ -80,14 +74,11 @@ func _try_start_step(direction: Vector2) -> void:
 	elif direction == Vector2.RIGHT:
 		animate_sprite_2d.play("walk_right")
 
-	var offset: Vector2 = direction * tile_size
-	var next_tile: Vector2 = player.global_position + offset
-	if player.test_move(player.global_transform, offset) or GridReservations.is_reserved(player, next_tile, tile_size):
+	if not TileManager.try_step(player, direction):
 		animate_sprite_2d.stop()
 		return
 	player.tile_position = player.global_position
-	target_position = next_tile
-	player.reserved_tiles = [player.global_position, next_tile]
+	target_position = player.global_position + direction * TileManager.TILE_SIZE
 	is_stepping = true
 
 # Returns to the idle state once the current step is finished and no movement input is present.
@@ -99,11 +90,9 @@ func _on_next_transitions() -> void:
 # Prepares the walking state when it is activated.
 func _on_enter() -> void:
 	is_stepping = false
-	player.reserved_tiles.clear()
 
 
 # Stops the walking animation when the state ends.
 func _on_exit() -> void:
-	is_stepping = false
-	player.reserved_tiles.clear()
+	_cancel_step()
 	animate_sprite_2d.stop()

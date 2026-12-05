@@ -41,9 +41,8 @@ animations = [{
 "speed": 5.0
 }]
 
-[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_wvt51"]
-radius = 28.0
-height = 120.0
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ddgob"]
+size = Vector2(120, 120)
 
 [node name="Lignolus" type="CharacterBody2D" unique_id=1558658514]
 script = ExtResource("1_8i13h")
@@ -66,6 +65,5 @@ script = ExtResource("4_gahv5")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Area2D" unique_id=1603411969]
 position = Vector2(0, 82)
-shape = SubResource("CapsuleShape2D_wvt51")
+shape = SubResource("RectangleShape2D_ddgob")
 
-[connection signal="body_entered" from="Area2D" to="." method="_on_area_2d_body_entered"]

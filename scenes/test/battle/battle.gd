@@ -86,7 +86,7 @@ var target_action: Callable
 # COUNTERING lasts until the end of the next enemy turn. If the enemy hits
 # that ally, the ally takes no damage and hits back for COUNTER_FACTOR of the enemy's damage output.
 const COUNTERING_CONDITION_PATH := "res://scripts/res/conditions/countering.tres"
-const COUNTER_FACTOR := 0.7
+const COUNTER_FACTOR := 0.75
 # The combat dialogue holds longer lines than the textbox, so it stays up longer before closing itself.
 const DIALOGUE_AUTO_CLOSE_SECONDS := 4.0
 
@@ -1275,6 +1275,9 @@ func _apply_metric_changes(exertion: Resource, user: Resource) -> void:
 		_update_ally_stats(active_ally)
 	if not changes.has("EM"):
 		return
+	if user == ally and exertion.hits_user:
+		await _apply_shared_damage(changes["EM"])
+		return
 	var damage_output := _damage_output(user, changes["EM"])
 	if user == enemy:
 		enemy_DO = int(damage_output)
@@ -1282,10 +1285,20 @@ func _apply_metric_changes(exertion: Resource, user: Resource) -> void:
 		return
 	player_damage = roundi(damage_output)
 	await _damage_active_enemy()
-	if exertion.hits_user:
-		_apply_player_damage(player_damage)
-		display_text("%s took %d damage" % [ally.name, player_damage])
-		await textbox_closed
+
+# For an exertion that hits both the chosen enemy and its user (PULVERISE). Both take the same damage:
+#   DO = VHM * EM * DV
+#   DI = the lowest of the enemy's WN, the user's WN and DO
+# So it never deals more than the weaker of the two has left: with the enemy at 40 WN and the user at 15,
+# both take 15. The user can use it even at 1 WN, and then both take 1.
+func _apply_shared_damage(exertion_modifier: float) -> void:
+	var DV := randf_range(0.95, 1.05)
+	var damage_output := roundi(ally.VHM * exertion_modifier * DV)
+	player_damage = mini(damage_output, mini(int(current_enemy_WN), int(ally.current_WN)))
+	await _damage_active_enemy()
+	_apply_player_damage(player_damage)
+	display_text("%s took %d damage" % [ally.name, player_damage])
+	await textbox_closed
 
 # Deals player_damage to the active enemy and announces it.
 func _damage_active_enemy() -> void:
@@ -1304,7 +1317,7 @@ func _damage_active_ally(exertion: Resource) -> void:
 		if bracing_effect == null:
 			push_error("Failed to load the bracing status effect")
 			return
-		bracing_effect.flat_modifiers["pi_tDIM"] = randf_range(0.46, 0.54)
+		bracing_effect.flat_modifiers["pi_tDIM"] = 0.5
 		enemy_DI = int(enemy_DO * bracing_effect.flat_modifiers["pi_tDIM"])
 		bracing_pending = false
 	if target_was_countering and enemy_DO > 0:
@@ -1355,13 +1368,14 @@ func _announce_condition(fighter_name: String, status_effect: StatusEffect) -> v
 		display_text("%s is now %s." % [fighter_name, status_effect.effect_name.capitalize()])
 	await textbox_closed
 
-# Restores every ally after a loss, shows the defeat text, and sends the player back to the first-floor scene.
+# Restores the allies after a loss, shows the defeat text, and sends the player back to the first-floor scene.
+# Unalive allies (0 WN) come back with only 1 WN; anyone still standing is restored to full WN.
 func player_defeated() -> void:
 	display_text("Æ's ensemble failed.")
 	await textbox_closed
 
 	for ally_resource in State.party:
-		ally_resource.current_WN = ally_resource.max_WN
+		ally_resource.current_WN = 1 if ally_resource.current_WN <= 0 else ally_resource.max_WN
 		ally_resource.current_MT = ally_resource.max_MT
 		ally_resource.turns = 0
 	var scene_change_error = TransitionAnimation.change_scene("res://scenes/test/act1/test_scene_player_house_first_floor.tscn")
@@ -1436,12 +1450,16 @@ func _win_battle() -> void:
 	await scene_tree.create_timer(0.25).timeout
 	# Mark the return destination before leaving the battle scene. Each ally's WN is
 	# already kept in its resource file, which State.party holds onto between battles.
+	# Unalive allies (0 WN) leave with 1 WN.
+	for ally_resource in State.party:
+		if ally_resource.current_WN <= 0:
+			ally_resource.current_WN = 1
 	State.return_player_to_enemy = true
-	State.defeated_enemy_positions[State.active_enemy_position] = true
+	State.defeated_enemy_tiles[State.active_enemy_tile] = true
 	var scene_change_error = TransitionAnimation.change_scene("res://scenes/test/act1/test_scene_player_house_outside.tscn")
 	if scene_change_error != OK:
 		State.return_player_to_enemy = false
-		State.defeated_enemy_positions.erase(State.active_enemy_position)
+		State.defeated_enemy_tiles.erase(State.active_enemy_tile)
 		push_error("Failed to load the outside scene: %s" % scene_change_error)
 
 

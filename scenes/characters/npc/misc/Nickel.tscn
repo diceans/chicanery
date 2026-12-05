@@ -45,7 +45,7 @@ animations = [{
 }]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_7hopo"]
-size = Vector2(120, 120)
+size = Vector2(240, 240)
 
 [node name="Nickel" type="CharacterBody2D" unique_id=287630542]
 scale = Vector2(0.5, 0.5)
@@ -57,7 +57,7 @@ animation = &"back"
 autoplay = "right"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1865638893]
-position = Vector2(0, 116)
+position = Vector2(0, 68)
 shape = SubResource("RectangleShape2D_7hopo")
 
 [node name="NavigationAgent2D" type="NavigationAgent2D" parent="." unique_id=1324907891]

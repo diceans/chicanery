@@ -10,12 +10,17 @@ var party: Array[Resource] = [
 ]
 var return_player_to_enemy = false
 var active_enemy_id: StringName = &""
-var active_enemy_position: Vector2 = Vector2.ZERO
+# The tile the fought enemy was placed on in the scene (its home tile). It never changes, even if the
+# enemy walks, so it identifies that enemy when the overworld reloads.
+var active_enemy_tile: Vector2i = Vector2i.ZERO
+# The tile the fought enemy was standing on when the encounter started; AE goes here after a win.
+var encounter_tile: Vector2i = Vector2i.ZERO
 # The enemies (.tres resources) in the encounter being fought, from the touched enemy's encounter_enemies.
 var active_encounter_enemies: Array[Resource] = []
-var defeated_enemy_positions: Dictionary = {}
+# Home tiles of defeated enemies, so they stay gone when the overworld reloads.
+var defeated_enemy_tiles: Dictionary = {}
 # Set when the party leaves a battle by disengaging, so the outside scene puts AE back near that enemy.
 var disengaged_from_enemy = false
-# The tile AE was stepping from and the direction AE was moving when it touched the enemy.
-var player_tile_position: Vector2 = Vector2.ZERO
+# The tile AE was on and the direction AE was facing when the encounter started.
+var player_tile: Vector2i = Vector2i.ZERO
 var player_direction: Vector2 = Vector2.ZERO
