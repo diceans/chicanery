@@ -13,8 +13,13 @@ func _ready() -> void:
 	add_to_group("world_enemies")
 	home_tile = TileManager.tile_of(self)
 	TileManager.encounter_triggered.connect(_on_encounter_triggered)
-	# Deferred so defeated enemies are removed by the scene before they could claim a tile.
-	TileManager.register.call_deferred(self, TileManager.Kind.ENEMY)
+	# Deferred so defeated enemies are removed by the scene before they could claim a tile. The call is
+	# made on this enemy, so it is dropped if the enemy was deleted first.
+	_claim_tile.call_deferred()
+
+# Takes this enemy's tile in the tile manager.
+func _claim_tile() -> void:
+	TileManager.register(self, TileManager.Kind.ENEMY)
 
 # Starts a battle when the tile manager reports that the player and this lignolus tried to step into each
 # other's tile, and stores its shared type ID for the battle, its home tile so it can be removed if

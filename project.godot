@@ -22,6 +22,7 @@ BaseEnemy="*uid://fmpfei7rq57s"
 BaseAlly="*uid://wu2p1mtt84wi"
 TransitionAnimation="*uid://cuwo5g07vocd4"
 TileManager="*res://scripts/tile_manager.gd"
+Devtool="*res://scripts/devtool.gd"
 
 [display]
 
