@@ -38,8 +38,18 @@ var condition: StatusEffect = null
 var secondary_condition: StatusEffect = null
 var condition_turns_remaining: int = 0
 var secondary_condition_turns_remaining: int = 0
-var bracing_pending: bool = false
-var conflagrant_burn_applied_this_turn: bool = false
+# Whether the condition in each slot was put on the ally during that ally's own turn. Such a condition
+# doesn't count down at the end of that same turn, so a 1-turn condition lasts until the ally's next turn.
+var condition_fresh: bool = false
+var secondary_condition_fresh: bool = false
+# What each slot's condition needs to know to tell when it ends, depending on its duration_type:
+#   "target": the fighter (resource) whose being Unalive ends it (UNTIL_TARGET_UNALIVE)
+#   "source": the condition that put it on, which it ends with (LINKED)
+#   "acted":  the fighters (resources) who have completed a turn since it was applied (ROUND)
+var condition_tracking: Dictionary = {}
+var secondary_condition_tracking: Dictionary = {}
+# The party entry of the ally whose turn it is, from the start of its turn to the end; empty during enemy turns.
+var acting_ally: Dictionary = {}
 const TEXTBOX_AUTO_CLOSE_SECONDS := 2.0
 var textbox_id: int = 0
 const ENEMY_DAMAGE_OFFSET := Vector2(0, 0)
@@ -53,7 +63,7 @@ const DISENGAGED_ANNOUNCEMENTS: Array[String] = [
 # The HUD container for each ally, keyed by the id in the ally's resource file.
 const ALLY_CONTAINERS := {0: "AeContainer", 1: "Elizyka", 2: "Kletzt", 3: "Wilseffn"}
 # Condition values that belong to one ally. They are copied into the variables above while that ally is active.
-const ALLY_CONDITION_KEYS := ["condition", "secondary_condition", "condition_turns_remaining", "secondary_condition_turns_remaining", "bracing_pending", "conflagrant_burn_applied_this_turn"]
+const ALLY_CONDITION_KEYS := ["condition", "secondary_condition", "condition_turns_remaining", "secondary_condition_turns_remaining", "condition_fresh", "secondary_condition_fresh", "condition_tracking", "secondary_condition_tracking"]
 # One entry per ally in battle, holding its resource file, its HUD nodes and its own condition values.
 var party: Array[Dictionary] = []
 # The party entry and resource file of the ally the battle is currently resolving.
@@ -83,7 +93,7 @@ var selecting_target: bool = false
 var target_index: int = 0
 # What to do once a target is confirmed, such as resolving ASSAULT on it.
 var target_action: Callable
-# COUNTERING lasts until the end of the next enemy turn. If the enemy hits
+# COUNTERING lasts until the start of the ally's next turn. If an enemy hits
 # that ally, the ally takes no damage and hits back for COUNTER_FACTOR of the enemy's damage output.
 const COUNTERING_CONDITION_PATH := "res://scripts/res/conditions/countering.tres"
 const COUNTER_FACTOR := 0.75
@@ -176,8 +186,10 @@ func _build_party() -> void:
 			"secondary_condition": null,
 			"condition_turns_remaining": 0,
 			"secondary_condition_turns_remaining": 0,
-			"bracing_pending": false,
-			"conflagrant_burn_applied_this_turn": false,
+			"condition_fresh": false,
+			"secondary_condition_fresh": false,
+			"condition_tracking": {},
+			"secondary_condition_tracking": {},
 			# The ally's exertions by category, each as [name, MT price], for the exertion panel.
 			"exertions": Exertions.sort_exertions(ally_resource.exertions_list),
 			# Turns left until each exertion on cooldown is available, and how often each has been used this battle.
@@ -459,12 +471,17 @@ func _next_turn() -> void:
 	else:
 		enemy_turn(chosen["entry"])
 
-# Hands the turn to the chosen ally. A constricted ally loses the turn instead.
+# Hands the turn to the chosen ally. Before it moves, its TURN_START conditions count down (BRACING and
+# COUNTERING end here if nothing used them up). A constricted ally then loses the turn.
 func _start_ally_turn(next_ally: Dictionary) -> void:
 	_select_ally(next_ally)
-	check_condition()
+	acting_ally = next_ally
+	# Conditions put on this ally during its previous turn count down normally from now on.
+	condition_fresh = false
+	secondary_condition_fresh = false
+	_tick_ally_conditions("TURN_START")
 	$NamePanel/PlayerName.text = ally.name
-	if condition != null and condition.custom_properties.get("is_constricted", false):
+	if _has_condition("is_constricted"):
 		display_text("%s missed the beat." % ally.name)
 		await textbox_closed
 		_end_ally_turn()
@@ -477,8 +494,15 @@ func _start_ally_turn(next_ally: Dictionary) -> void:
 	$DescriptionPanel.hide()
 	_refresh_menu_selection()
 
-# Marks the active ally as having acted and hands control to the next combatant by ERL.
+# Ends the acting ally's turn: its TURN_END conditions count down (CONFLAGRANT burns as it does), it is
+# marked as having acted, and control passes to the next combatant by ERL.
 func _end_ally_turn() -> void:
+	if not acting_ally.is_empty():
+		_select_ally(acting_ally)
+	if ally.current_WN > 0 and not active_ally["disengaged"]:
+		_tick_ally_conditions("TURN_END")
+	_note_turn_completed(ally)
+	acting_ally = {}
 	ally.turns += 1
 	_advance_cooldowns(active_ally)
 	_next_turn()
@@ -652,6 +676,8 @@ func _apply_player_damage(amount: int) -> void:
 	_update_ally_stats(active_ally)
 	if ally.current_WN <= 0:
 		_apply_unalive()
+	else:
+		_end_ally_conditions_by_duration("UNTIL_DAMAGED")
 	var damage_label: Label = active_ally["damage_label"]
 	var has_active_status := (condition != null and condition_turns_remaining > 0) or (secondary_condition != null and secondary_condition_turns_remaining > 0)
 	if has_active_status and damage_label.visible and damage_label.modulate.a > 0.1:
@@ -715,26 +741,25 @@ func _apply_enemy_damage(amount: int) -> void:
 	current_enemy_WN = max(0, current_enemy_WN - amount)
 	set_WN(active_enemy["bar"], current_enemy_WN, enemy.WN)
 	_show_enemy_damage(amount)
+	# An UNTIL_DAMAGED condition (>a#) ends once the enemy is dealt damage.
+	if enemy_condition != null and enemy_condition.duration_type == "UNTIL_DAMAGED":
+		enemy_condition = null
+		_check_enemy_condition()
 
 # Puts a status effect on the enemy for its full duration, replacing any condition it already has.
-# The resource is copied because load() hands every caller the same instance, and the allies' condition
-# code switches flags such as is_conflagrant on and off; a shared copy would let an ally's CONFLAGRANT
-# expiring switch off the enemy's.
+# load() hands every caller the same condition resource, so it is only ever read, never changed.
 func _apply_enemy_condition(condition_path: String) -> void:
 	var status_effect := load(condition_path) as StatusEffect
 	if status_effect == null:
 		push_error("Failed to load status effect: %s" % condition_path)
 		return
-	_set_condition_active(enemy_condition, false)
-	enemy_condition = status_effect.duplicate(true)
-	enemy_condition_turns_remaining = enemy_condition.duration_turns
-	_set_condition_active(enemy_condition, true)
+	enemy_condition = status_effect
+	enemy_condition_turns_remaining = _starting_turns(enemy_condition)
 	_check_enemy_condition()
 
 # Shows the active enemy's condition icon in its ConditionIcon slot, or clears the condition once it has run out.
 func _check_enemy_condition() -> void:
 	if enemy_condition == null or enemy_condition_turns_remaining <= 0:
-		_set_condition_active(enemy_condition, false)
 		enemy_condition = null
 		enemy_condition_turns_remaining = 0
 		enemy_condition_icon.hide()
@@ -743,14 +768,14 @@ func _check_enemy_condition() -> void:
 
 # Burns the enemy for a share of its max WN while it is conflagrant, using the same extra_dmg_factor as the allies' burn.
 func _apply_enemy_conflagrant_burn() -> void:
-	if enemy_condition == null or not enemy_condition.custom_properties.get("is_conflagrant", false):
+	if enemy_condition == null or not enemy_condition.custom_properties.has("is_conflagrant"):
 		return
 	var burn_factor: float = float(enemy_condition.stat_multipliers.get("extra_dmg_factor", 0.1))
 	_apply_enemy_damage(int(enemy.WN * burn_factor))
 
-# Counts the enemy's condition down by one turn at the end of the enemy's turn.
+# Counts the enemy's condition down by one turn at the end of the enemy's turn. Only TURNS conditions count down.
 func _advance_enemy_condition_turn() -> void:
-	if enemy_condition == null:
+	if enemy_condition == null or enemy_condition.duration_type != "TURNS":
 		return
 	enemy_condition_turns_remaining = max(0, enemy_condition_turns_remaining - 1)
 	_check_enemy_condition()
@@ -762,105 +787,267 @@ func set_condition(condition_label: Label, condition_name: String) -> void:
 		return
 	condition_label.text = condition_name.strip_edges()
 
-# Applies or clears a status effect on the active ally while preserving its main condition.
-# Bracing is kept as a supplemental effect instead of replacing the active status, so
-# states like CONFLAGRANT can coexist with the defensive bracing modifier.
-func _apply_condition(condition_path: String) -> void:
+# Applies or clears a status effect on the ally whose resource file is ally_applied (such as
+# "res://scripts/res/allies/ae.tres"), while preserving its main condition. Bracing is kept as a
+# supplemental effect instead of replacing the active status, so states like CONFLAGRANT can coexist
+# with the defensive bracing modifier. exertion_target is the target of the exertion causing it, which an
+# UNTIL_TARGET_UNALIVE condition (>t*) lasts as long as. The result is recorded in that ally's current_condition.
+func _apply_condition(condition_path: String, ally_applied: String, exertion_target: Resource = null) -> void:
+	var member := _party_member_for(ally_applied)
+	if member.is_empty():
+		return
+	_select_ally(member)
+
 	if condition_path == "res://scripts/res/conditions/bracing.tres":
+		var bracing_effect := load(condition_path) as StatusEffect
+		if bracing_effect == null:
+			push_error("Failed to load the bracing status effect")
+			return
 		if condition != null and not condition.custom_properties.get("is_restricted", false):
-			var bracing_effect := load(condition_path) as StatusEffect
-			if bracing_effect == null:
-				push_error("Failed to load the bracing status effect")
-				return
-			secondary_condition = bracing_effect
-			secondary_condition_turns_remaining = bracing_effect.duration_turns
-			_set_condition_active(secondary_condition, true)
-			condition.custom_properties["is_bracing"] = true
-			bracing_pending = true
+			_put_ally_condition(bracing_effect, false)
 			check_condition()
 			return
 		if condition == null:
-			condition = load(condition_path) as StatusEffect
-			if condition == null:
-				push_error("Failed to load the bracing status effect")
-				return
-			condition_turns_remaining = condition.duration_turns
-			_set_condition_active(condition, true)
+			_put_ally_condition(bracing_effect, true)
 			check_condition()
 			return
 
-	if condition != null and condition.custom_properties.get("is_bracing", false):
-		bracing_pending = true
-
+	# An exertion without conditions clears the main condition, except CONFLAGRANT, BRACING and COUNTERING:
+	# BRACING and COUNTERING only end when a kinetic hit uses them up or at the start of the ally's next turn.
 	if condition_path.is_empty():
-		if condition != null and condition.custom_properties.get("is_conflagrant", false):
+		if condition != null and (condition.custom_properties.has("is_conflagrant") or _lasts_until_used(condition)):
 			check_condition()
 			return
-		_set_condition_active(condition, false)
+		_clear_ally_slot(true)
+		check_condition()
+		return
+
+	var new_condition := load(condition_path) as StatusEffect
+	if new_condition == null:
+		push_error("Failed to load status effect: %s" % condition_path)
+		check_condition()
+		return
+	# A new condition takes the main slot. BRACING or COUNTERING there moves to the second slot instead of ending.
+	if condition != null and _lasts_until_used(condition) and secondary_condition == null:
+		secondary_condition = condition
+		secondary_condition_turns_remaining = condition_turns_remaining
+		secondary_condition_fresh = condition_fresh
+		secondary_condition_tracking = condition_tracking
+	_put_ally_condition(new_condition, true, _tracking_for(new_condition, exertion_target))
+	# Conditions it afflicts (>e) take the second slot and last until it ends.
+	for linked in new_condition.afflicts:
+		if secondary_condition != null:
+			push_warning("%s has no free condition slot for %s, which %s afflicts" % [ally.name, linked.effect_name, new_condition.effect_name])
+			break
+		_put_ally_condition(linked, false, {"source": new_condition})
+	check_condition()
+
+# Finds the party entry of the ally whose resource file is ally_applied.
+func _party_member_for(ally_applied: String) -> Dictionary:
+	for member in party:
+		if member["resource"].resource_path == ally_applied:
+			return member
+	push_error("No ally in the battle has the resource file %s" % ally_applied)
+	return {}
+
+# Whether the active ally currently has a condition with the given custom property, such as "is_bracing".
+# Each ally's conditions are checked on their own, so one ally's BRACING ending never affects another's.
+func _has_condition(property_name: String) -> bool:
+	for status_effect in _active_conditions():
+		if status_effect.custom_properties.has(property_name):
+			return true
+	return false
+
+# Records the active ally's conditions in its resource file's current_condition, as condition name: condition path,
+# e.g. {"CONFLAGRANT": "res://scripts/res/conditions/conflagrant.tres"}.
+func _record_current_conditions() -> void:
+	var recorded := {}
+	for status_effect in _active_conditions():
+		recorded[status_effect.effect_name] = status_effect.resource_path
+	ally.current_condition = recorded
+
+# Clears every ally's current_condition when the battle ends, since conditions don't carry over between battles.
+func _clear_recorded_conditions() -> void:
+	for ally_resource in State.party:
+		ally_resource.current_condition = {}
+
+# Whether the active ally is the one whose turn it is.
+func _is_acting_ally() -> bool:
+	return not acting_ally.is_empty() and is_same(active_ally, acting_ally)
+
+# How many turns a condition starts with. Only TURNS conditions (x[n]) count down; the others are kept at 1
+# until whatever ends them happens.
+func _starting_turns(status_effect: StatusEffect) -> int:
+	return status_effect.duration_turns if status_effect.duration_type == "TURNS" else 1
+
+# What a newly applied condition needs to track to know when it ends (see condition_tracking).
+func _tracking_for(status_effect: StatusEffect, exertion_target: Resource) -> Dictionary:
+	if status_effect.duration_type == "UNTIL_TARGET_UNALIVE":
+		return {"target": exertion_target if exertion_target != null else ally}
+	if status_effect.duration_type == "ROUND":
+		return {"acted": {}}
+	return {}
+
+# Whether a condition lasts until a kinetic hit uses it up or the affected's next turn starts: BRACING and COUNTERING.
+func _lasts_until_used(status_effect: StatusEffect) -> bool:
+	return status_effect.custom_properties.has("is_bracing") or status_effect.custom_properties.has("is_countering")
+
+# Puts a condition in the active ally's main slot (main = true) or second slot.
+func _put_ally_condition(status_effect: StatusEffect, main: bool, tracking: Dictionary = {}) -> void:
+	if main:
+		condition = status_effect
+		condition_turns_remaining = _starting_turns(status_effect)
+		condition_fresh = _is_acting_ally()
+		condition_tracking = tracking
+	else:
+		secondary_condition = status_effect
+		secondary_condition_turns_remaining = _starting_turns(status_effect)
+		secondary_condition_fresh = _is_acting_ally()
+		secondary_condition_tracking = tracking
+
+# Empties the active ally's main slot (main = true) or second slot. Call check_condition afterwards.
+func _clear_ally_slot(main: bool) -> void:
+	if main:
 		condition = null
 		condition_turns_remaining = 0
-		check_condition()
-		return
-
-	_set_condition_active(condition, false)
-	condition = null
-	condition = load(condition_path) as StatusEffect
-	if condition == null:
-		push_error("Failed to load status effect: %s" % condition_path)
-		condition_turns_remaining = 0
-		check_condition()
-		return
-	_set_condition_active(condition, true)
-	if condition != null and condition.custom_properties.get("is_conflagrant", false):
-		# The status timer and the burn-tick timer are separate concerns.
-		# Keep the actual duration intact and only suppress the burn on the turn the
-		# condition first lands so PROJECT's raw hit resolves without an immediate burn.
-		condition_turns_remaining = condition.duration_turns
-		conflagrant_burn_applied_this_turn = true
+		condition_fresh = false
+		condition_tracking = {}
 	else:
-		condition_turns_remaining = condition.duration_turns if condition != null else 0
+		secondary_condition = null
+		secondary_condition_turns_remaining = 0
+		secondary_condition_fresh = false
+		secondary_condition_tracking = {}
+
+# Counts down the active ally's TURNS conditions whose tick_timing is `timing` ("TURN_START" or "TURN_END"),
+# on that ally's own turn. Conditions put on the ally earlier in this same turn are skipped, so they last
+# until its next turn. CONFLAGRANT burns each time it counts down.
+func _tick_ally_conditions(timing: String) -> void:
+	for main in [true, false]:
+		var status_effect: StatusEffect = condition if main else secondary_condition
+		var fresh: bool = condition_fresh if main else secondary_condition_fresh
+		if status_effect == null or status_effect.duration_type != "TURNS" or status_effect.tick_timing != timing or fresh:
+			continue
+		if status_effect.custom_properties.has("is_conflagrant"):
+			_apply_conflagrant_burn()
+		# A burn that leaves the ally unalive replaces its conditions with UNALIVE, which doesn't count down.
+		if ally.current_WN <= 0:
+			return
+		if main:
+			condition_turns_remaining = max(0, condition_turns_remaining - 1)
+		else:
+			secondary_condition_turns_remaining = max(0, secondary_condition_turns_remaining - 1)
+			if secondary_condition_turns_remaining <= 0:
+				_clear_ally_slot(false)
 	check_condition()
+
+# Ends the active ally's conditions that have the given custom property (such as "is_bracing"), in either slot.
+func _remove_ally_condition(property_name: String) -> void:
+	if secondary_condition != null and secondary_condition.custom_properties.has(property_name):
+		_clear_ally_slot(false)
+	if condition != null and condition.custom_properties.has(property_name):
+		_clear_ally_slot(true)
+	check_condition()
+
+# Ends the active ally's conditions with the given duration_type, in either slot.
+func _end_ally_conditions_by_duration(duration_type: String) -> void:
+	var ended := false
+	if secondary_condition != null and secondary_condition.duration_type == duration_type:
+		_clear_ally_slot(false)
+		ended = true
+	if condition != null and condition.duration_type == duration_type:
+		_clear_ally_slot(true)
+		ended = true
+	if ended:
+		check_condition()
+
+# Called when a fighter (ally or enemy, by its resource) completes a turn, skipped turns included. Every ally's
+# ROUND condition (CONSTRICTED) records it, and ends once every fighter still in the battle has completed a turn
+# since it was applied. The affected's own turn that it was applied in doesn't count, so it always misses one turn.
+func _note_turn_completed(fighter: Resource) -> void:
+	var previous_ally := active_ally
+	for member in party:
+		_select_ally(member)
+		var ended := false
+		for main in [true, false]:
+			var status_effect: StatusEffect = condition if main else secondary_condition
+			if status_effect == null or status_effect.duration_type != "ROUND":
+				continue
+			var fresh: bool = condition_fresh if main else secondary_condition_fresh
+			if fighter == ally and fresh:
+				continue
+			var tracking: Dictionary = condition_tracking if main else secondary_condition_tracking
+			var acted: Dictionary = tracking.get_or_add("acted", {})
+			acted[fighter] = true
+			if _everyone_has_acted(acted):
+				_clear_ally_slot(main)
+				ended = true
+		if ended:
+			check_condition()
+	if not previous_ally.is_empty():
+		_select_ally(previous_ally)
+
+# Whether every fighter still in the battle (standing allies and enemies) is in `acted`.
+func _everyone_has_acted(acted: Dictionary) -> bool:
+	for member in _living_allies():
+		if not acted.has(member["resource"]):
+			return false
+	for enemy_entry in _living_enemies():
+		if not acted.has(enemy_entry["resource"]):
+			return false
+	return true
+
+# Whether a fighter (ally or enemy, by its resource) is Unalive: an ally with no WN left, or a defeated enemy.
+func _is_fighter_unalive(fighter: Resource) -> bool:
+	for member in party:
+		if member["resource"] == fighter:
+			return fighter.current_WN <= 0
+	for enemy_entry in enemies:
+		if enemy_entry["resource"] == fighter:
+			return enemy_entry["defeated"]
+	return true
+
+# Ends every ally's UNTIL_TARGET_UNALIVE conditions (>t*) whose exertion target is now Unalive.
+func _end_conditions_on_unalive_targets() -> void:
+	var previous_ally := active_ally
+	for member in party:
+		_select_ally(member)
+		var ended := false
+		for main in [true, false]:
+			var status_effect: StatusEffect = condition if main else secondary_condition
+			if status_effect == null or status_effect.duration_type != "UNTIL_TARGET_UNALIVE":
+				continue
+			var tracking: Dictionary = condition_tracking if main else secondary_condition_tracking
+			if _is_fighter_unalive(tracking.get("target")):
+				_clear_ally_slot(main)
+				ended = true
+		if ended:
+			check_condition()
+	if not previous_ally.is_empty():
+		_select_ally(previous_ally)
 
 # Puts the active ally in COUNTERING. Like bracing, it sits beside a condition the ally already has
 # (such as CONFLAGRANT) as the second icon, or takes the main slot if the ally has none.
-# The resource is copied so each ally's COUNTERING flag is its own, since load() shares one instance.
 func _apply_countering() -> void:
 	var countering_effect := load(COUNTERING_CONDITION_PATH) as StatusEffect
 	if countering_effect == null:
 		push_error("Failed to load status effect: %s" % COUNTERING_CONDITION_PATH)
 		return
-	countering_effect = countering_effect.duplicate(true)
-	if condition != null:
-		_set_condition_active(secondary_condition, false)
-		secondary_condition = countering_effect
-		secondary_condition_turns_remaining = countering_effect.duration_turns
-	else:
-		condition = countering_effect
-		condition_turns_remaining = countering_effect.duration_turns
-	_set_condition_active(countering_effect, true)
+	_put_ally_condition(countering_effect, condition == null)
 	check_condition()
 
 # Whether the active ally is COUNTERING, in either condition slot.
 func _is_countering() -> bool:
 	for status_effect in [condition, secondary_condition]:
-		if status_effect != null and status_effect.custom_properties.get("is_countering", false):
+		if status_effect != null and status_effect.custom_properties.has("is_countering"):
 			return true
 	return false
 
-# Ends the active ally's COUNTERING, whether or not the enemy attacked them.
+# Ends the active ally's COUNTERING once a kinetic hit has used it up.
 func _clear_countering() -> void:
-	if secondary_condition != null and secondary_condition.custom_properties.get("is_countering", false):
-		_set_condition_active(secondary_condition, false)
-		secondary_condition = null
-		secondary_condition_turns_remaining = 0
-	if condition != null and condition.custom_properties.get("is_countering", false):
-		_set_condition_active(condition, false)
-		condition = null
-		condition_turns_remaining = 0
-	check_condition()
+	_remove_ally_condition("is_countering")
 
 # The countering ally hits back at the attacking enemy for COUNTER_FACTOR of the damage it dealt.
-# COUNTERING is used up, so the other enemies' attacks this turn land as normal.
+# COUNTERING is used up, so the other enemies' kinetic attacks land as normal.
 func _counter_enemy() -> void:
 	player_damage = roundi(COUNTER_FACTOR * enemy_DO)
 	display_text("%s countered" % ally.name)
@@ -871,9 +1058,11 @@ func _counter_enemy() -> void:
 	display_text("%s dealt %d damage" % [ally.name, player_damage])
 	await textbox_closed
 
-# Marks the active ally as unalive once its WN reaches 0.
+# Marks the active ally as unalive once its WN reaches 0. Other allies' conditions that last until this
+# ally is Unalive (>t*) end too.
 func _apply_unalive() -> void:
 	_lock_out_active_ally(UNALIVE_CONDITION_PATH)
+	_end_conditions_on_unalive_targets()
 
 # Marks the active ally as disengaged after FORSAKE. It keeps its WN, but like unalive it is out of the battle for good.
 func _apply_disengaged() -> void:
@@ -881,47 +1070,40 @@ func _apply_disengaged() -> void:
 	_lock_out_active_ally(DISENGAGED_CONDITION_PATH)
 
 # Replaces every condition on the active ally with one that keeps it out of the battle, such as unalive
-# or disengaged. The condition never counts down, because allies out of the fight are skipped when
-# conditions tick each enemy turn.
+# or disengaged. The condition never counts down, because allies out of the fight don't take turns.
 func _lock_out_active_ally(condition_path: String) -> void:
 	var lock_out := load(condition_path) as StatusEffect
 	if lock_out == null:
 		push_error("Failed to load status effect: %s" % condition_path)
 		return
-	_set_condition_active(condition, false)
-	_set_condition_active(secondary_condition, false)
-	secondary_condition = null
-	secondary_condition_turns_remaining = 0
-	bracing_pending = false
-	condition = lock_out
-	condition_turns_remaining = lock_out.duration_turns
-	_set_condition_active(condition, true)
+	_clear_ally_slot(false)
+	_put_ally_condition(lock_out, true)
 	check_condition()
 
-# Toggles the custom status-effect flags used by the condition system, such as bracing and restriction states.
-func _set_condition_active(status_effect: StatusEffect, is_active: bool) -> void:
-	if status_effect == null:
-		return
-	for property_name in ["is_bracing", "is_constricted", "is_conflagrant", "is_countering"]:
-		if status_effect.custom_properties.has(property_name):
-			status_effect.custom_properties[property_name] = is_active
-	status_effect.locked = is_active and status_effect.duration_turns > 0
-
-# Refreshes the active ally's condition name and icons. Whether that ally can act while
-# constricted is decided when its turn starts, in _start_party_turn.
+# Refreshes the active ally's condition name and icons, and records its conditions in its
+# current_condition. Whether that ally can act while constricted is decided when its turn starts, in _start_ally_turn.
 func check_condition() -> void:
 	var condition_label: Label = active_ally["condition_label"]
 	var primary_name: String = ""
-	if condition != null and condition_turns_remaining > 0:
+	var main_active := condition != null and condition_turns_remaining > 0
+	# A LINKED condition (>e) ends with the condition that put it on.
+	if secondary_condition != null and secondary_condition.duration_type == "LINKED":
+		if not main_active or secondary_condition_tracking.get("source") != condition:
+			_clear_ally_slot(false)
+	if main_active:
 		primary_name = condition.effect_name
-	if condition == null or condition_turns_remaining <= 0:
-		_set_condition_active(condition, false)
-		condition = null
-		condition_turns_remaining = 0
-		set_condition(condition_label, primary_name)
 	else:
-		condition.locked = true
-		set_condition(condition_label, primary_name)
+		_clear_ally_slot(true)
+		# The second condition (such as BRACING) moves up when the main one ends, so it stays active.
+		if secondary_condition != null and secondary_condition_turns_remaining > 0:
+			condition = secondary_condition
+			condition_turns_remaining = secondary_condition_turns_remaining
+			condition_fresh = secondary_condition_fresh
+			condition_tracking = secondary_condition_tracking
+			primary_name = condition.effect_name
+		_clear_ally_slot(false)
+	set_condition(condition_label, primary_name)
+	_record_current_conditions()
 	_show_condition_icons()
 	_update_portrait_opacity()
 	_refresh_menu_selection()
@@ -986,35 +1168,20 @@ func _condition_icon_for_status(icon_slot: TextureRect, status_effect: StatusEff
 	icon_slot.texture = icon_texture
 	icon_slot.show()
 
-# Resolves the conflagrant burn tick once per active turn using the extra_dmg_factor value from the status effect.
+# Burns the active ally for a share of its max WN, using the extra_dmg_factor value from CONFLAGRANT.
+# Called once per turn of the ally's, when CONFLAGRANT counts down at the end of it.
 func _apply_conflagrant_burn() -> void:
-	if conflagrant_burn_applied_this_turn:
+	var conflagrant: StatusEffect = null
+	for status_effect in _active_conditions():
+		if status_effect.custom_properties.has("is_conflagrant"):
+			conflagrant = status_effect
+	if conflagrant == null:
 		return
-	if condition == null or not condition.custom_properties.get("is_conflagrant", false):
-		return
-	if condition_turns_remaining <= 0:
-		return
-	var burn_factor: float = float(condition.stat_multipliers.get("extra_dmg_factor", 0.1))
+	var burn_factor: float = float(conflagrant.stat_multipliers.get("extra_dmg_factor", 0.1))
 	var burn_damage := int(ally.max_WN * burn_factor)
 	if burn_damage <= 0:
 		return
 	_apply_player_damage(burn_damage)
-	conflagrant_burn_applied_this_turn = true
-
-# Advances each of the active ally's statuses by one turn after the enemy resolves its action.
-# This keeps the primary condition timer and any supplemental bracing timer in sync with the
-# battle flow so status effects expire at the correct point in the turn order.
-func _advance_condition_turn(condition_at_turn_start: StatusEffect) -> void:
-	if condition == null or condition != condition_at_turn_start:
-		return
-	condition_turns_remaining = max(0, condition_turns_remaining - 1)
-	if secondary_condition != null and secondary_condition.custom_properties.get("is_bracing", false):
-		secondary_condition_turns_remaining = max(0, secondary_condition_turns_remaining - 1)
-		if secondary_condition_turns_remaining <= 0:
-			_set_condition_active(secondary_condition, false)
-			secondary_condition = null
-			secondary_condition_turns_remaining = 0
-	check_condition()
 
 # Enter, or Z (the overworld's interact key), confirms a choice or closes a message.
 func _is_accept(event: InputEvent) -> bool:
@@ -1168,23 +1335,20 @@ func _next_enemy() -> Dictionary:
 			tied.append(entry)
 	return tied.pick_random()
 
-# The chosen enemy attacks a random standing ally, then conditions tick and control passes to the next combatant by ERL.
+# The chosen enemy attacks a random standing ally, its own condition ticks, and control passes to the next
+# combatant by ERL. The allies' conditions don't count down here; each ally's count down on its own turn.
 func enemy_turn(chosen_enemy: Dictionary = {}):
 	_store_active_ally()
-	for member in party:
-		member["conflagrant_burn_applied_this_turn"] = false
 	if _living_allies().is_empty():
 		await _party_out_of_battle()
 		return
-	# Record every ally's condition now, so a condition applied by this enemy doesn't tick down straight away.
-	var conditions_at_turn_start: Array = party.map(func(member): return member["condition"])
 	var next_enemy := chosen_enemy if not chosen_enemy.is_empty() else _next_enemy()
 	if next_enemy.is_empty():
 		return
 	next_enemy["turns"] = 1
 	_select_enemy(next_enemy)
 	# If this enemy is conflagrant, it burns at the start of its turn and may burn out before attacking.
-	if enemy_condition != null and enemy_condition.custom_properties.get("is_conflagrant", false):
+	if enemy_condition != null and enemy_condition.custom_properties.has("is_conflagrant"):
 		_apply_enemy_conflagrant_burn()
 		await _play_enemy_animation(&"enemy_damaged")
 		if await _resolve_enemy_defeat():
@@ -1192,41 +1356,47 @@ func enemy_turn(chosen_enemy: Dictionary = {}):
 		if active_enemy["defeated"]:
 			_next_turn()
 			return
-	var battle_over: bool = await _enemy_attack()
+	# The enemy picks a random standing ally to attack. Its id says which ally that is, so the exertion's
+	# conditions are applied to (or removed from) that ally's current_condition only, never the others'.
+	var living := _living_allies()
+	var target_id: int = living.pick_random()["resource"].id
+	var attacked_ally: String = ""
+	if target_id == 0:
+		attacked_ally = "res://scripts/res/allies/ae.tres"
+	elif target_id == 1:
+		attacked_ally = "res://scripts/res/allies/elizyka.tres"
+	elif target_id == 2:
+		attacked_ally = "res://scripts/res/allies/kletzt.tres"
+	elif target_id == 3:
+		attacked_ally = "res://scripts/res/allies/wilseffn.tres"
+	else:
+		push_error("An ally has id %d; allies' ids go from 0 to 3" % target_id)
+		_next_turn()
+		return
+	var battle_over: bool = await _enemy_attack(attacked_ally)
 	if battle_over:
 		return
 	if not active_enemy["defeated"]:
 		_advance_enemy_condition_turn()
 		_advance_cooldowns(active_enemy)
-	# Allies who weren't targeted still take their own burn tick (an ally who already burned this turn
-	# doesn't burn again), and every standing ally's conditions count down. COUNTERING lasts until the end
-	# of the enemy turn, so it ends here if no enemy attacked that ally.
-	for i in party.size():
-		var member: Dictionary = party[i]
-		if member["resource"].current_WN <= 0 or member["disengaged"]:
-			continue
-		_select_ally(member)
-		_apply_conflagrant_burn()
-		_clear_countering()
-		_advance_condition_turn(conditions_at_turn_start[i])
+		_note_turn_completed(enemy)
 	if _living_allies().is_empty():
 		await _party_out_of_battle()
 		return
 	_next_turn()
 
-# The active enemy's attack: it picks a random standing ally and resolves one of its exertions on it.
+# The active enemy's attack on the ally whose resource file is attacked_ally (picked in enemy_turn):
+# resolves one of the enemy's exertions on that ally.
 # Returns true if the battle has ended (a counter defeated the last enemy), so the enemy turn stops.
-func _enemy_attack() -> bool:
-	var living := _living_allies()
-	# Allies are ordered by id, so with AE (id 0) and Elizyka (id 1) both standing this rolls 0 or 1 to pick the target.
-	var target: Dictionary = living[randi_range(0, living.size() - 1)]
+func _enemy_attack(attacked_ally: String) -> bool:
+	var target := _party_member_for(attacked_ally)
+	if target.is_empty():
+		return false
 	_select_ally(target)
 	display_text("%s attacks %s" % [enemy.name, ally.name])
 	await textbox_closed
 	enemy_DO = 0
 	enemy_DI = 0
-	if condition != null and condition.custom_properties.get("is_conflagrant", false):
-		_apply_conflagrant_burn()
 	# `exertions` repeats names to weigh the odds. Only the ones off cooldown and under their limit are rolled.
 	var pool: Array[Resource] = []
 	for exertion_name in enemy.exertions:
@@ -1242,22 +1412,19 @@ func _enemy_attack() -> bool:
 	_set_cooldown_and_usage(active_enemy, exertion)
 	display_text("%s used %s" % [enemy.name, exertion.name])
 	await textbox_closed
-	target_was_bracing = bracing_pending or (
-		condition != null and condition.custom_properties.get("is_bracing", false)
-	)
-	# Checked before the exertion resolves, because an exertion without conditions clears the target's main slot.
+	target_was_bracing = _has_condition("is_bracing")
+	# Checked before the exertion's conditions land, since they can push other conditions out.
 	target_was_countering = _is_countering()
-	await _apply_exertion_conditions(exertion, enemy)
+	await _apply_exertion_conditions(exertion, enemy, attacked_ally)
 	await _apply_metric_changes(exertion, enemy)
-	# A countering target takes none of the hit and strikes back. An exertion that deals no damage can't be countered.
-	if target_was_countering and enemy_DO > 0:
+	# A countering target takes none of a kinetic hit and strikes back. Other delivery types, and exertions
+	# that deal no damage, aren't countered and don't use COUNTERING up.
+	if target_was_countering and enemy_DO > 0 and exertion.delivery_type == "Kinetic":
 		await _counter_enemy()
 		if await _resolve_enemy_defeat():
 			return true
 		if active_enemy["defeated"]:
 			return false
-	if not conflagrant_burn_applied_this_turn and condition != null and condition.custom_properties.get("is_conflagrant", false):
-		_apply_conflagrant_burn()
 	return false
 
 # A fighter's damage output with the given EM: (VHM + EB) * EM * condition modifiers * damage variance.
@@ -1308,8 +1475,7 @@ func _damage_active_enemy() -> void:
 	await textbox_closed
 
 # Works out enemy_DI from enemy_DO and deals it to the ally under attack. Bracing only reduces Kinetic
-# exertions, and any other delivery type doesn't use it up. The burn from CONFLAGRANT is a separate
-# status effect and isn't reduced by bracing.
+# exertions, and is used up by the first one that hits; any other delivery type doesn't use it up.
 func _damage_active_ally(exertion: Resource) -> void:
 	enemy_DI = enemy_DO
 	if target_was_bracing and exertion.delivery_type == "Kinetic" and enemy_DO > 0:
@@ -1317,22 +1483,23 @@ func _damage_active_ally(exertion: Resource) -> void:
 		if bracing_effect == null:
 			push_error("Failed to load the bracing status effect")
 			return
-		bracing_effect.flat_modifiers["pi_tDIM"] = 0.5
-		enemy_DI = int(enemy_DO * bracing_effect.flat_modifiers["pi_tDIM"])
-		bracing_pending = false
-	if target_was_countering and enemy_DO > 0:
+		# Read only: the bracing resource is shared by every ally, so its values are never changed here.
+		enemy_DI = int(enemy_DO * float(bracing_effect.flat_modifiers.get("pi_tDIM", 0.5)))
+		_remove_ally_condition("is_bracing")
+	if target_was_countering and enemy_DO > 0 and exertion.delivery_type == "Kinetic":
 		enemy_DI = 0
 	if enemy_DI > 0:
 		_apply_player_damage(enemy_DI)
 
-# Applies every condition in an exertion's condition_add. An enemy's go to the ally it is attacking. An
-# ally's go to the chosen enemy, or to the ally itself if the exertion has no target or sets conditions_on_user.
-func _apply_exertion_conditions(exertion: Resource, user: Resource) -> void:
+# Applies every condition in an exertion's condition_add. An enemy's go to the ally it is attacking
+# (attacked_ally, that ally's resource file). An ally's go to the chosen enemy, or to the ally itself if
+# the exertion has no target or sets conditions_on_user.
+func _apply_exertion_conditions(exertion: Resource, user: Resource, attacked_ally: String = "") -> void:
 	if user == enemy:
 		if exertion.condition_add.is_empty():
-			_apply_condition("")
+			_apply_condition("", attacked_ally)
 		for status_effect: StatusEffect in exertion.condition_add.values():
-			_apply_ally_condition(status_effect)
+			_apply_ally_condition(status_effect, attacked_ally, ally)
 		return
 	var on_enemy: bool = exertion.targets_enemy and not exertion.conditions_on_user
 	for status_effect: StatusEffect in exertion.condition_add.values():
@@ -1342,11 +1509,16 @@ func _apply_exertion_conditions(exertion: Resource, user: Resource) -> void:
 		if on_enemy:
 			_apply_enemy_condition(status_effect.resource_path)
 		else:
-			_apply_ally_condition(status_effect)
+			_apply_ally_condition(status_effect, ally.resource_path, enemy if exertion.targets_enemy else ally)
 		await _announce_condition(enemy.name if on_enemy else ally.name, status_effect)
 
-# Puts a condition on the active ally through the process that condition uses.
-func _apply_ally_condition(status_effect: StatusEffect) -> void:
+# Puts a condition on the ally whose resource file is ally_applied, through the process that condition uses.
+# exertion_target is the target of the exertion causing it (see _apply_condition).
+func _apply_ally_condition(status_effect: StatusEffect, ally_applied: String, exertion_target: Resource = null) -> void:
+	var member := _party_member_for(ally_applied)
+	if member.is_empty():
+		return
+	_select_ally(member)
 	var properties: Dictionary = status_effect.custom_properties
 	if properties.has("is_unalive"):
 		# Losing the rest of its WN is what makes an ally unalive.
@@ -1356,7 +1528,7 @@ func _apply_ally_condition(status_effect: StatusEffect) -> void:
 	elif properties.has("is_countering"):
 		_apply_countering()
 	else:
-		_apply_condition(status_effect.resource_path)
+		_apply_condition(status_effect.resource_path, ally_applied, exertion_target)
 
 # Announces the condition a fighter just received from an ally's exertion. UNALIVE shows on its own.
 func _announce_condition(fighter_name: String, status_effect: StatusEffect) -> void:
@@ -1378,6 +1550,7 @@ func player_defeated() -> void:
 		ally_resource.current_WN = 1 if ally_resource.current_WN <= 0 else ally_resource.max_WN
 		ally_resource.current_MT = ally_resource.max_MT
 		ally_resource.turns = 0
+	_clear_recorded_conditions()
 	var scene_change_error = TransitionAnimation.change_scene("res://scenes/test/act1/test_scene_player_house_first_floor.tscn")
 	if scene_change_error != OK:
 		push_error("Failed to load the first-floor scene: %s" % scene_change_error)
@@ -1393,6 +1566,7 @@ func party_disengaged() -> void:
 		if not member["disengaged"] and member["resource"].current_WN <= 0:
 			member["resource"].current_WN = 1
 		member["resource"].turns = 0
+	_clear_recorded_conditions()
 	State.disengaged_from_enemy = true
 	var scene_change_error = TransitionAnimation.change_scene("res://scenes/test/act1/test_scene_player_house_outside.tscn")
 	if scene_change_error != OK:
@@ -1431,7 +1605,8 @@ func _resolve_enemy_defeat() -> bool:
 # Plays the active enemy's defeat. It stays in its slot, faded out, and can't be targeted or attack again.
 func _enemy_defeated() -> void:
 	active_enemy["defeated"] = true
-	_set_condition_active(enemy_condition, false)
+	# Allies' conditions that last until this enemy is Unalive (>t*) end now.
+	_end_conditions_on_unalive_targets()
 	enemy_condition = null
 	enemy_condition_turns_remaining = 0
 	enemy_condition_icon.hide()
@@ -1454,6 +1629,7 @@ func _win_battle() -> void:
 	for ally_resource in State.party:
 		if ally_resource.current_WN <= 0:
 			ally_resource.current_WN = 1
+	_clear_recorded_conditions()
 	State.return_player_to_enemy = true
 	State.defeated_enemy_tiles[State.active_enemy_tile] = true
 	var scene_change_error = TransitionAnimation.change_scene("res://scenes/test/act1/test_scene_player_house_outside.tscn")
@@ -1467,7 +1643,7 @@ func _win_battle() -> void:
 func _on_brace_pressed() -> void:
 	display_text("%s braced" % ally.name)
 	await textbox_closed
-	_apply_condition("res://scripts/res/conditions/bracing.tres")
+	_apply_condition("res://scripts/res/conditions/bracing.tres", ally.resource_path)
 	_end_ally_turn()
 
 

@@ -4,7 +4,23 @@ class_name StatusEffect
 @export var effect_name: String = "Status"
 @export var icon: Texture2D
 @export var icon_pos: String
-@export_range(1, 1000) var duration_turns: int = 1
+# How long the condition lasts, with the docs' shorthand for each:
+#   TURNS (x[n]):                 until the affected completes its next duration_turns turns, skipped turns included.
+#   ROUND:                        until every fighter still in the battle has completed a turn since it was
+#                                 applied (CONSTRICTED). The affected's turn it was applied in doesn't count.
+#   UNTIL_DAMAGED (>a#):          until the affected is dealt damage.
+#   UNTIL_UNALIVE (>a*):          until the affected is Unalive.
+#   UNTIL_TARGET_UNALIVE (>t*):   until the target of the exertion that caused it is Unalive.
+#   LINKED (>e):                  put on by another condition (in that one's afflicts), and ends when it does.
+#   ENCOUNTER (>|):               until the encounter ends.
+@export_enum("TURNS", "ROUND", "UNTIL_DAMAGED", "UNTIL_UNALIVE", "UNTIL_TARGET_UNALIVE", "LINKED", "ENCOUNTER") var duration_type: String = "TURNS"
+# Only for TURNS: how many of the affected's turns it lasts.
+@export var duration_turns: int = 1
+# Only for TURNS: when it counts down, always on the affected fighter's own turn: "TURN_START" as that turn
+# begins (before the fighter moves), "TURN_END" once that turn is over.
+@export_enum("TURN_START", "TURN_END") var tick_timing: String = "TURN_END"
+# Conditions this one puts on the same fighter (>e). Give them duration_type LINKED so they end when this one does.
+@export var afflicts: Array[StatusEffect] = []
 @export var flat_modifiers: Dictionary = {}
 @export var stat_multipliers: Dictionary = {}
 @export var custom_properties: Dictionary = {}

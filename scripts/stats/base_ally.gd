@@ -15,5 +15,7 @@ extends Resource
 @export var pi_tDIM: float = 1
 @export var actions: Array = []
 @export var exertions_list: Dictionary = {}
+# The conditions this ally has right now in battle, as condition name: condition path, like exertions_list.
+@export var current_condition: Dictionary = {}
 @export var turns: int = 0
 @export var spawnpoints: Array = []

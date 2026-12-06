@@ -8,6 +8,7 @@ script = ExtResource("1_q228i")
 effect_name = "COUNTERING"
 icon = ExtResource("1_acnqk")
 icon_pos = "side"
+tick_timing = "TURN_START"
 custom_properties = {
 "is_countering": false
 }

@@ -129,7 +129,7 @@ editor_draw_limits = true
 script = ExtResource("4_kme14")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="TransitionNodeOto1" unique_id=664416180]
-position = Vector2(848.25, 15)
+position = Vector2(848.25, 60)
 shape = SubResource("RectangleShape2D_i7okt")
 
 [node name="Elizyka" type="Area2D" parent="." unique_id=1221828609]
