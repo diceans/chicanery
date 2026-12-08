@@ -1,7 +1,6 @@
 [gd_resource type="Resource" format=3 uid="uid://dc0p44lcsahh3"]
 
 [ext_resource type="Script" uid="uid://f5fintxjub3a" path="res://scripts/stats/exertions_enemies.gd" id="1_778s6"]
-[ext_resource type="Resource" uid="uid://c1epkld6gejej" path="res://scripts/res/conditions/conflagrant.tres" id="1_f6oyx"]
 
 [resource]
 script = ExtResource("1_778s6")
@@ -11,9 +10,6 @@ category = "Enemy"
 delivery_type = "Kinetic"
 metric_changes = {
 "EM": 0.8
-}
-condition_add = {
-"CONFLAGRANT": ExtResource("1_f6oyx")
 }
 cooldown = 1
 usage_limit = 9999999

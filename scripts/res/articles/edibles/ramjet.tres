@@ -1,0 +1,10 @@
+[gd_resource type="Resource" format=3 uid="uid://dqrudsyrgvrme"]
+
+[ext_resource type="Script" uid="uid://b324cbtxpt73f" path="res://scripts/stats/articles.gd" id="1_apqs5"]
+
+[resource]
+script = ExtResource("1_apqs5")
+name = "Ramjet™ Energy Drink"
+id = "art_ramjet"
+category = "Edible"
+favoured_by = "Æ, Elizyka"

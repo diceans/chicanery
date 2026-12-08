@@ -1,0 +1,10 @@
+[gd_resource type="Resource" format=3 uid="uid://c2vhetbxxpd8f"]
+
+[ext_resource type="Script" uid="uid://b324cbtxpt73f" path="res://scripts/stats/articles.gd" id="1_t2v7d"]
+
+[resource]
+script = ExtResource("1_t2v7d")
+name = "Mead"
+id = "art_mead"
+category = "Edible"
+favoured_by = "Elizyka"

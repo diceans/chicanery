@@ -1,0 +1,11 @@
+[gd_resource type="Resource" format=3 uid="uid://dho14745lags5"]
+
+[ext_resource type="Script" uid="uid://b324cbtxpt73f" path="res://scripts/stats/articles.gd" id="1_xglh7"]
+
+[resource]
+script = ExtResource("1_xglh7")
+name = "Mystery Tupperware"
+description = "Either you get a full stomach or you get to share with your next three generations explosive, corrosive, and pervasive diarrhea at dawn every Monday—doubling the effects for each generation!"
+id = "art_tupperware"
+category = "Edible"
+favoured_by = "Wilseffn"

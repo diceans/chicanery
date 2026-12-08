@@ -2,6 +2,8 @@ extends Control
 signal textbox_closed
 # The exertion functions shared with the pause menu.
 const Exertions := preload("res://scripts/stats/exertion_functions.gd")
+# Sorts an ally's articles_list into the Edible and Tools panels.
+const Articles := preload("res://scripts/stats/article_functions.gd")
 @export var enemy: Resource = null;
 
 # Tracks battle values, menu selection, and the active status effect.
@@ -25,8 +27,16 @@ var exertion_columns: Array = [[], [], []]
 var exertion_column: int = 0
 # The first visible row of each column, for the columns that scroll.
 var exertion_scroll: Array = [0, 0, 0]
-# The first row of the Mechanics and Imageries panels, copied once per exertion in the ally's exertions_list.
+# The first row of the Mechanics and Imageries panels (and the Edible and Tools panels), copied once per
+# exertion in the ally's exertions_list (or article in its articles_list).
 var exertion_row_templates: Dictionary = {}
+# The article panel works like the exertion panel: the buttons of its two columns, left to right (edible,
+# tools), which column and row are selected, and the first visible row of each column. Both columns scroll.
+var article_index = 0
+var article_buttons: Array[Button] = []
+var article_columns: Array = [[], []]
+var article_column: int = 0
+var article_scroll: Array = [0, 0]
 # Every ally container in the scene, so the others can be hidden while the exertion panel is open.
 const ALL_ALLY_CONTAINERS := ["AeContainer", "Elizyka", "Kletzt", "Wilseffn"]
 # Each ally container's starting position and visibility, restored when the exertion panel closes.
@@ -111,6 +121,9 @@ func _ready():
 		return
 
 	$ExertPanel.position = Vector2(381, 687)
+	# The article panel sits in the same spot as the exertion panel.
+	$ArticlePanel.position = Vector2(381, 687)
+	$ControlPanel/Article.pressed.connect(_on_article_pressed)
 	$CombatDialogue.position = Vector2(381, 701)
 	$Textbox.position = Vector2(18, 9)
 
@@ -132,6 +145,7 @@ func _ready():
 	# when the first ally's turn starts (_start_party_turn).
 	$CombatDialogue.hide()
 	$ExertPanel.hide()
+	$ArticlePanel.hide()
 	$DescriptionPanel.hide()
 	# Clear every ally's condition HUD before the battle starts.
 	# Clear every ally's condition HUD, except an ally who starts the battle with no WN, who is unalive.
@@ -192,6 +206,8 @@ func _build_party() -> void:
 			"secondary_condition_tracking": {},
 			# The ally's exertions by category, each as [name, MT price], for the exertion panel.
 			"exertions": Exertions.sort_exertions(ally_resource.exertions_list),
+			# The ally's article names by category (edible, tool), for the article panel.
+			"articles": Articles.sort_articles(ally_resource.articles_list),
 			# Turns left until each exertion on cooldown is available, and how often each has been used this battle.
 			"cooldowns": {},
 			"uses": {},
@@ -491,6 +507,7 @@ func _start_ally_turn(next_ally: Dictionary) -> void:
 	$NamePanel.show()
 	$ControlPanel.show()
 	$ExertPanel.hide()
+	$ArticlePanel.hide()
 	$DescriptionPanel.hide()
 	_refresh_menu_selection()
 
@@ -507,7 +524,8 @@ func _end_ally_turn() -> void:
 	_advance_cooldowns(active_ally)
 	_next_turn()
 
-# Builds the action menu from the active ally's resource file, and the exertion panel from its exertions_list.
+# Builds the action menu from the active ally's resource file, the exertion panel from its exertions_list,
+# and the article panel from its articles_list.
 func _load_ally_menus() -> void:
 	action_buttons = _get_menu_buttons($ControlPanel, ally.actions)
 	var exertions: Array = active_ally["exertions"]
@@ -515,6 +533,10 @@ func _load_ally_menus() -> void:
 	exertion_columns[1] = _build_exertion_rows($ExertPanel/Mechanics, exertions[1])
 	exertion_columns[2] = _build_exertion_rows($ExertPanel/Imageries, exertions[2])
 	exertion_buttons = exertion_columns[exertion_column]
+	var articles: Array = active_ally["articles"]
+	article_columns[0] = _build_article_rows($ArticlePanel/Edible, articles[0])
+	article_columns[1] = _build_article_rows($ArticlePanel/Tools, articles[1])
+	article_buttons = article_columns[article_column]
 
 # Returns the Standard panel's buttons for the given [name, MT price] pairs. The buttons are fixed in the
 # scene, so each is tied to the exertion in its text the first time it is used.
@@ -548,6 +570,27 @@ func _build_exertion_rows(panel: Control, exertions: Array) -> Array[Button]:
 		rows.append(row)
 	return rows
 
+# Fills the Edible or Tools panel with one row per article name, the same way as _build_exertion_rows.
+# Article rows only have a Name label. Pressing a row uses that article.
+func _build_article_rows(panel: Control, article_names: Array) -> Array[Button]:
+	if not exertion_row_templates.has(panel):
+		var template: Button = panel.get_child(0)
+		panel.remove_child(template)
+		exertion_row_templates[panel] = template
+	for row in panel.get_children():
+		menu_button_styles.erase(row)
+		row.free()
+	var rows: Array[Button] = []
+	for article_name in article_names:
+		var row: Button = exertion_row_templates[panel].duplicate()
+		row.get_node("Name").text = article_name
+		row.set_meta("article_name", article_name)
+		row.pressed.connect(_on_article_used.bind(article_name))
+		panel.add_child(row)
+		_register_menu_button(row)
+		rows.append(row)
+	return rows
+
 # The row templates are kept out of the scene tree, so free them with the battle.
 func _exit_tree() -> void:
 	for template in exertion_row_templates.values():
@@ -557,21 +600,35 @@ func _exit_tree() -> void:
 func _scroll_exertion_rows() -> void:
 	var panels := [$ExertPanel/Standard, $ExertPanel/Mechanics, $ExertPanel/Imageries]
 	for column in [1, 2]:
-		var rows: Array = exertion_columns[column]
-		if rows.is_empty():
-			continue
-		var row_height: float = rows[0].size.y
-		var visible_rows: int = max(1, int(panels[column].size.y / row_height))
-		if column == exertion_column:
-			if exertion_index < exertion_scroll[column]:
-				exertion_scroll[column] = exertion_index
-			elif exertion_index >= exertion_scroll[column] + visible_rows:
-				exertion_scroll[column] = exertion_index - visible_rows + 1
-		for i in rows.size():
-			var shown: bool = i >= exertion_scroll[column] and i < exertion_scroll[column] + visible_rows
-			rows[i].visible = shown
-			if shown:
-				rows[i].position.y = (i - exertion_scroll[column]) * row_height
+		var selected: int = exertion_index if column == exertion_column else -1
+		exertion_scroll[column] = _scroll_rows(exertion_columns[column], panels[column], exertion_scroll[column], selected)
+
+# The same for the article panel, where both columns scroll.
+func _scroll_article_rows() -> void:
+	var panels := [$ArticlePanel/Edible, $ArticlePanel/Tools]
+	for column in [0, 1]:
+		var selected: int = article_index if column == article_column else -1
+		article_scroll[column] = _scroll_rows(article_columns[column], panels[column], article_scroll[column], selected)
+
+# Shows only the rows of one column that fit in its panel, from first_row down. If the column is selected,
+# first_row moves just enough to keep the selected row in view (selected is -1 for a column that isn't).
+# Returns the first visible row.
+func _scroll_rows(rows: Array, panel: Control, first_row: int, selected: int) -> int:
+	if rows.is_empty():
+		return first_row
+	var row_height: float = rows[0].size.y
+	var visible_rows: int = max(1, int(panel.size.y / row_height))
+	if selected != -1:
+		if selected < first_row:
+			first_row = selected
+		elif selected >= first_row + visible_rows:
+			first_row = selected - visible_rows + 1
+	for i in rows.size():
+		var shown: bool = i >= first_row and i < first_row + visible_rows
+		rows[i].visible = shown
+		if shown:
+			rows[i].position.y = (i - first_row) * row_height
+	return first_row
 
 # Moves the selection to the next column to the left or right that has exertions in it.
 func _switch_exertion_column(step: int) -> void:
@@ -585,6 +642,21 @@ func _switch_exertion_column(step: int) -> void:
 		exertion_index = clamp(exertion_scroll[candidate] + visible_row, 0, candidate_rows.size() - 1)
 		exertion_column = candidate
 		exertion_buttons = candidate_rows
+		break
+	_refresh_menu_selection()
+
+# Moves the selection to the other article column if it has articles in it, like _switch_exertion_column.
+func _switch_article_column(step: int) -> void:
+	for offset in range(1, article_columns.size()):
+		var candidate: int = posmod(article_column + step * offset, article_columns.size())
+		var candidate_rows: Array = article_columns[candidate]
+		if candidate_rows.is_empty():
+			continue
+		# Stay on the same visible row when moving across, as far as the new column allows.
+		var visible_row: int = article_index - article_scroll[article_column]
+		article_index = clamp(article_scroll[candidate] + visible_row, 0, candidate_rows.size() - 1)
+		article_column = candidate
+		article_buttons = candidate_rows
 		break
 	_refresh_menu_selection()
 
@@ -617,6 +689,8 @@ func _get_menu_buttons(container: Node, names: Array) -> Array[Button]:
 func _get_active_menu_buttons() -> Array[Button]:
 	if $ExertPanel.visible:
 		return exertion_buttons
+	if $ArticlePanel.visible:
+		return article_buttons
 	if $ControlPanel.visible:
 		return action_buttons
 	return []
@@ -633,10 +707,12 @@ func _refresh_menu_selection() -> void:
 	if buttons.is_empty():
 		return
 
-	var selected_index = exertion_index if $ExertPanel.visible else action_index
+	var selected_index = exertion_index if $ExertPanel.visible else article_index if $ArticlePanel.visible else action_index
 	selected_index = posmod(selected_index, buttons.size())
 	if $ExertPanel.visible:
 		exertion_index = selected_index
+	elif $ArticlePanel.visible:
+		article_index = selected_index
 	else:
 		action_index = selected_index
 
@@ -645,6 +721,8 @@ func _refresh_menu_selection() -> void:
 	if $ExertPanel.visible:
 		_scroll_exertion_rows()
 		_update_exertion_description(selected_index)
+	elif $ArticlePanel.visible:
+		_scroll_article_rows()
 
 # Shows the flavour text and description of the highlighted exertion in the description panel.
 func _update_exertion_description(selected_index: int) -> void:
@@ -1215,19 +1293,27 @@ func _input(event: InputEvent) -> void:
 		return
 
 	var is_exertion_menu = $ExertPanel.visible
-	# X or Esc leaves the exertion panel and goes back to the action menu, like Backspace in the pause menu.
-	if is_exertion_menu and _is_back(event):
-		_hide_exert_panel()
+	var is_article_menu = $ArticlePanel.visible
+	# X or Esc leaves the exertion or article panel and goes back to the action menu, like Backspace in the pause menu.
+	if (is_exertion_menu or is_article_menu) and _is_back(event):
+		if is_exertion_menu:
+			_hide_exert_panel()
+		else:
+			_hide_article_panel()
 		$NamePanel.show()
 		$ControlPanel.show()
 		_refresh_menu_selection()
 		get_viewport().set_input_as_handled()
 		return
-	if is_exertion_menu and (event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right")):
-		_switch_exertion_column(-1 if event.is_action_pressed("ui_left") else 1)
+	if (is_exertion_menu or is_article_menu) and (event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right")):
+		var step: int = -1 if event.is_action_pressed("ui_left") else 1
+		if is_exertion_menu:
+			_switch_exertion_column(step)
+		else:
+			_switch_article_column(step)
 		get_viewport().set_input_as_handled()
 		return
-	var selected_index = exertion_index if is_exertion_menu else action_index
+	var selected_index = exertion_index if is_exertion_menu else article_index if is_article_menu else action_index
 	if event.is_action_pressed("ui_up"):
 		selected_index = posmod(selected_index - 1, buttons.size())
 	elif event.is_action_pressed("ui_down"):
@@ -1244,6 +1330,8 @@ func _input(event: InputEvent) -> void:
 
 	if is_exertion_menu:
 		exertion_index = selected_index
+	elif is_article_menu:
+		article_index = selected_index
 	else:
 		action_index = selected_index
 	_refresh_menu_selection()
@@ -1335,7 +1423,7 @@ func _next_enemy() -> Dictionary:
 			tied.append(entry)
 	return tied.pick_random()
 
-# The chosen enemy attacks a random standing ally, its own condition ticks, and control passes to the next
+# The chosen enemy attacks the standing ally with the highest AGR (see _highest_agr_ally), its own condition ticks, and control passes to the next
 # combatant by ERL. The allies' conditions don't count down here; each ally's count down on its own turn.
 func enemy_turn(chosen_enemy: Dictionary = {}):
 	_store_active_ally()
@@ -1356,10 +1444,9 @@ func enemy_turn(chosen_enemy: Dictionary = {}):
 		if active_enemy["defeated"]:
 			_next_turn()
 			return
-	# The enemy picks a random standing ally to attack. Its id says which ally that is, so the exertion's
+	# The enemy attacks the standing ally with the highest AGR. Its id says which ally that is, so the exertion's
 	# conditions are applied to (or removed from) that ally's current_condition only, never the others'.
-	var living := _living_allies()
-	var target_id: int = living.pick_random()["resource"].id
+	var target_id: int = _highest_agr_ally()["resource"].id
 	var attacked_ally: String = ""
 	if target_id == 0:
 		attacked_ally = "res://scripts/res/allies/ae.tres"
@@ -1384,6 +1471,41 @@ func enemy_turn(chosen_enemy: Dictionary = {}):
 		await _party_out_of_battle()
 		return
 	_next_turn()
+
+# Picks which standing ally the enemy attacks by AGR (aggro), the same way _next_turn picks who acts by ERL:
+# every standing ally's AGR (with its conditions, see _ally_agr) is collected into an array, which is traversed to find the highest AGR. The ally
+# with the highest AGR is attacked; only when several share the highest AGR is one of them picked at random.
+func _highest_agr_ally() -> Dictionary:
+	var candidates: Array[Dictionary] = []
+	for member in _living_allies():
+		candidates.append({"entry": member, "agr": _ally_agr(member)})
+
+	var best_agr: float = candidates[0]["agr"]
+	for candidate in candidates:
+		if candidate["agr"] > best_agr:
+			best_agr = candidate["agr"]
+	var tied: Array[Dictionary] = []
+	for candidate in candidates:
+		if candidate["agr"] == best_agr:
+			tied.append(candidate)
+
+	return tied.pick_random()["entry"]
+
+# An ally's AGR right now. Its two condition slots are checked, main condition first: a condition with an
+# "AGR" flat modifier (such as TARGETED, AGR 3) changes the ally's AGR to that value while it is active.
+# With no such condition, it is the AGR in the ally's resource file.
+func _ally_agr(member: Dictionary) -> float:
+	# The active ally's slots live in the shared condition variables until saved to its party entry.
+	_store_active_ally()
+	var slots := [
+		[member["condition"], member["condition_turns_remaining"]],
+		[member["secondary_condition"], member["secondary_condition_turns_remaining"]],
+	]
+	for slot in slots:
+		var status_effect: StatusEffect = slot[0]
+		if status_effect != null and slot[1] > 0 and status_effect.flat_modifiers.has("AGR"):
+			return float(status_effect.flat_modifiers["AGR"])
+	return float(member["resource"].AGR)
 
 # The active enemy's attack on the ally whose resource file is attacked_ally (picked in enemy_turn):
 # resolves one of the enemy's exertions on that ally.
@@ -1669,6 +1791,39 @@ func _hide_exert_panel() -> void:
 	$DescriptionPanel.hide()
 	_restore_ally_containers()
 	_refresh_menu_selection()
+
+# Opens the article panel, on the first column that has articles in it. Like the exertion panel, only
+# the active ally's container stays on screen, in AE's spot.
+func _on_article_pressed() -> void:
+	var first_column: int = article_columns.find_custom(func(rows: Array) -> bool: return not rows.is_empty())
+	if first_column == -1:
+		display_text("%s has no articles" % ally.name)
+		await textbox_closed
+		$NamePanel.show()
+		$ControlPanel.show()
+		_refresh_menu_selection()
+		return
+	$ControlPanel.hide()
+	_focus_active_ally_container()
+	article_column = first_column
+	article_index = 0
+	article_scroll = [0, 0]
+	article_buttons = article_columns[first_column]
+	$ArticlePanel.show()
+	_refresh_menu_selection()
+
+# Closes the article panel and puts every ally container back where it started.
+func _hide_article_panel() -> void:
+	$ArticlePanel.hide()
+	_restore_ally_containers()
+	_refresh_menu_selection()
+
+# Uses an article. Articles don't do anything yet, so this only shows the article's name, then ends the turn.
+func _on_article_used(article_name: String) -> void:
+	_hide_article_panel()
+	display_text(article_name)
+	await textbox_closed
+	_end_ally_turn()
 
 # Moves the active ally's container to AE's spot and hides every other ally's container.
 func _focus_active_ally_container() -> void:

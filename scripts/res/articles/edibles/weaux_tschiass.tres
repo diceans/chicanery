@@ -1,0 +1,9 @@
+[gd_resource type="Resource" format=3 uid="uid://dxf84drjj5sfk"]
+
+[ext_resource type="Script" uid="uid://b324cbtxpt73f" path="res://scripts/stats/articles.gd" id="1_6yspx"]
+
+[resource]
+script = ExtResource("1_6yspx")
+name = "Weâux Tschiäss™"
+id = "art_weaux_tschiass"
+category = "Edible"

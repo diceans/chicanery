@@ -1,0 +1,10 @@
+[gd_resource type="Resource" format=3 uid="uid://g873vcjmjfqy"]
+
+[ext_resource type="Script" uid="uid://b324cbtxpt73f" path="res://scripts/stats/articles.gd" id="1_04lkd"]
+
+[resource]
+script = ExtResource("1_04lkd")
+name = "Scrambled Eggs"
+description = "The real fast food."
+category = "Edible"
+favoured_by = "Æ, Wilseffn"

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="StatusEffect" format=3 uid="uid://vmgjpr7fheks"]
+
+[ext_resource type="Script" uid="uid://ccoh04a0ph3n6" path="res://scripts/stats/status_effect.gd" id="1_fe4dn"]
+
+[resource]
+script = ExtResource("1_fe4dn")
+effect_name = "TARGETED"
+icon_pos = "side"
+duration_turns = 2
+flat_modifiers = {
+"AGR": 3
+}
+custom_properties = {
+"is_targeted": false
+}
+metadata/_custom_type_script = "uid://ccoh04a0ph3n6"

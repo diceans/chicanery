@@ -1,0 +1,10 @@
+[gd_resource type="Resource" format=3 uid="uid://b2fvmxy84iefs"]
+
+[ext_resource type="Script" uid="uid://b324cbtxpt73f" path="res://scripts/stats/articles.gd" id="1_mikd4"]
+
+[resource]
+script = ExtResource("1_mikd4")
+name = "Pomegrenade"
+id = "art_pomegrenade"
+category = "Tool"
+favoured_by = "Klêtzt"

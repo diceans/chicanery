@@ -451,7 +451,7 @@ func _end_battle_controls(battle: Node) -> void:
 	battle.set_meta(&"devtool_ending", true)
 	if battle.selecting_target:
 		battle._end_target_selection()
-	for panel_name in ["ControlPanel", "NamePanel", "ExertPanel", "DescriptionPanel"]:
+	for panel_name in ["ControlPanel", "NamePanel", "ExertPanel", "ArticlePanel", "DescriptionPanel"]:
 		var panel := battle.get_node_or_null(panel_name) as CanvasItem
 		if panel != null:
 			panel.hide()

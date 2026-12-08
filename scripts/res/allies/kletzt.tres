@@ -10,6 +10,18 @@
 [ext_resource type="Resource" uid="uid://dlxbumycs04l1" path="res://scripts/res/exertions/allies/foredoom.tres" id="8_yolmg"]
 [ext_resource type="Resource" uid="uid://wckgqnf71p5f" path="res://scripts/res/exertions/allies/forsake.tres" id="9_h8rra"]
 [ext_resource type="Resource" uid="uid://bsewxfjfdprhs" path="res://scripts/res/exertions/allies/poise.tres" id="10_tamcl"]
+[ext_resource type="Resource" uid="uid://dbkfm65g23u7v" path="res://scripts/res/articles/tools/whistle.tres" id="art_1"]
+[ext_resource type="Resource" uid="uid://dbos0rtl2v5fm" path="res://scripts/res/articles/tools/decelsifier.tres" id="art_2"]
+[ext_resource type="Resource" uid="uid://bnip3q5titd2h" path="res://scripts/res/articles/edibles/drake.tres" id="art_3"]
+[ext_resource type="Resource" uid="uid://baanyrsh3oq7b" path="res://scripts/res/articles/tools/hellshroom.tres" id="art_4"]
+[ext_resource type="Resource" uid="uid://bhib40jjh20l4" path="res://scripts/res/articles/edibles/noodles.tres" id="art_5"]
+[ext_resource type="Resource" uid="uid://c0vexhtq1j2ju" path="res://scripts/res/articles/tools/lemonade.tres" id="art_6"]
+[ext_resource type="Resource" uid="uid://m4gr2txhyn6u" path="res://scripts/res/articles/tools/macefruit.tres" id="art_7"]
+[ext_resource type="Resource" uid="uid://dmpkgsnkyqjgy" path="res://scripts/res/articles/edibles/nightmare_juice.tres" id="art_8"]
+[ext_resource type="Resource" uid="uid://b2fvmxy84iefs" path="res://scripts/res/articles/tools/pomegrenade.tres" id="art_9"]
+[ext_resource type="Resource" uid="uid://jeqyytr2moqc" path="res://scripts/res/articles/tools/prose.tres" id="art_10"]
+[ext_resource type="Resource" uid="uid://dn7aeanm877bq" path="res://scripts/res/articles/tools/velice.tres" id="art_11"]
+[ext_resource type="Resource" uid="uid://dxf84drjj5sfk" path="res://scripts/res/articles/edibles/weaux_tschiass.tres" id="art_12"]
 
 [resource]
 script = ExtResource("1_7ov12")
@@ -32,4 +44,18 @@ exertions_list = {
 "FOREDOOM": ExtResource("8_yolmg"),
 "FORSAKE": ExtResource("9_h8rra"),
 "POISE": ExtResource("10_tamcl")
+}
+articles_list = {
+"Deaf Whistle": ExtResource("art_1"),
+"Decelsifier": ExtResource("art_2"),
+"Drake": ExtResource("art_3"),
+"Hellshroom": ExtResource("art_4"),
+"Instant Noodles": ExtResource("art_5"),
+"Lemonade": ExtResource("art_6"),
+"Macefruit": ExtResource("art_7"),
+"Nightmare Juice": ExtResource("art_8"),
+"Pomegrenade": ExtResource("art_9"),
+"Prosy Prose Prose": ExtResource("art_10"),
+"Velice": ExtResource("art_11"),
+"Weâux Tschiäss™": ExtResource("art_12")
 }

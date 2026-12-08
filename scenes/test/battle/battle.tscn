@@ -80,15 +80,30 @@ bg_color = Color(0.6, 0.6, 0.6, 0)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_j7omq"]
 bg_color = Color(0.6, 0.6, 0.6, 0)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0, 0, 0, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_2oa5b"]
 bg_color = Color(0.6, 0.6, 0.6, 0)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 5
+border_color = Color(0, 0, 0, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_gxne6"]
 bg_color = Color(0.6, 0.6, 0.6, 0)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_uvccg"]
 bg_color = Color(0.6, 0.6, 0.6, 0)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0, 0, 0, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_jw8mq"]
 bg_color = Color(1, 1, 1, 0)
@@ -1056,6 +1071,212 @@ theme_override_font_sizes/font_size = 36
 theme_override_styles/normal = SubResource("StyleBoxFlat_5e3ng")
 text = " 99"
 horizontal_alignment = 1
+
+[node name="ArticlePanel" type="Panel" parent="." unique_id=1704411709]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 1945.0
+offset_top = 71.0
+offset_right = 1543.0
+offset_bottom = 409.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_vw7al")
+
+[node name="SatChange" type="Panel" parent="ArticlePanel" unique_id=1560536950]
+layout_mode = 0
+offset_left = 4.0
+offset_top = 4.0
+offset_right = 366.0
+offset_bottom = 171.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_j7omq")
+
+[node name="SanChange" type="Panel" parent="ArticlePanel" unique_id=1842413725]
+layout_mode = 0
+offset_left = 4.0
+offset_top = 167.0
+offset_right = 366.0
+offset_bottom = 334.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_j7omq")
+
+[node name="Edible" type="Panel" parent="ArticlePanel" unique_id=2014496264]
+layout_mode = 0
+offset_left = 366.0
+offset_top = 4.0
+offset_right = 940.0
+offset_bottom = 334.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_2oa5b")
+
+[node name="1" type="Button" parent="ArticlePanel/Edible" unique_id=1915681986]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -287.0
+offset_right = 287.0
+offset_bottom = 51.0
+grow_horizontal = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_gxne6")
+
+[node name="Name" type="Label" parent="ArticlePanel/Edible/1" unique_id=1755709486]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = -97.0
+grow_horizontal = 2
+grow_vertical = 2
+size_flags_horizontal = 3
+offset_transform_position = Vector2(4, 0)
+theme_override_fonts/font = ExtResource("9_yq2ln")
+theme_override_font_sizes/font_size = 36
+theme_override_styles/normal = SubResource("StyleBoxFlat_5e3ng")
+text = "PLACEHOLDER"
+
+[node name="2" type="Button" parent="ArticlePanel/Edible" unique_id=1265336054]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -287.0
+offset_top = 51.0
+offset_right = 287.0
+offset_bottom = 102.0
+grow_horizontal = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_gxne6")
+
+[node name="Name" type="Label" parent="ArticlePanel/Edible/2" unique_id=1418861599]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = -97.0
+grow_horizontal = 2
+grow_vertical = 2
+size_flags_horizontal = 3
+offset_transform_position = Vector2(4, 0)
+theme_override_fonts/font = ExtResource("9_yq2ln")
+theme_override_font_sizes/font_size = 36
+theme_override_styles/normal = SubResource("StyleBoxFlat_5e3ng")
+text = "PLACEHOLDER"
+
+[node name="3" type="Button" parent="ArticlePanel/Edible" unique_id=544387436]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -287.0
+offset_top = 102.0
+offset_right = 287.0
+offset_bottom = 153.0
+grow_horizontal = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_gxne6")
+
+[node name="Name" type="Label" parent="ArticlePanel/Edible/3" unique_id=1163882164]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = -97.0
+grow_horizontal = 2
+grow_vertical = 2
+size_flags_horizontal = 3
+offset_transform_position = Vector2(4, 0)
+theme_override_fonts/font = ExtResource("9_yq2ln")
+theme_override_font_sizes/font_size = 36
+theme_override_styles/normal = SubResource("StyleBoxFlat_5e3ng")
+text = "PLACEHOLDER"
+
+[node name="Tools" type="Panel" parent="ArticlePanel" unique_id=963966266]
+layout_mode = 0
+offset_left = 940.0
+offset_top = 4.0
+offset_right = 1514.0
+offset_bottom = 334.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_uvccg")
+
+[node name="1" type="Button" parent="ArticlePanel/Tools" unique_id=58037245]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -287.0
+offset_right = 287.0
+offset_bottom = 51.0
+grow_horizontal = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_gxne6")
+
+[node name="Name" type="Label" parent="ArticlePanel/Tools/1" unique_id=1169005803]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = -97.0
+grow_horizontal = 2
+grow_vertical = 2
+size_flags_horizontal = 3
+offset_transform_position = Vector2(4, 0)
+theme_override_fonts/font = ExtResource("9_yq2ln")
+theme_override_font_sizes/font_size = 36
+theme_override_styles/normal = SubResource("StyleBoxFlat_5e3ng")
+text = "PLACEHOLDER"
+
+[node name="2" type="Button" parent="ArticlePanel/Tools" unique_id=1511274608]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -287.0
+offset_top = 51.0
+offset_right = 287.0
+offset_bottom = 102.0
+grow_horizontal = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_gxne6")
+
+[node name="Name" type="Label" parent="ArticlePanel/Tools/2" unique_id=1356622706]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = -97.0
+grow_horizontal = 2
+grow_vertical = 2
+size_flags_horizontal = 3
+offset_transform_position = Vector2(4, 0)
+theme_override_fonts/font = ExtResource("9_yq2ln")
+theme_override_font_sizes/font_size = 36
+theme_override_styles/normal = SubResource("StyleBoxFlat_5e3ng")
+text = "PLACEHOLDER"
+
+[node name="3" type="Button" parent="ArticlePanel/Tools" unique_id=1231736103]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -287.0
+offset_top = 102.0
+offset_right = 287.0
+offset_bottom = 153.0
+grow_horizontal = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_gxne6")
+
+[node name="Name" type="Label" parent="ArticlePanel/Tools/3" unique_id=1654209907]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = -97.0
+grow_horizontal = 2
+grow_vertical = 2
+size_flags_horizontal = 3
+offset_transform_position = Vector2(4, 0)
+theme_override_fonts/font = ExtResource("9_yq2ln")
+theme_override_font_sizes/font_size = 36
+theme_override_styles/normal = SubResource("StyleBoxFlat_5e3ng")
+text = "PLACEHOLDER"
 
 [node name="CombatDialogue" type="Panel" parent="." unique_id=1205632824]
 layout_mode = 1

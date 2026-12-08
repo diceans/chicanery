@@ -1,0 +1,11 @@
+[gd_resource type="Resource" format=3 uid="uid://bswm0feiw8m0v"]
+
+[ext_resource type="Script" uid="uid://b324cbtxpt73f" path="res://scripts/stats/articles.gd" id="1_lkhkx"]
+
+[resource]
+script = ExtResource("1_lkhkx")
+name = "Apple Of Paradise"
+description = "Twelve million bananas merged to become one."
+id = "art_banana"
+category = "Edible"
+favoured_by = "Wilseffn"

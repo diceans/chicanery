@@ -5,6 +5,7 @@ extends Resource
 @export var texture: Texture = null
 @export var current_WN: float = 20
 @export var max_WN: float = 20
+@export var AGR: int = 2
 @export var current_MT: int = 20
 @export var max_MT: int = 20
 @export var VHM: float = 20
@@ -15,6 +16,7 @@ extends Resource
 @export var pi_tDIM: float = 1
 @export var actions: Array = []
 @export var exertions_list: Dictionary = {}
+@export var articles_list: Dictionary = {}
 # The conditions this ally has right now in battle, as condition name: condition path, like exertions_list.
 @export var current_condition: Dictionary = {}
 @export var turns: int = 0

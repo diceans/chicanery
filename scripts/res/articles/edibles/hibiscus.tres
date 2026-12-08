@@ -1,0 +1,10 @@
+[gd_resource type="Resource" format=3 uid="uid://cr6gd1syt0ac5"]
+
+[ext_resource type="Script" uid="uid://b324cbtxpt73f" path="res://scripts/stats/articles.gd" id="1_1o15o"]
+
+[resource]
+script = ExtResource("1_1o15o")
+name = "Hibiscus Flower"
+id = "art_hibiscus"
+category = "Edible"
+favoured_by = "Æ, Elizyka"

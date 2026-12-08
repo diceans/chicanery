@@ -9,6 +9,9 @@ effect_name = "DISENGAGED"
 icon = ExtResource("1_gwtql")
 icon_pos = "center"
 duration_type = "ENCOUNTER"
+flat_modifiers = {
+"AGR": 1
+}
 custom_properties = {
 "is_disengaged": false,
 "portrait_opacity": 0.3

@@ -1,0 +1,10 @@
+[gd_resource type="Resource" format=3 uid="uid://ie36jd41xwtn"]
+
+[ext_resource type="Script" uid="uid://b324cbtxpt73f" path="res://scripts/stats/articles.gd" id="1_rgwrr"]
+
+[resource]
+script = ExtResource("1_rgwrr")
+name = "Pocket Seasoning"
+id = "art_seasoning"
+category = "Tool"
+favoured_by = "Æ, Elizyka"

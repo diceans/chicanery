@@ -9,6 +9,9 @@ effect_name = "UNALIVE"
 icon = ExtResource("1_j57qt")
 icon_pos = "center"
 duration_type = "ENCOUNTER"
+flat_modifiers = {
+"AGR": 1
+}
 custom_properties = {
 "is_unalive": false
 }

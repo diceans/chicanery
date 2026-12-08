@@ -16,6 +16,20 @@
 [ext_resource type="Resource" uid="uid://b8gicn6aek3kf" path="res://scripts/res/exertions/allies/mistify.tres" id="14_lfkl2"]
 [ext_resource type="Resource" uid="uid://tmnim3v42vhd" path="res://scripts/res/exertions/allies/peruse.tres" id="15_wghxx"]
 [ext_resource type="Resource" uid="uid://djuarhsc8ddxm" path="res://scripts/res/exertions/allies/vitrify.tres" id="16_h1hyv"]
+[ext_resource type="Resource" uid="uid://dbkfm65g23u7v" path="res://scripts/res/articles/tools/whistle.tres" id="art_1"]
+[ext_resource type="Resource" uid="uid://dbos0rtl2v5fm" path="res://scripts/res/articles/tools/decelsifier.tres" id="art_2"]
+[ext_resource type="Resource" uid="uid://bnip3q5titd2h" path="res://scripts/res/articles/edibles/drake.tres" id="art_3"]
+[ext_resource type="Resource" uid="uid://baanyrsh3oq7b" path="res://scripts/res/articles/tools/hellshroom.tres" id="art_4"]
+[ext_resource type="Resource" uid="uid://cr6gd1syt0ac5" path="res://scripts/res/articles/edibles/hibiscus.tres" id="art_5"]
+[ext_resource type="Resource" uid="uid://bhib40jjh20l4" path="res://scripts/res/articles/edibles/noodles.tres" id="art_6"]
+[ext_resource type="Resource" uid="uid://c0vexhtq1j2ju" path="res://scripts/res/articles/tools/lemonade.tres" id="art_7"]
+[ext_resource type="Resource" uid="uid://c2vhetbxxpd8f" path="res://scripts/res/articles/edibles/mead.tres" id="art_8"]
+[ext_resource type="Resource" uid="uid://dmpkgsnkyqjgy" path="res://scripts/res/articles/edibles/nightmare_juice.tres" id="art_9"]
+[ext_resource type="Resource" uid="uid://ie36jd41xwtn" path="res://scripts/res/articles/tools/seasoning.tres" id="art_10"]
+[ext_resource type="Resource" uid="uid://jeqyytr2moqc" path="res://scripts/res/articles/tools/prose.tres" id="art_11"]
+[ext_resource type="Resource" uid="uid://dqrudsyrgvrme" path="res://scripts/res/articles/edibles/ramjet.tres" id="art_12"]
+[ext_resource type="Resource" uid="uid://dn7aeanm877bq" path="res://scripts/res/articles/tools/velice.tres" id="art_13"]
+[ext_resource type="Resource" uid="uid://dxf84drjj5sfk" path="res://scripts/res/articles/edibles/weaux_tschiass.tres" id="art_14"]
 
 [resource]
 script = ExtResource("1_asgq8")
@@ -43,5 +57,21 @@ exertions_list = {
 "MISTIFY": ExtResource("14_lfkl2"),
 "PERUSE": ExtResource("15_wghxx"),
 "VITRIFY": ExtResource("16_h1hyv")
+}
+articles_list = {
+"Deaf Whistle": ExtResource("art_1"),
+"Decelsifier": ExtResource("art_2"),
+"Drake": ExtResource("art_3"),
+"Hellshroom": ExtResource("art_4"),
+"Hibiscus Flower": ExtResource("art_5"),
+"Instant Noodles": ExtResource("art_6"),
+"Lemonade": ExtResource("art_7"),
+"Mead": ExtResource("art_8"),
+"Nightmare Juice": ExtResource("art_9"),
+"Pocket Seasoning": ExtResource("art_10"),
+"Prosy Prose Prose": ExtResource("art_11"),
+"Ramjet™ Energy Drink": ExtResource("art_12"),
+"Velice": ExtResource("art_13"),
+"Weâux Tschiäss™": ExtResource("art_14")
 }
 spawnpoints = [Vector2(2881, 242), Vector2(-1079, -118)]
