@@ -2,16 +2,16 @@
 
 *dont be a fool, be a tool*
 
-A 2D top-down RPG prototype built with **Godot 4.7** (Forward Plus renderer), where the player character **AE** bumps into enemies to trigger a turn-based battle and defeats them.
+A 2D top-down RPG prototype built with **Godot 4.7** (Forward Plus renderer). The player character **Æ** walks a tile grid, bumps into enemies to start turn-based battles, and fights alongside a party of up to four allies.
 
-> Status: early prototype. Scenes under `scenes/test/` are test content, and some menu options (e.g. ARTICLE) are not implemented yet.
+> Status: early prototype. Scenes under `scenes/test/` are test content, and articles can be picked in battle but don't do anything yet.
 
 ## Getting started
 
 1. Install [Godot 4.7](https://godotengine.org/download) (the project is configured for 4.7).
 2. Clone this repository.
 3. Open Godot, click **Import**, and select `project.godot`.
-4. Press **F5** (Run Project) to start from the configured main scene.
+4. Press **F5** (Run Project). The game starts on the first floor of Æ's house.
 
 ## Controls
 
@@ -19,61 +19,133 @@ A 2D top-down RPG prototype built with **Godot 4.7** (Forward Plus renderer), wh
 
 | Action | Keys |
 | --- | --- |
-| Move | `W` `A` `S` `D` or arrow keys |
+| Move (one tile per step) | `W` `A` `S` `D` or arrow keys |
 | Sprint | `Shift` |
-| Interact | `Z` |
+| Talk to / interact with whoever Æ is facing | `Z` |
+| Pause menu | `C` |
 
 ### Battle
 
 | Action | Keys |
 | --- | --- |
 | Move selection | `Up` / `Down` |
-| Confirm / dismiss text | `Enter` (`ui_accept`) |
+| Switch column (EXERT / ARTICLE panels) or target (ASSAULT) | `Left` / `Right` |
+| Confirm / close a message | `Enter` or `Z` |
+| Back out of a panel | `X` or `Esc` |
 
-## Main features
+Battle messages also close by themselves after 2 seconds (4 for spoken lines).
 
-### Exploration
-- Player movement driven by a node-based state machine (idle / walk) in `scripts/node_state_machine/`.
-- NPCs (e.g. Anfugel, Lignolus) and scene transitions between test locations (outside the player's house, first and second floor).
-- Touching an enemy in the overworld starts a battle. Enemies you defeat stay defeated when you return (tracked by position in the `State` autoload).
+## Overworld
 
-### Turn-based battle (`scenes/test/battle/battle.gd`)
-- **Turn order** is decided by ERL (higher goes first); ties are broken with d30 rolls.
-- **Player actions**
-  - **ASSAULT**: basic attack. Damage is `(VHM + EB) * EM * pi_ACM` with a ±5% random variance.
-  - **EXERT**: opens the exertion submenu:
-    - **FORBEAR**: skip your turn.
-    - **FORSAKE**: TBC
-    - **FOREDOOM**: drop your own WN to 0.
+- **Tile grid.** The world is a grid of 120×120 px tiles, managed by the `TileManager` autoload (`scripts/tile_manager.gd`). Æ, NPCs, enemies and interactables each own the tile they stand on, and nobody can step onto a tile someone else owns. A character's tile is the one under the centre of its collision shape.
+- **Encounters.** A battle starts when Æ and an enemy on a neighbouring tile try to step into each other's tile.
+- **Talking.** Face an adjacent NPC or interactable (Elizyka, for example) and press `Z`. Walking into one just leaves Æ facing it.
+- **Scene transitions** (house floors ↔ outside) play a blink animation (`TransitionAnimation` autoload). Doors are triggered by actually touching them, not by tiles.
+- **After a battle.**
+  - Win: the enemy stays gone. It's remembered by its home tile in the `State` autoload, and Æ takes the tile the enemy stood on.
+  - Disengage: Æ steps one tile back from the enemy.
+  - Loss: the party is sent home to the first floor.
 
-    Hovering an exertion shows its description in the description panel (text lives in `State.exertions_descriptors`).
-  - **BRACE**: applies the *Bracing* condition, roughly halving the next incoming exertion hit.
-  - **ARTICLE**: placeholder, not yet implemented.
-- **Enemy exertions** are chosen at random from each enemy's list:
-  - **ROCK** applies *Constricted* (hides your menu and the enemy acts again). It can't be used twice in a row.
-  - **PINK** / **RIVE** deal direct damage.
-  - **PROJECT** deals reduced damage, applies *Conflagrant* (burn damage each turn), and is locked from reuse for a few turns.
-- **Status conditions** (Bracing, Constricted, Conflagrant) show as icons and labels on the player panel and tick down each turn.
-- Floating damage numbers appear over the player when hit.
-- **Battle text boxes** close when you press `Enter`, or automatically after 2 seconds (`TEXTBOX_AUTO_CLOSE_SECONDS` in `battle.gd`).
-- **WN** is the health stat. Reach 0 and you're "slimed out" and sent back to the first-floor scene with full WN.
+## Battle (`scenes/test/battle/battle.gd`)
+
+- **Party and enemies.** The party comes from `State.party` (Æ, Elizyka, Klêtzt, Wilseffn). An encounter has up to 4 enemies, set by the overworld enemy's `encounter_enemies`.
+- **Turn order.** Allies and enemies share one queue ordered by **ERL**, highest first. Only a tie for the highest ERL is broken at random. Once everyone still standing has acted, a new round starts.
+- **Enemy targeting.** Enemies attack the standing ally with the highest **AGR**. Only a tie for the highest AGR is broken at random. A condition with an `"AGR"` flat modifier (such as *Targeted*, AGR 3) changes that ally's AGR while it is active.
+- **Damage.** `DO = (VHM + EB) × EM × pi_ACM × DV`, where DV is a random 0.95–1.05.
+- **Ally actions**
+  - **ASSAULT**: pick an enemy and hit it with a basic attack.
+  - **EXERT**: opens the exertion panel, with columns for **Standard**, **Mechanics** and **Imageries**.
+    - Exertions cost **MT** (a negative price gives MT back) and can have cooldowns and usage limits.
+    - Their descriptions show in the description panel.
+    - The Mechanics and Imageries lists scroll.
+  - **ARTICLE**: opens the article panel, with columns for **Edible** and **Tools** (both scroll). Using an article currently only shows its name and ends the turn.
+  - **BRACE**: applies *Bracing*.
+- **Enemy exertions** are rolled from the enemy's `exertions` list. A name listed more than once is more likely to be picked. Exertions on cooldown or past their usage limit are skipped.
+- **Conditions.** Each ally has two condition slots, a main and a secondary. They show as a label and icons on the ally's panel, and are recorded in the ally's `current_condition`.
+
+  | Condition | Effect |
+  | --- | --- |
+  | *Bracing* | The next Kinetic hit deals half damage. Ends on that hit or when the ally's next turn starts. |
+  | *Countering* | Blocks the next Kinetic hit and strikes back. Ends like Bracing. |
+  | *Constricted* | The ally loses its turns until everyone still in the battle has had a turn since it was applied. |
+  | *Conflagrant* | Burns a share of max WN at the end of each of the affected's turns. |
+  | *Targeted* | Changes AGR to 3, so enemies go for this ally. |
+  | *Unalive* / *Disengaged* | Out of the battle for good (0 WN, or left with FORSAKE). |
+
+  How long a condition lasts is set by its `duration_type`: a number of turns, a round, until damaged, until unalive, until the exertion's target is unalive, linked to another condition, or the whole encounter. A turn-based condition counts down at the start or end of the affected's own turn (`tick_timing`). See `scripts/stats/status_effect.gd`.
+- **Ending a battle**
+
+  | Outcome | What happens to the party |
+  | --- | --- |
+  | Win | Unalive allies come back with 1 WN. |
+  | Loss (everyone unalive) | Everyone comes back with 1 WN and full MT. |
+  | Disengage (everyone left standing uses FORSAKE) | Disengaged allies keep their WN. Unalive allies come back with 1 WN. |
+
+## Dev tools (`scripts/devtool.gd`)
+
+`Devtool` is an autoload with testing shortcuts. **Dev mode** is on when running from the editor and off in exported builds; `` ` `` switches it. While it's on:
+- A "DEV MODE" label sits in the top-left corner.
+- Each action shows a short message.
+- Keys do nothing while the pause menu is open or a transition is playing.
+
+| Key | Action | Where |
+| --- | --- | --- |
+| `5` | Reset the game to its initial state | Overworld & combat |
+| `6` | Respawn all overworld enemies | Overworld |
+| `7` | Teleport to home_1 (the house's first floor) | Overworld |
+| `8` | Teleport to the receptium (outside) | Overworld |
+| `9` | Party: Æ | Overworld |
+| `0` | Party: Æ + Elizyka | Overworld |
+| `-` | Party: Æ + Elizyka + Klêtzt | Overworld |
+| `=` | Party: Æ + Elizyka + Klêtzt + Wilseffn | Overworld |
+| `Backspace` | Test encounter where Æ is standing | Overworld |
+| `T` | Fully restore the current party member's WN | Combat |
+| `Y` | Fully restore the current party member's MT | Combat |
+| `U` | Fully restore every party member's WN | Overworld & combat |
+| `I` | Fully restore every party member's MT | Overworld & combat |
+| `O` | Set the current party member's WN to 1 | Combat |
+| `P` | Restart the current encounter | Combat |
+| `[` | Instant victory (every enemy unalive) | Combat |
+| `]` | Instant death (every party member unalive) | Combat |
+| `\` | Instant disengagement (every party member disengages) | Combat |
+| `` ` `` | Dev mode on/off. Turning it off brings all 4 party members back. | Anywhere |
+
+- **Test encounter (`Backspace`).** It fights the enemies in `TEST_ENCOUNTER_ENEMIES` at the top of `devtool.gd`. After a win or disengage, Æ returns to the exact tile it started from. It never removes a real overworld enemy.
+- **Restoring WN.** Restoring an unalive ally's WN in combat brings it back into the fight.
 
 ## Project layout
 
 | Path | Contents |
 | --- | --- |
-| `scenes/characters/` | Player (AE) and NPC scenes and scripts |
-| `scenes/test/act1/` | Overworld test scenes (house, outside area) |
+| `scenes/characters/` | Æ, NPC and enemy scenes and scripts |
+| `scenes/test/act1/` | Overworld test scenes (house first and second floor, outside) |
 | `scenes/test/battle/` | Battle scene and logic |
-| `scenes/test/transition/` | Scene transition nodes |
-| `scripts/stats/` | `State` (global player/battle state), `BaseEnemy`, `BaseAlly`, `StatusEffect` autoload/resources |
-| `scripts/res/enemies/` | Enemy resources (`.tres`) |
-| `scripts/res/conditions/` | Status effect resources (`.tres`) |
-| `scripts/node_state_machine/` | Generic node-based state machine |
-| `uxui/font/` | Fonts (Almendra, Cinzel, EB Garamond) |
+| `scenes/test/pause_menu/` | Pause menu |
+| `scenes/test/transition/` | Blink transition and door triggers |
+| `scripts/tile_manager.gd` | `TileManager` autoload: tile ownership, stepping, encounters, interaction |
+| `scripts/devtool.gd` | `Devtool` autoload: dev shortcuts |
+| `scripts/stats/` | `State` (global game state) and the resource scripts: allies, enemies, exertions, articles and conditions (`StatusEffect`), plus helpers for sorting exertions and articles |
+| `scripts/res/allies/` | Ally resources: stats, `exertions_list`, `articles_list` |
+| `scripts/res/enemies/` | Enemy resources |
+| `scripts/res/exertions/` | Exertion resources (`allies/`, `enemies/`) |
+| `scripts/res/articles/` | Article resources (`edibles/`, `tools/`) |
+| `scripts/res/conditions/` | Condition resources |
+| `scripts/node_state_machine/` | Generic node-based state machine (idle / walk states) |
+| `uxui/font/` | Fonts |
 
-## Adding a new enemy
+## Adding content
 
-1. Create an enemy resource in `scripts/res/enemies/` (see `anfugel.tres` / `lignolus.tres`) with its WN, VHM, ERL, texture and exertion list.
-2. Register its ID in `_resolve_enemy_resource_for_id()` in `battle.gd`.
-3. Place the enemy in an overworld scene so contact sets `State.active_enemy_id` and starts the battle.
+### A new enemy
+1. Create an enemy resource in `scripts/res/enemies/` (see `anfugel.tres` / `lignolus.tres`). Give it WN, VHM, ERL, a texture, an `exertions_list` (name → exertion `.tres`) and an `exertions` roll list.
+2. Place an enemy scene (such as `anfugel.tscn`) in an overworld scene. Set its `enemy_id`, and list the enemy resources it brings into battle (up to 4) in `encounter_enemies`.
+
+### A new exertion
+1. Create a resource in `scripts/res/exertions/allies/` with the `exertions_allies.gd` script. Its `category` is `Standard`, `Mechanic` or `Imagery`. The file is named after its id without `exe_`.
+2. Add it to an ally's `exertions_list` as `"NAME": <the .tres>`.
+
+### A new article
+1. Create a resource in `scripts/res/articles/edibles/` or `tools/` with the `articles.gd` script. Its `category` is `Edible` or `Tool`. The file is named after its id without `art_`.
+2. Add it to each ally's `articles_list` as `"Name": <the .tres>`.
+
+### A new condition
+Create a resource in `scripts/res/conditions/` with the `status_effect.gd` script. Set its `duration_type`, plus `duration_turns` and `tick_timing` if it lasts a number of turns. Stat changes go in `flat_modifiers` or `stat_multipliers`, and flags in `custom_properties`.
