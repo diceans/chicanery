@@ -723,11 +723,20 @@ func _refresh_menu_selection() -> void:
 		_update_exertion_description(selected_index)
 	elif $ArticlePanel.visible:
 		_scroll_article_rows()
+		_update_article_description(selected_index)
 
 # Shows the flavour text and description of the highlighted exertion in the description panel.
 func _update_exertion_description(selected_index: int) -> void:
 	var exertion_name: String = exertion_buttons[selected_index].get_meta("exertion_name", "")
 	Exertions.show_descriptions($DescriptionPanel, ally.exertions_list.get(exertion_name))
+
+# Shows the highlighted article's description in the description panel. Article descriptions are flavour
+# lines, so they go in FlavourText; Description stays empty, since articles don't do anything yet.
+func _update_article_description(selected_index: int) -> void:
+	var article_name: String = article_buttons[selected_index].get_meta("article_name", "")
+	var article: Resource = ally.articles_list.get(article_name)
+	$DescriptionPanel/FlavourText.text = article.description if article != null else ""
+	$DescriptionPanel/Description.text = ""
 
 # Updates an enemy progress bar and its numeric label, hiding the label once the enemy is defeated.
 func set_WN(progress_bar, WN, max_WN):
@@ -1810,11 +1819,13 @@ func _on_article_pressed() -> void:
 	article_scroll = [0, 0]
 	article_buttons = article_columns[first_column]
 	$ArticlePanel.show()
+	$DescriptionPanel.show()
 	_refresh_menu_selection()
 
-# Closes the article panel and puts every ally container back where it started.
+# Closes the article panel and the description panel, and puts every ally container back where it started.
 func _hide_article_panel() -> void:
 	$ArticlePanel.hide()
+	$DescriptionPanel.hide()
 	_restore_ally_containers()
 	_refresh_menu_selection()
 
