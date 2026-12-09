@@ -61,16 +61,26 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
   - **ARTICLE**: opens the article panel, with columns for **Edible** and **Tools** (both scroll). Using an article currently only shows its name and ends the turn.
   - **BRACE**: applies *Bracing*.
 - **Enemy exertions** are rolled from the enemy's `exertions` list. A name listed more than once is more likely to be picked. Exertions on cooldown or past their usage limit are skipped.
-- **Conditions.** Each ally has two condition slots, a main and a secondary. They show as a label and icons on the ally's panel, and are recorded in the ally's `current_condition`.
+- **Conditions.** Each ally has two condition slots, a main and a secondary. They are recorded in the ally's `current_condition` and show on the ally's panel as a label and icons. Where an icon goes is set by the condition's `icon_pos`: `side` (next to the portrait), `center` (over it) or `top` (above it). Enemies have one condition slot.
 
   | Condition | Effect |
   | --- | --- |
   | *Bracing* | The next Kinetic hit deals half damage. Ends on that hit or when the ally's next turn starts. |
   | *Countering* | Blocks the next Kinetic hit and strikes back. Ends like Bracing. |
   | *Constricted* | The ally loses its turns until everyone still in the battle has had a turn since it was applied. |
-  | *Conflagrant* | Burns a share of max WN at the end of each of the affected's turns. |
+  | *Conflagrant* | Damage over time: 10% of max WN each turn. |
+  | *Empoisoned* | Damage over time: a share of max WN each turn, at least 5 and at most 17. |
+  | *Eroding* | Damage over time: 50% of current WN each turn. VHM is also lowered by 20% while it lasts. |
   | *Targeted* | Changes AGR to 3, so enemies go for this ally. |
   | *Unalive* / *Disengaged* | Out of the battle for good (0 WN, or left with FORSAKE). |
+
+  **Damage over time.** A condition deals damage if its `stat_multipliers` has either of these:
+  - `extra_max_wn_factor`: a share of max WN. If its `custom_properties` has `min_max_edf` `[min, max]`, the damage is kept within that range.
+  - `extra_current_wn_factor`: a share of current WN. At 30/50 WN, 0.5 deals 15.
+
+  Allies take the damage each time the condition counts down on their turn. Enemies take it at the start of their turn. Unlike other conditions, these aren't cleared by an exertion that has no conditions of its own.
+
+  **VHM debuff.** `extra_vhm_factor` (in `stat_multipliers`) lowers VHM once, as `VHM × (1 − factor)`, and restores it as `VHM ÷ (1 − factor)` when the condition ends or the battle does.
 
   How long a condition lasts is set by its `duration_type`: a number of turns, a round, until damaged, until unalive, until the exertion's target is unalive, linked to another condition, or the whole encounter. A turn-based condition counts down at the start or end of the affected's own turn (`tick_timing`). See `scripts/stats/status_effect.gd`.
 - **Ending a battle**
@@ -148,4 +158,4 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
 2. Add it to each ally's `articles_list` as `"Name": <the .tres>`.
 
 ### A new condition
-Create a resource in `scripts/res/conditions/` with the `status_effect.gd` script. Set its `duration_type`, plus `duration_turns` and `tick_timing` if it lasts a number of turns. Stat changes go in `flat_modifiers` or `stat_multipliers`, and flags in `custom_properties`.
+Create a resource in `scripts/res/conditions/` with the `status_effect.gd` script. Set its `duration_type`, plus `duration_turns` and `tick_timing` if it lasts a number of turns. Set `icon_pos` to `side`, `center` or `top`. Stat changes go in `flat_modifiers` (for example `"AGR": 3`) or `stat_multipliers` (for example the damage-over-time and VHM factors above), and flags and settings in `custom_properties`.
