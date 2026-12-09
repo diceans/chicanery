@@ -60,6 +60,9 @@ var condition_tracking: Dictionary = {}
 var secondary_condition_tracking: Dictionary = {}
 # The party entry of the ally whose turn it is, from the start of its turn to the end; empty during enemy turns.
 var acting_ally: Dictionary = {}
+# The VHM debuff each fighter (ally or enemy resource) has right now, as its extra_vhm_factor (ERODING: 0.2).
+# A fighter has at most one, applied once when the condition starts and removed when it ends.
+var vhm_debuffs: Dictionary = {}
 const TEXTBOX_AUTO_CLOSE_SECONDS := 2.0
 var textbox_id: int = 0
 const ENEMY_DAMAGE_OFFSET := Vector2(0, 0)
@@ -190,9 +193,11 @@ func _build_party() -> void:
 			"container": container,
 			"portrait": _first_existing_node(container, ["Portrait", "TextureRect"]),
 			"damage_label": _first_existing_node(container, ["Damage", "Damage2"]),
-			# Conditions whose icon_pos is "side" fill these in order; "center" ones use CenterCondition.
+			# Conditions whose icon_pos is "side" fill these in order; "center" ones use CenterCondition, and
+			# "top" ones (such as TARGETED) TopCondition, above the portrait.
 			"side_condition_icons": [container.get_node("SideCondition"), container.get_node("SideCondition2")],
 			"center_condition_icon": container.get_node("CenterCondition"),
+			"top_condition_icon": container.get_node("TopCondition"),
 			"wn_label": data.get_node("Wholeness/Stat"),
 			"mt_label": data.get_node("Mentality/Stat"),
 			"condition_label": _first_existing_node(data, ["ConditionPanel/Condition", "Condition", "Panel/Condition"]),
@@ -220,7 +225,7 @@ func _build_party() -> void:
 		member["damage_label"].visible = false
 		member["damage_label"].modulate.a = 1.0
 		# The icon slots keep the size and spot they have in the editor, and each icon is fitted inside its slot.
-		for icon_slot: TextureRect in member["side_condition_icons"] + [member["center_condition_icon"]]:
+		for icon_slot: TextureRect in member["side_condition_icons"] + [member["center_condition_icon"], member["top_condition_icon"]]:
 			icon_slot.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			icon_slot.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			icon_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -511,7 +516,7 @@ func _start_ally_turn(next_ally: Dictionary) -> void:
 	$DescriptionPanel.hide()
 	_refresh_menu_selection()
 
-# Ends the acting ally's turn: its TURN_END conditions count down (CONFLAGRANT burns as it does), it is
+# Ends the acting ally's turn: its TURN_END conditions count down (damaging ones such as CONFLAGRANT deal damage as they do), it is
 # marked as having acted, and control passes to the next combatant by ERL.
 func _end_ally_turn() -> void:
 	if not acting_ally.is_empty():
@@ -592,9 +597,12 @@ func _build_article_rows(panel: Control, article_names: Array) -> Array[Button]:
 	return rows
 
 # The row templates are kept out of the scene tree, so free them with the battle.
+# Any VHM debuff still on is removed too: an ally's VHM is kept in its resource file between battles.
 func _exit_tree() -> void:
 	for template in exertion_row_templates.values():
 		template.free()
+	for fighter in vhm_debuffs.keys():
+		_remove_vhm_debuff(fighter)
 
 # Shows only the rows of each scrolling column that fit in its panel, keeping the selected row in view.
 func _scroll_exertion_rows() -> void:
@@ -850,15 +858,17 @@ func _check_enemy_condition() -> void:
 		enemy_condition = null
 		enemy_condition_turns_remaining = 0
 		enemy_condition_icon.hide()
+		_sync_vhm_debuff(enemy, [])
 		return
 	_condition_icon_for_status(enemy_condition_icon, enemy_condition)
+	_sync_vhm_debuff(enemy, [enemy_condition])
 
-# Burns the enemy for a share of its max WN while it is conflagrant, using the same extra_dmg_factor as the allies' burn.
-func _apply_enemy_conflagrant_burn() -> void:
-	if enemy_condition == null or not enemy_condition.custom_properties.has("is_conflagrant"):
+# Deals the active enemy's condition damage (CONFLAGRANT, EMPOISONED, ERODING), worked out the same way as
+# the allies' (see _condition_damage).
+func _apply_enemy_condition_damage() -> void:
+	if not _deals_condition_damage(enemy_condition):
 		return
-	var burn_factor: float = float(enemy_condition.stat_multipliers.get("extra_dmg_factor", 0.1))
-	_apply_enemy_damage(int(enemy.WN * burn_factor))
+	_apply_enemy_damage(_condition_damage(enemy_condition, enemy.WN, current_enemy_WN))
 
 # Counts the enemy's condition down by one turn at the end of the enemy's turn. Only TURNS conditions count down.
 func _advance_enemy_condition_turn() -> void:
@@ -899,10 +909,11 @@ func _apply_condition(condition_path: String, ally_applied: String, exertion_tar
 			check_condition()
 			return
 
-	# An exertion without conditions clears the main condition, except CONFLAGRANT, BRACING and COUNTERING:
-	# BRACING and COUNTERING only end when a kinetic hit uses them up or at the start of the ally's next turn.
+	# An exertion without conditions clears the main condition, except ones that deal damage over time
+	# (CONFLAGRANT, EMPOISONED, ERODING), BRACING and COUNTERING: BRACING and COUNTERING only end when a
+	# kinetic hit uses them up or at the start of the ally's next turn.
 	if condition_path.is_empty():
-		if condition != null and (condition.custom_properties.has("is_conflagrant") or _lasts_until_used(condition)):
+		if condition != null and (_deals_condition_damage(condition) or _lasts_until_used(condition)):
 			check_condition()
 			return
 		_clear_ally_slot(true)
@@ -1007,15 +1018,15 @@ func _clear_ally_slot(main: bool) -> void:
 
 # Counts down the active ally's TURNS conditions whose tick_timing is `timing` ("TURN_START" or "TURN_END"),
 # on that ally's own turn. Conditions put on the ally earlier in this same turn are skipped, so they last
-# until its next turn. CONFLAGRANT burns each time it counts down.
+# until its next turn. A condition that deals damage (CONFLAGRANT, EMPOISONED, ERODING) does so each time it counts down.
 func _tick_ally_conditions(timing: String) -> void:
 	for main in [true, false]:
 		var status_effect: StatusEffect = condition if main else secondary_condition
 		var fresh: bool = condition_fresh if main else secondary_condition_fresh
 		if status_effect == null or status_effect.duration_type != "TURNS" or status_effect.tick_timing != timing or fresh:
 			continue
-		if status_effect.custom_properties.has("is_conflagrant"):
-			_apply_conflagrant_burn()
+		if _deals_condition_damage(status_effect):
+			_apply_condition_damage(status_effect)
 		# A burn that leaves the ally unalive replaces its conditions with UNALIVE, which doesn't count down.
 		if ally.current_WN <= 0:
 			return
@@ -1191,6 +1202,7 @@ func check_condition() -> void:
 		_clear_ally_slot(false)
 	set_condition(condition_label, primary_name)
 	_record_current_conditions()
+	_sync_vhm_debuff(ally, _active_conditions())
 	_show_condition_icons()
 	_update_portrait_opacity()
 	_refresh_menu_selection()
@@ -1215,22 +1227,27 @@ func _update_portrait_opacity() -> void:
 	portrait.modulate.a = opacity
 
 # Shows the active ally's condition icons in the slots their icon_pos asks for. "center" conditions
-# (UNALIVE, DISENGAGED) go in CenterCondition; "side" conditions fill SideCondition, then SideCondition2,
-# in the order main condition, second condition.
+# (UNALIVE, DISENGAGED) go in CenterCondition; "top" conditions (TARGETED) go in TopCondition, above the
+# portrait; "side" conditions fill SideCondition, then SideCondition2, in the order main condition, second condition.
 func _show_condition_icons() -> void:
 	var side_icons: Array = active_ally["side_condition_icons"]
 	var center_icon: TextureRect = active_ally["center_condition_icon"]
+	var top_icon: TextureRect = active_ally["top_condition_icon"]
 	for icon_slot: TextureRect in side_icons:
 		icon_slot.hide()
 	center_icon.hide()
+	top_icon.hide()
 
 	var side_index := 0
 	for status_effect in _active_conditions():
 		if status_effect.icon_pos == "center":
 			_condition_icon_for_status(center_icon, status_effect)
 			continue
+		if status_effect.icon_pos == "top":
+			_condition_icon_for_status(top_icon, status_effect)
+			continue
 		if status_effect.icon_pos != "side":
-			push_error("%s has icon_pos \"%s\"; expected \"side\" or \"center\", so it is shown on the side" % [status_effect.effect_name, status_effect.icon_pos])
+			push_error("%s has icon_pos \"%s\"; expected \"side\", \"center\" or \"top\", so it is shown on the side" % [status_effect.effect_name, status_effect.icon_pos])
 		if side_index < side_icons.size():
 			_condition_icon_for_status(side_icons[side_index], status_effect)
 			side_index += 1
@@ -1255,20 +1272,76 @@ func _condition_icon_for_status(icon_slot: TextureRect, status_effect: StatusEff
 	icon_slot.texture = icon_texture
 	icon_slot.show()
 
-# Burns the active ally for a share of its max WN, using the extra_dmg_factor value from CONFLAGRANT.
-# Called once per turn of the ally's, when CONFLAGRANT counts down at the end of it.
-func _apply_conflagrant_burn() -> void:
-	var conflagrant: StatusEffect = null
-	for status_effect in _active_conditions():
-		if status_effect.custom_properties.has("is_conflagrant"):
-			conflagrant = status_effect
-	if conflagrant == null:
+# Deals a condition's damage to the active ally. Called each time the condition counts down on the ally's turn.
+func _apply_condition_damage(status_effect: StatusEffect) -> void:
+	var damage := _condition_damage(status_effect, ally.max_WN, ally.current_WN)
+	if damage <= 0:
 		return
-	var burn_factor: float = float(conflagrant.stat_multipliers.get("extra_dmg_factor", 0.1))
-	var burn_damage := int(ally.max_WN * burn_factor)
-	if burn_damage <= 0:
+	_apply_player_damage(damage)
+
+# Whether a condition deals damage when it counts down: it has extra_max_wn_factor or extra_current_wn_factor
+# in its stat_multipliers.
+func _deals_condition_damage(status_effect: StatusEffect) -> bool:
+	if status_effect == null:
+		return false
+	return status_effect.stat_multipliers.has("extra_max_wn_factor") or status_effect.stat_multipliers.has("extra_current_wn_factor")
+
+# The damage a condition deals to a fighter with the given max and current WN: its max WN chip plus its
+# current WN chip (a condition with only one of the two factors deals only that one).
+func _condition_damage(status_effect: StatusEffect, max_wn: float, current_wn: float) -> int:
+	return _max_wn_damage(status_effect, max_wn) + _current_wn_damage(status_effect, current_wn)
+
+# extra_max_wn_factor chips away a share of the fighter's max WN (CONFLAGRANT 0.1, EMPOISONED). If the condition
+# has "min_max_edf" [min, max] in its custom_properties, the damage is kept within that range
+# (EMPOISONED: at least 5 and at most 17).
+func _max_wn_damage(status_effect: StatusEffect, max_wn: float) -> int:
+	if not status_effect.stat_multipliers.has("extra_max_wn_factor"):
+		return 0
+	var damage := int(max_wn * float(status_effect.stat_multipliers["extra_max_wn_factor"]))
+	if status_effect.custom_properties.has("min_max_edf"):
+		var damage_range: Variant = status_effect.custom_properties["min_max_edf"]
+		damage = clampi(damage, int(damage_range[0]), int(damage_range[1]))
+	return damage
+
+# extra_current_wn_factor chips away a share of the fighter's current WN instead (ERODING 0.5): at 30/50 WN,
+# a factor of 0.5 deals 30 * 0.5 = 15.
+func _current_wn_damage(status_effect: StatusEffect, current_wn: float) -> int:
+	if not status_effect.stat_multipliers.has("extra_current_wn_factor"):
+		return 0
+	return int(current_wn * float(status_effect.stat_multipliers["extra_current_wn_factor"]))
+
+# Puts a fighter's VHM debuff on or takes it off so it matches its active conditions: on (once) while one of
+# them has extra_vhm_factor (ERODING), off when none does. Called whenever the fighter's conditions change.
+func _sync_vhm_debuff(fighter: Resource, active: Array) -> void:
+	var factor := 0.0
+	for status_effect in active:
+		if status_effect != null and status_effect.stat_multipliers.has("extra_vhm_factor"):
+			factor = float(status_effect.stat_multipliers["extra_vhm_factor"])
+			break
+	var applied: float = vhm_debuffs.get(fighter, 0.0)
+	if is_equal_approx(applied, factor):
 		return
-	_apply_player_damage(burn_damage)
+	if applied != 0.0:
+		_remove_vhm_debuff(fighter)
+	if factor != 0.0:
+		_apply_vhm_debuff(fighter, factor)
+
+# Lowers a fighter's VHM by extra_vhm_factor: VHM * (1 - extra_vhm_factor). ERODING's 0.2 takes 12 VHM to 9.6.
+func _apply_vhm_debuff(fighter: Resource, factor: float) -> void:
+	if factor >= 1.0:
+		push_error("extra_vhm_factor must be under 1, got %s" % factor)
+		return
+	fighter.VHM = fighter.VHM * (1.0 - factor)
+	vhm_debuffs[fighter] = factor
+
+# Gives a fighter its VHM back once the debuff ends: VHM / (1 - extra_vhm_factor), so 9.6 goes back to 12.
+# Rounded to 3 decimals so repeated debuffs don't leave floating-point leftovers in the ally's VHM.
+func _remove_vhm_debuff(fighter: Resource) -> void:
+	var factor: float = vhm_debuffs.get(fighter, 0.0)
+	vhm_debuffs.erase(fighter)
+	if factor == 0.0:
+		return
+	fighter.VHM = snappedf(fighter.VHM / (1.0 - factor), 0.001)
 
 # Enter, or Z (the overworld's interact key), confirms a choice or closes a message.
 func _is_accept(event: InputEvent) -> bool:
@@ -1444,9 +1517,10 @@ func enemy_turn(chosen_enemy: Dictionary = {}):
 		return
 	next_enemy["turns"] = 1
 	_select_enemy(next_enemy)
-	# If this enemy is conflagrant, it burns at the start of its turn and may burn out before attacking.
-	if enemy_condition != null and enemy_condition.custom_properties.has("is_conflagrant"):
-		_apply_enemy_conflagrant_burn()
+	# A condition that deals damage (CONFLAGRANT, EMPOISONED, ERODING) hurts the enemy at the start of its turn,
+	# and may defeat it before it attacks.
+	if _deals_condition_damage(enemy_condition):
+		_apply_enemy_condition_damage()
 		await _play_enemy_animation(&"enemy_damaged")
 		if await _resolve_enemy_defeat():
 			return

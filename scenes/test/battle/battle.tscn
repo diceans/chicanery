@@ -1467,6 +1467,16 @@ offset_bottom = 40.0
 grow_horizontal = 2
 grow_vertical = 2
 
+[node name="TopCondition" type="TextureRect" parent="AeContainer" unique_id=175985321]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -40.0
+offset_right = 40.0
+offset_bottom = 80.0
+grow_horizontal = 2
+
 [node name="Damage" type="Label" parent="AeContainer" unique_id=1942044942]
 layout_mode = 1
 anchors_preset = 8
@@ -1646,6 +1656,16 @@ offset_right = 40.0
 offset_bottom = 40.0
 grow_horizontal = 2
 grow_vertical = 2
+
+[node name="TopCondition" type="TextureRect" parent="Elizyka" unique_id=1760465506]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -40.0
+offset_right = 40.0
+offset_bottom = 80.0
+grow_horizontal = 2
 
 [node name="Damage2" type="Label" parent="Elizyka" unique_id=1401232373]
 layout_mode = 1
@@ -1833,6 +1853,16 @@ offset_bottom = 40.0
 grow_horizontal = 2
 grow_vertical = 2
 
+[node name="TopCondition" type="TextureRect" parent="Kletzt" unique_id=36795320]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -40.0
+offset_right = 40.0
+offset_bottom = 80.0
+grow_horizontal = 2
+
 [node name="Damage2" type="Label" parent="Kletzt" unique_id=1401232374]
 layout_mode = 1
 anchors_preset = 8
@@ -2018,6 +2048,16 @@ offset_right = 40.0
 offset_bottom = 40.0
 grow_horizontal = 2
 grow_vertical = 2
+
+[node name="TopCondition" type="TextureRect" parent="Wilseffn" unique_id=1261959528]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -40.0
+offset_right = 40.0
+offset_bottom = 80.0
+grow_horizontal = 2
 
 [node name="Damage2" type="Label" parent="Wilseffn" unique_id=1401232375]
 layout_mode = 1

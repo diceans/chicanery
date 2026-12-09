@@ -10,7 +10,7 @@ icon = ExtResource("1_312kq")
 icon_pos = "side"
 duration_turns = 2
 stat_multipliers = {
-"extra_dmg_factor": 0.1
+"extra_max_wn_factor": 0.1
 }
 custom_properties = {
 "is_conflagrant": false

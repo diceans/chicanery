@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="StatusEffect" format=3 uid="uid://c8bcsj5qh0ea7"]
+
+[ext_resource type="Script" uid="uid://ccoh04a0ph3n6" path="res://scripts/stats/status_effect.gd" id="1_ac661"]
+[ext_resource type="Texture2D" uid="uid://badhwrtwocak4" path="res://assets/misc/cond_placeholder.png" id="2_kdvwi"]
+
+[resource]
+script = ExtResource("1_ac661")
+effect_name = "EMPOISONED"
+icon = ExtResource("2_kdvwi")
+icon_pos = "side"
+duration_turns = 5
+stat_multipliers = {
+"extra_max_wn_factor": 0.072
+}
+custom_properties = {
+"is_empoisoned": false,
+"min_max_edf": PackedInt64Array(5, 17)
+}
+metadata/_custom_type_script = "uid://ccoh04a0ph3n6"

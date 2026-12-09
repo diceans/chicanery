@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="StatusEffect" format=3 uid="uid://kib6xx2wcf41"]
+
+[ext_resource type="Script" uid="uid://ccoh04a0ph3n6" path="res://scripts/stats/status_effect.gd" id="1_n6nqc"]
+[ext_resource type="Texture2D" uid="uid://badhwrtwocak4" path="res://assets/misc/cond_placeholder.png" id="2_od6td"]
+
+[resource]
+script = ExtResource("1_n6nqc")
+effect_name = "ERODING"
+icon = ExtResource("2_od6td")
+icon_pos = "side"
+duration_turns = 2
+stat_multipliers = {
+"extra_current_wn_factor": 0.5,
+"extra_vhm_factor": 0.2
+}
+custom_properties = {
+"is_eroding": false
+}
+metadata/_custom_type_script = "uid://ccoh04a0ph3n6"

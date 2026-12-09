@@ -4,6 +4,7 @@
 [ext_resource type="Texture2D" uid="uid://ca4650kcpu01e" path="res://assets/characters/npc/enemies/Anfugel/inbattle.png" id="2_pkpdq"]
 [ext_resource type="Resource" uid="uid://u6f3mqbtithx" path="res://scripts/res/exertions/enemies/pink.tres" id="3_o2llp"]
 [ext_resource type="Resource" uid="uid://d31x1hspuhvlq" path="res://scripts/res/exertions/enemies/rock.tres" id="4_qd8aa"]
+[ext_resource type="Resource" uid="uid://d1csyxriyq2ij" path="res://scripts/res/exertions/enemies/sting.tres" id="5_sting"]
 
 [resource]
 script = ExtResource("1_ebvco")
@@ -12,8 +13,9 @@ texture = ExtResource("2_pkpdq")
 WN = 25.0
 VHM = 8.0
 ERL = 15.0
-exertions = ["PINK", "PINK", "PINK", "ROCK"]
+exertions = ["PINK", "PINK", "PINK", "ROCK", "STING"]
 exertions_list = {
 "PINK": ExtResource("3_o2llp"),
-"ROCK": ExtResource("4_qd8aa")
+"ROCK": ExtResource("4_qd8aa"),
+"STING": ExtResource("5_sting")
 }

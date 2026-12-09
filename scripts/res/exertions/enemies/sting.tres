@@ -1,0 +1,18 @@
+[gd_resource type="Resource" format=3 uid="uid://d1csyxriyq2ij"]
+
+[ext_resource type="Script" uid="uid://f5fintxjub3a" path="res://scripts/stats/exertions_enemies.gd" id="1_6xqmp"]
+[ext_resource type="Resource" uid="uid://c8bcsj5qh0ea7" path="res://scripts/res/conditions/empoisoned.tres" id="1_nlrqs"]
+
+[resource]
+script = ExtResource("1_6xqmp")
+name = "STING"
+id = "exe_sting"
+category = "Enemy"
+delivery_type = "Kinetic"
+metric_changes = {
+"EM": 1.0
+}
+condition_add = {
+"EMPOISONED": ExtResource("1_nlrqs")
+}
+usage_limit = 9999999
