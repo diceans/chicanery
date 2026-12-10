@@ -1,0 +1,10 @@
+[gd_resource type="Resource" format=3 uid="uid://dbos0rtl2v5fm"]
+
+[ext_resource type="Script" uid="uid://b324cbtxpt73f" path="res://scripts/stats/articles.gd" id="1_r0xgx"]
+
+[resource]
+script = ExtResource("1_r0xgx")
+name = "Decelsifier"
+id = "art_decelsifier"
+category = "Tool"
+quantity = 3

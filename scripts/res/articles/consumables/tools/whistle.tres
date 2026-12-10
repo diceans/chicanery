@@ -1,0 +1,10 @@
+[gd_resource type="Resource" format=3 uid="uid://dbkfm65g23u7v"]
+
+[ext_resource type="Script" uid="uid://b324cbtxpt73f" path="res://scripts/stats/articles.gd" id="1_swld6"]
+
+[resource]
+script = ExtResource("1_swld6")
+name = "Deaf Whistle"
+id = "art_whistle"
+category = "Tool"
+quantity = 8

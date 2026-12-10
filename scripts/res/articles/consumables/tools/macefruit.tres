@@ -1,0 +1,11 @@
+[gd_resource type="Resource" format=3 uid="uid://m4gr2txhyn6u"]
+
+[ext_resource type="Script" uid="uid://b324cbtxpt73f" path="res://scripts/stats/articles.gd" id="1_auval"]
+
+[resource]
+script = ExtResource("1_auval")
+name = "Macefruit"
+id = "art_macefruit"
+category = "Tool"
+quantity = 7
+favoured_by = "Klêtzt"

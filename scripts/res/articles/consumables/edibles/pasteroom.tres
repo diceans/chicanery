@@ -1,0 +1,11 @@
+[gd_resource type="Resource" format=3 uid="uid://dtq1oqg55ms0"]
+
+[ext_resource type="Script" uid="uid://b324cbtxpt73f" path="res://scripts/stats/articles.gd" id="1_callw"]
+
+[resource]
+script = ExtResource("1_callw")
+name = "Pasteroom"
+id = "art_pasteroom"
+category = "Edible"
+quantity = 2
+favoured_by = "Wilseffn"

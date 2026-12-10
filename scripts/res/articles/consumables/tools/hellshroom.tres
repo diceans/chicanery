@@ -1,0 +1,13 @@
+[gd_resource type="Resource" format=3 uid="uid://baanyrsh3oq7b"]
+
+[ext_resource type="Texture2D" uid="uid://ceots7hpcn6ce" path="res://assets/misc/hellshroom.png" id="1_2vs8p"]
+[ext_resource type="Script" uid="uid://b324cbtxpt73f" path="res://scripts/stats/articles.gd" id="1_jnoam"]
+
+[resource]
+script = ExtResource("1_jnoam")
+name = "Hellshroom"
+icon = ExtResource("1_2vs8p")
+description = "The Hellshroom dictates who survives."
+id = "art_hellshroom"
+category = "Tool"
+quantity = 5

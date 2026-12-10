@@ -1,0 +1,11 @@
+[gd_resource type="Resource" format=3 uid="uid://o1vyxfvn5dq6"]
+
+[ext_resource type="Script" uid="uid://b324cbtxpt73f" path="res://scripts/stats/articles.gd" id="1_r1t0p"]
+
+[resource]
+script = ExtResource("1_r1t0p")
+name = "Pomegranate"
+id = "art_pomegranate"
+category = "Edible"
+quantity = 7
+favoured_by = "Wilseffn"

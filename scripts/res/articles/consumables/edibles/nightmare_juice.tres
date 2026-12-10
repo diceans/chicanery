@@ -1,0 +1,10 @@
+[gd_resource type="Resource" format=3 uid="uid://dmpkgsnkyqjgy"]
+
+[ext_resource type="Script" uid="uid://b324cbtxpt73f" path="res://scripts/stats/articles.gd" id="1_mq1sc"]
+
+[resource]
+script = ExtResource("1_mq1sc")
+name = "Nightmare Juice"
+id = "art_nightmare_juice"
+category = "Edible"
+quantity = 6

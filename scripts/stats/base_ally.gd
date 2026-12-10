@@ -20,4 +20,4 @@ extends Resource
 # The conditions this ally has right now in battle, as condition name: condition path, like exertions_list.
 @export var current_condition: Dictionary = {}
 @export var turns: int = 0
-@export var spawnpoints: Array = []
+@export var spawnpoints_dialogues: Dictionary = {}

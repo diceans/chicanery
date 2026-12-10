@@ -1,0 +1,11 @@
+[gd_resource type="Resource" format=3 uid="uid://dn6w8g78mj866"]
+
+[ext_resource type="Script" uid="uid://b324cbtxpt73f" path="res://scripts/stats/articles.gd" id="1_7k0uv"]
+
+[resource]
+script = ExtResource("1_7k0uv")
+name = "Congee"
+id = "art_congee"
+category = "Edible"
+quantity = 8
+favoured_by = "Wilseffn"

@@ -211,7 +211,7 @@ func _build_party() -> void:
 			"secondary_condition_tracking": {},
 			# The ally's exertions by category, each as [name, MT price], for the exertion panel.
 			"exertions": Exertions.sort_exertions(ally_resource.exertions_list),
-			# The ally's article names by category (edible, tool), for the article panel.
+			# The ally's articles by category (edible, tool), each as [name, quantity], for the article panel.
 			"articles": Articles.sort_articles(ally_resource.articles_list),
 			# Turns left until each exertion on cooldown is available, and how often each has been used this battle.
 			"cooldowns": {},
@@ -575,9 +575,10 @@ func _build_exertion_rows(panel: Control, exertions: Array) -> Array[Button]:
 		rows.append(row)
 	return rows
 
-# Fills the Edible or Tools panel with one row per article name, the same way as _build_exertion_rows.
-# Article rows only have a Name label. Pressing a row uses that article.
-func _build_article_rows(panel: Control, article_names: Array) -> Array[Button]:
+# Fills the Edible or Tools panel with one row per [name, quantity] pair, the same way as _build_exertion_rows:
+# the row's Name label shows the article's name and its Quantity label how many the party has. Pressing a row
+# uses that article.
+func _build_article_rows(panel: Control, articles: Array) -> Array[Button]:
 	if not exertion_row_templates.has(panel):
 		var template: Button = panel.get_child(0)
 		panel.remove_child(template)
@@ -586,11 +587,12 @@ func _build_article_rows(panel: Control, article_names: Array) -> Array[Button]:
 		menu_button_styles.erase(row)
 		row.free()
 	var rows: Array[Button] = []
-	for article_name in article_names:
+	for pair in articles:
 		var row: Button = exertion_row_templates[panel].duplicate()
-		row.get_node("Name").text = article_name
-		row.set_meta("article_name", article_name)
-		row.pressed.connect(_on_article_used.bind(article_name))
+		row.get_node("Name").text = pair[0]
+		row.get_node("Quantity").text = str(pair[1])
+		row.set_meta("article_name", pair[0])
+		row.pressed.connect(_on_article_used.bind(pair[0]))
 		panel.add_child(row)
 		_register_menu_button(row)
 		rows.append(row)

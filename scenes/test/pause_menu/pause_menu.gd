@@ -1,22 +1,10 @@
 extends Control
 # The exertion functions shared with the battle scene.
 const Exertions = preload("res://scripts/stats/exertion_functions.gd")
-var inventory = {
-	"Apple Of Paradise":0,
-	"Hellshroom":1,
-	"Hibiscus Flower":5,
-	"Instant Noodles": 4,
-	"Macefruit":5,
-	"Mead":1,
-	"Mystery Tupperware":8,
-	"Pocket Sand":7,
-	"Pomergrenade":10,
-	"Pilk":78,
-	"10 Hour Burst":66,
-	"Bonk Atomic Punch":9,
-	"Can Of Wellcheers":2,
-	"Ironskin Potion":9
-}
+# Every article the party has, edibles and tools together, in alphabetical order: name -> its resource file.
+# Built from each ally's articles_list; an article more than one ally has is listed once. How many there are
+# is the resource's quantity.
+var inventory = {}
 var item
 var selected_pos =0
 var shown_pos = 0
@@ -76,7 +64,6 @@ func _ready() -> void:
 	for panel in $CharactersPanel.get_children():
 		panel.get_child(0).color = HIGHLIGHT_COLOR
 		panel.get_child(0).hide()
-	_items()
 	_refresh_party()
 	update_arrow()
 	# The menu keeps running while it pauses the game, so it can still be navigated and closed.
@@ -94,10 +81,24 @@ func open_menu():
 	update_arrow()
 	get_tree().paused = true
 
-# Reads the party's resource files into the character panels' stats and the exertion panel.
+# Reads the party's resource files into the character panels' stats, the exertion panel and the article list.
 func _refresh_party():
 	_fill_party_stats()
 	_collect_party_exertions()
+	_collect_party_articles()
+	_items()
+
+# Combines every ally's articles into one list, whatever their category (edible or tool), sorted by name.
+# An article more than one ally has is listed once.
+func _collect_party_articles():
+	var merged = {}
+	for ally in State.party:
+		merged.merge(ally.articles_list)
+	var names = merged.keys()
+	names.sort_custom(func(a, b): return a.naturalnocasecmp_to(b) < 0)
+	inventory = {}
+	for article_name in names:
+		inventory[article_name] = merged[article_name]
 
 # Returns the ally in State.party with the given id, or null if there isn't one.
 func _party_member(id):
@@ -356,7 +357,7 @@ func _physics_process(_delta: float) -> void:
 				selected_item_pos=selected_pos
 				_open("players")
 		elif current_menu == "players":
-			if inventory[selected_item] > 0:
+			if inventory[selected_item].quantity > 0:
 				use(selected_item,players[selected_pos])
 			_items()
 			back()
@@ -434,6 +435,8 @@ func _open_keys(function_button):
 func _chosen_function_button():
 	return _control_buttons()[selected_function_pos]
 
+# Fills ArticleList with one row per article the party has, showing its name and quantity. Articles with
+# none left aren't listed.
 func _items():
 	# Use the first list entry as the template if none is assigned, and detach it so the loop below doesn't free it.
 	if item_template == null:
@@ -442,14 +445,13 @@ func _items():
 		$ArticlePanel/ArticleList.remove_child(item_template)
 	for i in $ArticlePanel/ArticleList.get_children():
 		i.free()
-	for i in inventory.duplicate():
-		if inventory[i]==0:
-			inventory.erase(i)
+	for i in inventory:
+		if inventory[i].quantity <= 0:
 			continue
 		item=item_template.duplicate()
 		item.show()
-		item.get_child(0).text=i
-		item.get_child(1).text=str(inventory[i])
+		item.get_node("Name").text=i
+		item.get_node("Quantity").text=str(inventory[i].quantity)
 		$ArticlePanel/ArticleList.add_child(item)
 		_disable_mouse(item)
 func move():
@@ -473,9 +475,10 @@ func _exit_tree() -> void:
 	for template in [item_template, exertion_template]:
 		if template != null and template.get_parent() == null:
 			template.queue_free()
+# Uses up one of an article. The count is kept in the article's resource file, so the battle sees it too.
 func use(item_name, player):
 	print("used %s on %s" % [item_name, player])
-	inventory[item_name] -= 1
+	inventory[item_name].quantity -= 1
 func equip(slot,equippable):
 	print("equipped %s in %s" % [equippable, slot])
 func choose_exertion(exertion_type,exertion):

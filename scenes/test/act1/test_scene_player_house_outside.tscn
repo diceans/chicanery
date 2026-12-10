@@ -9,11 +9,13 @@
 [ext_resource type="FontFile" uid="uid://daep05kl8e0hm" path="res://uxui/font/Lora/static/Lora-Regular.ttf" id="5_ufyy3"]
 [ext_resource type="Texture2D" uid="uid://dudk4kgi571d5" path="res://assets/characters/npc/allies/Elizyka.png" id="6_6d06a"]
 [ext_resource type="PackedScene" uid="uid://bqqb0nqa3jh3m" path="res://scenes/characters/npc/enemies/lignolus/lignolus.tscn" id="6_7w2d8"]
+[ext_resource type="FontFile" uid="uid://c6mwkd1n8xig3" path="res://uxui/font/Courier Prime/Courier Prime.ttf" id="7_mtbb5"]
 [ext_resource type="Texture2D" uid="uid://chwtij0sj0a12" path="res://assets/characters/npc/allies/elizyka_sprite_front_idle.png" id="8_ufyy3"]
 [ext_resource type="Resource" uid="uid://6wchkbuvjdmx" path="res://scripts/res/enemies/anfugel.tres" id="10_thssm"]
 [ext_resource type="PackedScene" uid="uid://p27dujolrsvj" path="res://scenes/characters/npc/misc/Nickel.tscn" id="11_06r44"]
 [ext_resource type="Resource" uid="uid://tgp2krn6bd8g" path="res://scripts/res/enemies/lignolus.tres" id="12_dvt0q"]
 [ext_resource type="PackedScene" uid="uid://53bowmrlb2l2" path="res://scenes/test/pause_menu/pause_menu.tscn" id="12_ufyy3"]
+[ext_resource type="PackedScene" uid="uid://d2rrwf73h4i7d" path="res://scenes/items/articles/hellshroom.tscn" id="15_dvt0q"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_8qng1"]
 bg_color = Color(0, 0, 0, 0.88235295)
@@ -22,6 +24,14 @@ border_width_top = 4
 border_width_right = 4
 border_width_bottom = 5
 border_color = Color(1, 1, 1, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_rili3"]
+bg_color = Color(0, 0, 0, 0.6862745)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0, 0, 0, 1)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_i7okt"]
 size = Vector2(229.5, 22.5)
@@ -117,6 +127,32 @@ offset_transform_enabled = true
 offset_transform_position = Vector2(0, -36)
 texture = ExtResource("6_6d06a")
 expand_mode = 2
+
+[node name="Textbox" type="Panel" parent="AePlaceholder" unique_id=666891223]
+anchors_preset = 10
+anchor_right = 1.0
+grow_horizontal = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_rili3")
+
+[node name="Message" type="Label" parent="AePlaceholder/Textbox" unique_id=2115119215]
+layout_mode = 0
+offset_left = 34.0
+offset_top = 23.0
+offset_right = 543.0
+offset_bottom = 115.0
+theme_override_fonts/font = ExtResource("5_ufyy3")
+theme_override_font_sizes/font_size = 67
+text = "STINKY appears"
+
+[node name="Ticker" type="Label" parent="AePlaceholder/Textbox" unique_id=134659111]
+layout_mode = 0
+offset_left = 1830.0
+offset_top = 206.0
+offset_right = 1870.0
+offset_bottom = 275.0
+theme_override_fonts/font = ExtResource("7_mtbb5")
+theme_override_font_sizes/font_size = 67
+text = ">"
 
 [node name="Camera2D" type="Camera2D" parent="AePlaceholder" unique_id=1300459940]
 limit_left = -4480
@@ -235,5 +271,23 @@ position = Vector2(2700, 146)
 layer = 10
 
 [node name="PauseMenu" parent="PauseMenuLayer" unique_id=1347420937 instance=ExtResource("12_ufyy3")]
+
+[node name="Hellshrooms" type="Node2D" parent="." unique_id=637038326]
+y_sort_enabled = true
+
+[node name="Hellshroom" parent="Hellshrooms" unique_id=178204288 instance=ExtResource("15_dvt0q")]
+z_index = 1
+y_sort_enabled = true
+position = Vector2(2417, -856)
+
+[node name="Hellshroom2" parent="Hellshrooms" unique_id=751927650 instance=ExtResource("15_dvt0q")]
+z_index = 1
+y_sort_enabled = true
+position = Vector2(-456, -866)
+
+[node name="Hellshroom3" parent="Hellshrooms" unique_id=1085802453 instance=ExtResource("15_dvt0q")]
+z_index = 1
+y_sort_enabled = true
+position = Vector2(1979, 434)
 
 [connection signal="body_entered" from="TransitionNodeOto1" to="TransitionNodeOto1" method="_on_body_entered"]

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" format=3 uid="uid://jeqyytr2moqc"]
+
+[ext_resource type="Script" uid="uid://b324cbtxpt73f" path="res://scripts/stats/articles.gd" id="1_evka4"]
+
+[resource]
+script = ExtResource("1_evka4")
+name = "Prosy Prose Prose"
+description = "An excerpt so prosy it clears your mind of lunacy."
+id = "art_prose"
+category = "Tool"
+quantity = 1

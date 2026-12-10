@@ -1,0 +1,11 @@
+[gd_resource type="Resource" format=3 uid="uid://b678t3k7e6pmg"]
+
+[ext_resource type="Script" uid="uid://b324cbtxpt73f" path="res://scripts/stats/articles.gd" id="1_nfhb4"]
+
+[resource]
+script = ExtResource("1_nfhb4")
+name = "Mouldy Bread"
+id = "art_bread"
+category = "Edible"
+quantity = 7
+favoured_by = "Wilseffn"

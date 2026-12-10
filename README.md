@@ -40,6 +40,9 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
 - **Tile grid.** The world is a grid of 120×120 px tiles, managed by the `TileManager` autoload (`scripts/tile_manager.gd`). Æ, NPCs, enemies and interactables each own the tile they stand on, and nobody can step onto a tile someone else owns. A character's tile is the one under the centre of its collision shape.
 - **Encounters.** A battle starts when Æ and an enemy on a neighbouring tile try to step into each other's tile.
 - **Talking.** Face an adjacent NPC or interactable (Elizyka, for example) and press `Z`. Walking into one just leaves Æ facing it.
+- **Elizyka's conversations.** Her ally resource's `spawnpoints_dialogues` maps spawn coordinates to conversations. Each time the outside scene loads, she spawns at a random one of those spots and has that spot's conversation. A conversation is a dict of `{ {name: portrait}: message }` lines, in order. Each line shows its speaker's portrait and message in the dialogue box, and `Enter` / `Z` moves to the next line.
+- **Picking up articles.** Walking into an article on the map (a Hellshroom, for example) adds one to that article's quantity and shows "Obtained Hellshrooms" in the textbox. Picked-up articles are remembered in `State.collected_articles`, so they stay gone when the scene reloads.
+- **Messages.** Plain messages use the textbox; spoken lines use the dialogue box with a portrait. Æ can't move while either is open, and `Enter` / `Z` closes it.
 - **Scene transitions** (house floors ↔ outside) play a blink animation (`TransitionAnimation` autoload). Doors are triggered by actually touching them, not by tiles.
 - **After a battle.**
   - Win: the enemy stays gone. It's remembered by its home tile in the `State` autoload, and Æ takes the tile the enemy stood on.
@@ -58,7 +61,7 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
     - Exertions cost **MT** (a negative price gives MT back) and can have cooldowns and usage limits.
     - Their descriptions show in the description panel.
     - The Mechanics and Imageries lists scroll.
-  - **ARTICLE**: opens the article panel, with columns for **Edible** and **Tools** (both scroll). Using an article currently only shows its name and ends the turn.
+  - **ARTICLE**: opens the article panel, with columns for **Edible** and **Tools** (both scroll). Each article shows its quantity, and its description shows in the description panel. Using an article currently only shows its name and ends the turn.
   - **BRACE**: applies *Bracing*.
 - **Enemy exertions** are rolled from the enemy's `exertions` list. A name listed more than once is more likely to be picked. Exertions on cooldown or past their usage limit are skipped.
 - **Conditions.** Each ally has two condition slots, a main and a secondary. They are recorded in the ally's `current_condition` and show on the ally's panel as a label and icons. Where an icon goes is set by the condition's `icon_pos`: `side` (next to the portrait), `center` (over it) or `top` (above it). Enemies have one condition slot.
@@ -91,6 +94,10 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
   | Loss (everyone unalive) | Everyone comes back with 1 WN and full MT. |
   | Disengage (everyone left standing uses FORSAKE) | Disengaged allies keep their WN. Unalive allies come back with 1 WN. |
 
+## Pause menu (`scenes/test/pause_menu/`)
+
+- **Articles.** The article panel lists every article the party carries (from each member's `articles_list`), edibles and tools together, alphabetically, with their quantities. Articles with none left aren't listed. Using one lowers its quantity, which the battle's article panel shares.
+
 ## Dev tools (`scripts/devtool.gd`)
 
 `Devtool` is an autoload with testing shortcuts. **Dev mode** is on when running from the editor and off in exported builds; `` ` `` switches it. While it's on:
@@ -100,7 +107,7 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
 
 | Key | Action | Where |
 | --- | --- | --- |
-| `5` | Reset the game to its initial state | Overworld & combat |
+| `5` | Reset the game to its initial state (picked-up articles come back too) | Overworld & combat |
 | `6` | Respawn all overworld enemies | Overworld |
 | `7` | Teleport to home_1 (the house's first floor) | Overworld |
 | `8` | Teleport to the receptium (outside) | Overworld |
@@ -132,13 +139,14 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
 | `scenes/test/battle/` | Battle scene and logic |
 | `scenes/test/pause_menu/` | Pause menu |
 | `scenes/test/transition/` | Blink transition and door triggers |
+| `scenes/items/articles/` | Article pickups placed on the map (`hellshroom.tscn`) |
 | `scripts/tile_manager.gd` | `TileManager` autoload: tile ownership, stepping, encounters, interaction |
 | `scripts/devtool.gd` | `Devtool` autoload: dev shortcuts |
 | `scripts/stats/` | `State` (global game state) and the resource scripts: allies, enemies, exertions, articles and conditions (`StatusEffect`), plus helpers for sorting exertions and articles |
 | `scripts/res/allies/` | Ally resources: stats, `exertions_list`, `articles_list` |
 | `scripts/res/enemies/` | Enemy resources |
 | `scripts/res/exertions/` | Exertion resources (`allies/`, `enemies/`) |
-| `scripts/res/articles/` | Article resources (`edibles/`, `tools/`) |
+| `scripts/res/articles/consumables/` | Article resources (`edibles/`, `tools/`), each with a `quantity` |
 | `scripts/res/conditions/` | Condition resources |
 | `scripts/node_state_machine/` | Generic node-based state machine (idle / walk states) |
 | `uxui/font/` | Fonts |
@@ -154,8 +162,9 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
 2. Add it to an ally's `exertions_list` as `"NAME": <the .tres>`.
 
 ### A new article
-1. Create a resource in `scripts/res/articles/edibles/` or `tools/` with the `articles.gd` script. Its `category` is `Edible` or `Tool`. The file is named after its id without `art_`.
+1. Create a resource in `scripts/res/articles/consumables/edibles/` or `tools/` with the `articles.gd` script. Its `category` is `Edible` or `Tool`, and `quantity` is how many the party starts with. The file is named after its id without `art_`.
 2. Add it to each ally's `articles_list` as `"Name": <the .tres>`.
+3. To place it on the map, make a scene like `scenes/items/articles/hellshroom.tscn` (a sprite with an `Area2D`) whose script preloads the resource.
 
 ### A new condition
 Create a resource in `scripts/res/conditions/` with the `status_effect.gd` script. Set its `duration_type`, plus `duration_turns` and `tick_timing` if it lasts a number of turns. Set `icon_pos` to `side`, `center` or `top`. Stat changes go in `flat_modifiers` (for example `"AGR": 3`) or `stat_multipliers` (for example the damage-over-time and VHM factors above), and flags and settings in `custom_properties`.

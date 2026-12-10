@@ -1,0 +1,16 @@
+[gd_scene format=3 uid="uid://d2rrwf73h4i7d"]
+
+[ext_resource type="Texture2D" uid="uid://ceots7hpcn6ce" path="res://assets/misc/hellshroom.png" id="1_txnkt"]
+[ext_resource type="Script" uid="uid://byx0g2lfbd27i" path="res://scenes/items/articles/hellshroom.gd" id="2_ii286"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_i7okt"]
+size = Vector2(120, 120)
+
+[node name="Hellshroom" type="Sprite2D" unique_id=178204288]
+texture = ExtResource("1_txnkt")
+script = ExtResource("2_ii286")
+
+[node name="Area2D" type="Area2D" parent="." unique_id=903726208]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Area2D" unique_id=1227865392]
+shape = SubResource("RectangleShape2D_i7okt")

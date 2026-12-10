@@ -1,0 +1,11 @@
+[gd_resource type="Resource" format=3 uid="uid://dgqmjcc3vgroe"]
+
+[ext_resource type="Script" uid="uid://b324cbtxpt73f" path="res://scripts/stats/articles.gd" id="1_7tono"]
+
+[resource]
+script = ExtResource("1_7tono")
+name = "Porse Milk"
+id = "art_porsemilk"
+category = "Edible"
+quantity = 3
+favoured_by = "Wilseffn"

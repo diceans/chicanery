@@ -1,0 +1,11 @@
+[gd_resource type="Resource" format=3 uid="uid://yrn7sc276mol"]
+
+[ext_resource type="Script" uid="uid://b324cbtxpt73f" path="res://scripts/stats/articles.gd" id="1_6i1jv"]
+
+[resource]
+script = ExtResource("1_6i1jv")
+name = "Riceball"
+id = "art_riceball"
+category = "Edible"
+quantity = 6
+favoured_by = "Æ, Wilseffn"
