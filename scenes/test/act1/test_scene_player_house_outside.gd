@@ -15,8 +15,9 @@ var conversation_index: int = 0
 func _ready() -> void:
 	$AePlaceholder/Dialogue.hide()
 	# The textbox (for plain messages like pickups) sits where the dialogue box does, with the same size.
-	$AePlaceholder/Textbox.position = $AePlaceholder/Dialogue.position
-	$AePlaceholder/Textbox.size = $AePlaceholder/Dialogue.size
+	# (Copying offsets rather than size, since the anchors would override a size set here.)
+	for side in ["offset_left", "offset_top", "offset_right", "offset_bottom"]:
+		$AePlaceholder/Textbox.set(side, $AePlaceholder/Dialogue.get(side))
 	$AePlaceholder/Textbox.hide()
 	TileManager.interaction_triggered.connect(_on_interaction_triggered)
 	# A missing spawnpoint only leaves Elizyka where she was placed; the enemy cleanup below must still run.

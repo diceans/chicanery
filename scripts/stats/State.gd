@@ -24,5 +24,8 @@ var disengaged_from_enemy = false
 # The tile AE was on and the direction AE was facing when the encounter started.
 var player_tile: Vector2i = Vector2i.ZERO
 var player_direction: Vector2 = Vector2.ZERO
+# The spawn point (a Marker2D's name) AE arrives at in the next scene, set by the door AE went through.
+# Empty means AE's default position in that scene.
+var next_spawn: StringName = &""
 # Articles picked up off the map ("scene path:node path" keys), so they stay gone when the scene reloads.
 var collected_articles: Dictionary = {}

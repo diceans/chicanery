@@ -4,7 +4,8 @@
 [ext_resource type="Resource" uid="uid://oi1t5i1w1js0" path="res://scripts/res/allies/elizyka.tres" id="2_mnleo"]
 [ext_resource type="PackedScene" uid="uid://q3bwpc78tutt" path="res://scenes/characters/ae/AE_placeholder.tscn" id="3_mnleo"]
 [ext_resource type="TileSet" uid="uid://deu30p8i4caxs" path="res://tilesets/outside_tile_set.tres" id="3_thssm"]
-[ext_resource type="Script" uid="uid://bfe0254iquhfp" path="res://scenes/test/transition/transition_node_to_1.gd" id="4_kme14"]
+[ext_resource type="Script" uid="uid://d0p2nypqu2vnn" path="res://scenes/test/transition/transition_node.gd" id="4_kme14"]
+[ext_resource type="Script" uid="uid://7reu0jry1teh" path="res://scenes/test/transition/spawn_point.gd" id="sp_spawn"]
 [ext_resource type="PackedScene" uid="uid://c1gywu3noqrhl" path="res://scenes/characters/npc/enemies/anfugel/anfugel.tscn" id="5_cunso"]
 [ext_resource type="FontFile" uid="uid://daep05kl8e0hm" path="res://uxui/font/Lora/static/Lora-Regular.ttf" id="5_ufyy3"]
 [ext_resource type="Texture2D" uid="uid://dudk4kgi571d5" path="res://assets/characters/npc/allies/Elizyka.png" id="6_6d06a"]
@@ -163,6 +164,8 @@ editor_draw_limits = true
 
 [node name="TransitionNodeOto1" type="Area2D" parent="." unique_id=1575585029]
 script = ExtResource("4_kme14")
+target_scene = "res://scenes/test/act1/test_scene_player_house_first_floor.tscn"
+target_spawn = &"FromOutside"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="TransitionNodeOto1" unique_id=664416180]
 position = Vector2(848.25, 60)
@@ -289,5 +292,12 @@ position = Vector2(-456, -866)
 z_index = 1
 y_sort_enabled = true
 position = Vector2(1979, 434)
+
+[node name="SpawnPoints" type="Node2D" parent="." unique_id=252437444]
+
+[node name="FromHouse" type="Marker2D" parent="SpawnPoints" unique_id=1667099999]
+position = Vector2(900, 180)
+script = ExtResource("sp_spawn")
+facing = Vector2(0, 1)
 
 [connection signal="body_entered" from="TransitionNodeOto1" to="TransitionNodeOto1" method="_on_body_entered"]

@@ -44,6 +44,7 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
 - **Picking up articles.** Stand on an article on the map (a Hellshroom, for example) and press `Z` to pick it up: that article's quantity goes up by one and "Obtained Hellshrooms" shows in the textbox. Walking onto it alone does nothing, and if Æ is also facing an NPC, `Z` talks to them first. Picked-up articles are remembered in `State.collected_articles`, so they stay gone when the scene reloads.
 - **Messages.** Plain messages use the textbox; spoken lines use the dialogue box with a portrait. Æ can't move while either is open, and `Enter` / `Z` closes it.
 - **Scene transitions** (house floors ↔ outside) play a blink animation (`TransitionAnimation` autoload). Doors are triggered by actually touching them, not by tiles.
+- **Arriving through a door.** Æ comes out next to the matching door in the next room, facing into it: below the stairs on the first floor (from the second floor), above them on the second floor, just inside the front door (from outside), and just below the house door outside. Arriving any other way (starting the game, being sent home after a loss, a devtool teleport, coming back from a battle) uses the scene's usual position.
 - **After a battle.**
   - Win: the enemy stays gone. It's remembered by its home tile in the `State` autoload, and Æ takes the tile the enemy stood on.
   - Disengage: Æ steps one tile back from the enemy.
@@ -138,7 +139,7 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
 | `scenes/test/act1/` | Overworld test scenes (house first and second floor, outside) |
 | `scenes/test/battle/` | Battle scene and logic |
 | `scenes/test/pause_menu/` | Pause menu |
-| `scenes/test/transition/` | Blink transition and door triggers |
+| `scenes/test/transition/` | Blink transition, the shared door script (`transition_node.gd`) and spawn points (`spawn_point.gd`) |
 | `scenes/items/articles/` | Article pickups placed on the map (`hellshroom.tscn`) |
 | `scripts/tile_manager.gd` | `TileManager` autoload: tile ownership, stepping, encounters, interaction |
 | `scripts/devtool.gd` | `Devtool` autoload: dev shortcuts |
@@ -165,6 +166,10 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
 1. Create a resource in `scripts/res/articles/consumables/edibles/` or `tools/` with the `articles.gd` script. Its `category` is `Edible` or `Tool`, and `quantity` is how many the party starts with. The file is named after its id without `art_`.
 2. Add it to each ally's `articles_list` as `"Name": <the .tres>`.
 3. To place it on the map, make a scene like `scenes/items/articles/hellshroom.tscn` (a sprite with an `Area2D`) whose script preloads the resource. It's picked up with `Z` while Æ is inside the `Area2D`.
+
+### A new door
+1. Add an `Area2D` with a collision shape and the `transition_node.gd` script, and connect its `body_entered` signal to `_on_body_entered`. Set `target_scene`, and set `target_spawn` to the name of a spawn point in that scene (leave it empty for the scene's usual position).
+2. In the target scene, add a `Marker2D` with the `spawn_point.gd` script and that name (the house scenes keep theirs under `SpawnPoints`). Set `facing`, and place it at least a tile away from any door's trigger so Æ doesn't go straight back through. Æ lands on the tile the marker is on.
 
 ### A new condition
 Create a resource in `scripts/res/conditions/` with the `status_effect.gd` script. Set its `duration_type`, plus `duration_turns` and `tick_timing` if it lasts a number of turns. Set `icon_pos` to `side`, `center` or `top`. Stat changes go in `flat_modifiers` (for example `"AGR": 3`) or `stat_multipliers` (for example the damage-over-time and VHM factors above), and flags and settings in `custom_properties`.
