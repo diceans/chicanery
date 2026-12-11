@@ -21,7 +21,7 @@ A 2D top-down RPG prototype built with **Godot 4.7** (Forward Plus renderer). Th
 | --- | --- |
 | Move (one tile per step) | `W` `A` `S` `D` or arrow keys |
 | Sprint | `Shift` |
-| Talk to / interact with whoever Æ is facing | `Z` |
+| Talk to / interact with whoever Æ is facing, or pick up an article Æ is standing on | `Z` |
 | Pause menu | `C` |
 
 ### Battle
@@ -41,7 +41,7 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
 - **Encounters.** A battle starts when Æ and an enemy on a neighbouring tile try to step into each other's tile.
 - **Talking.** Face an adjacent NPC or interactable (Elizyka, for example) and press `Z`. Walking into one just leaves Æ facing it.
 - **Elizyka's conversations.** Her ally resource's `spawnpoints_dialogues` maps spawn coordinates to conversations. Each time the outside scene loads, she spawns at a random one of those spots and has that spot's conversation. A conversation is a dict of `{ {name: portrait}: message }` lines, in order. Each line shows its speaker's portrait and message in the dialogue box, and `Enter` / `Z` moves to the next line.
-- **Picking up articles.** Walking into an article on the map (a Hellshroom, for example) adds one to that article's quantity and shows "Obtained Hellshrooms" in the textbox. Picked-up articles are remembered in `State.collected_articles`, so they stay gone when the scene reloads.
+- **Picking up articles.** Stand on an article on the map (a Hellshroom, for example) and press `Z` to pick it up: that article's quantity goes up by one and "Obtained Hellshrooms" shows in the textbox. Walking onto it alone does nothing, and if Æ is also facing an NPC, `Z` talks to them first. Picked-up articles are remembered in `State.collected_articles`, so they stay gone when the scene reloads.
 - **Messages.** Plain messages use the textbox; spoken lines use the dialogue box with a portrait. Æ can't move while either is open, and `Enter` / `Z` closes it.
 - **Scene transitions** (house floors ↔ outside) play a blink animation (`TransitionAnimation` autoload). Doors are triggered by actually touching them, not by tiles.
 - **After a battle.**
@@ -164,7 +164,7 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
 ### A new article
 1. Create a resource in `scripts/res/articles/consumables/edibles/` or `tools/` with the `articles.gd` script. Its `category` is `Edible` or `Tool`, and `quantity` is how many the party starts with. The file is named after its id without `art_`.
 2. Add it to each ally's `articles_list` as `"Name": <the .tres>`.
-3. To place it on the map, make a scene like `scenes/items/articles/hellshroom.tscn` (a sprite with an `Area2D`) whose script preloads the resource.
+3. To place it on the map, make a scene like `scenes/items/articles/hellshroom.tscn` (a sprite with an `Area2D`) whose script preloads the resource. It's picked up with `Z` while Æ is inside the `Area2D`.
 
 ### A new condition
 Create a resource in `scripts/res/conditions/` with the `status_effect.gd` script. Set its `duration_type`, plus `duration_turns` and `tick_timing` if it lasts a number of turns. Set `icon_pos` to `side`, `center` or `top`. Stat changes go in `flat_modifiers` (for example `"AGR": 3`) or `stat_multipliers` (for example the damage-over-time and VHM factors above), and flags and settings in `custom_properties`.
