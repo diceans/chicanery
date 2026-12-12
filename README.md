@@ -91,9 +91,15 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
 
   | Outcome | What happens to the party |
   | --- | --- |
-  | Win | Unalive allies come back with 1 WN. |
+  | Win | Unalive allies come back with 1 WN. The enemies' droppings are collected (see below). |
   | Loss (everyone unalive) | Everyone comes back with 1 WN and full MT. |
   | Disengage (everyone left standing uses FORSAKE) | Disengaged allies keep their WN. Unalive allies come back with 1 WN. |
+
+  **Droppings.** A defeated enemy just fades out, with no message. Once every enemy is down, all their `droppings` are added up and shown in the **reward box**, one row per dropping type: "Æ now owns 3 DEBRIS". A dropping key is either:
+  - a name (such as `"DEBRIS"`), counted in `State.droppings`, or
+  - an article resource, which adds to that article's `quantity` (the count the article panels show). Its row uses the article's name.
+
+  The reward box sits where the text box does. Its height fits the rows: each row is a copy of its `IndividualMessages` panel, stacked below the last, with the same gap above the first row and below the last. It closes with `Enter` or after 2 seconds. Losing or disengaging gives no droppings.
 
 ## Pause menu (`scenes/test/pause_menu/`)
 
@@ -108,7 +114,7 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
 
 | Key | Action | Where |
 | --- | --- | --- |
-| `5` | Reset the game to its initial state (picked-up articles come back too) | Overworld & combat |
+| `5` | Reset the game to its initial state (picked-up articles come back and collected droppings are cleared) | Overworld & combat |
 | `6` | Respawn all overworld enemies | Overworld |
 | `7` | Teleport to home_1 (the house's first floor) | Overworld |
 | `8` | Teleport to the receptium (outside) | Overworld |
@@ -156,7 +162,8 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
 
 ### A new enemy
 1. Create an enemy resource in `scripts/res/enemies/` (see `anfugel.tres` / `lignolus.tres`). Give it WN, VHM, ERL, a texture, an `exertions_list` (name → exertion `.tres`) and an `exertions` roll list.
-2. Place an enemy scene (such as `anfugel.tscn`) in an overworld scene. Set its `enemy_id`, and list the enemy resources it brings into battle (up to 4) in `encounter_enemies`.
+2. Optionally give it `droppings` (`{dropping: quantity}`, where a dropping is a name or an article `.tres`), collected when the battle is won.
+3. Place an enemy scene (such as `anfugel.tscn`) in an overworld scene. Set its `enemy_id`, and list the enemy resources it brings into battle (up to 4) in `encounter_enemies`.
 
 ### A new exertion
 1. Create a resource in `scripts/res/exertions/allies/` with the `exertions_allies.gd` script. Its `category` is `Standard`, `Mechanic` or `Imagery`. The file is named after its id without `exe_`.

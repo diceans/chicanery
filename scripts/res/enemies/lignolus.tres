@@ -1,5 +1,6 @@
 [gd_resource type="Resource" format=3 uid="uid://tgp2krn6bd8g"]
 
+[ext_resource type="Resource" uid="uid://bswm0feiw8m0v" path="res://scripts/res/articles/consumables/edibles/banana.tres" id="1_pysnw"]
 [ext_resource type="Script" uid="uid://fmpfei7rq57s" path="res://scripts/stats/base_enemy.gd" id="1_tqit0"]
 [ext_resource type="Texture2D" uid="uid://bi71d4qvl7tj5" path="res://assets/characters/npc/enemies/Lignolus/inbattle_1-removebg-preview.png" id="2_tqit0"]
 [ext_resource type="Resource" uid="uid://dc0p44lcsahh3" path="res://scripts/res/exertions/enemies/project.tres" id="3_45dn5"]
@@ -16,4 +17,8 @@ exertions = ["PROJECT", "RIVE", "RIVE", "RIVE"]
 exertions_list = {
 "PROJECT": ExtResource("3_45dn5"),
 "RIVE": ExtResource("4_1hhwd")
+}
+droppings = {
+"DEBRIS": 2,
+ExtResource("1_pysnw"): 3
 }

@@ -129,6 +129,9 @@ func _ready():
 	$ControlPanel/Article.pressed.connect(_on_article_pressed)
 	$CombatDialogue.position = Vector2(381, 701)
 	$Textbox.position = Vector2(18, 9)
+	# The reward box shows in the text box's spot after a win; its rows are built when it opens.
+	$RewardBox.position = $Textbox.position
+	$RewardBox.hide()
 
 	_build_party()
 	for container_name in ALL_ALLY_CONTAINERS:
@@ -1453,7 +1456,7 @@ func _start_message_timer(seconds: float) -> void:
 
 # Whether the text box or the combat dialogue is on screen.
 func _is_message_open() -> bool:
-	return $Textbox.visible or $CombatDialogue.visible
+	return $Textbox.visible or $CombatDialogue.visible or $RewardBox.visible
 
 # Closes the text box or combat dialogue once, either from the enter key or from the auto-close timer.
 # The ID check stops an old timer from closing a newer message that is already on screen.
@@ -1464,6 +1467,7 @@ func _close_textbox(id: int, timed_out: bool) -> void:
 		$CombatDialogue.hide()
 		_restore_ally_containers()
 	$Textbox.hide()
+	$RewardBox.hide()
 	_refresh_menu_selection()
 	textbox_closed.emit()
 
@@ -1817,10 +1821,75 @@ func _enemy_defeated() -> void:
 	enemy_condition = null
 	enemy_condition_turns_remaining = 0
 	enemy_condition_icon.hide()
-	display_text("%s is defeated" % enemy.name.to_upper())
+	await _play_enemy_animation(&"enemy_dead")
+
+# Adds every enemy's droppings ({dropping: quantity}) to what Æ owns, and returns the droppings gained, in
+# the order they were first found. A dropping is either a name (such as "DEBRIS"), counted in
+# State.droppings, or an article resource, whose own quantity goes up (the one the article panels show).
+func _collect_droppings() -> Array:
+	var gained: Array = []
+	for entry: Dictionary in enemies:
+		var enemy_droppings: Variant = entry["resource"].get("droppings")
+		if not enemy_droppings is Dictionary:
+			continue
+		for dropping in enemy_droppings:
+			var quantity := int(enemy_droppings[dropping])
+			if quantity <= 0:
+				continue
+			if dropping is Resource:
+				dropping.quantity += quantity
+			else:
+				State.droppings[dropping] = int(State.droppings.get(dropping, 0)) + quantity
+			if dropping not in gained:
+				gained.append(dropping)
+	return gained
+
+# How many of a dropping Æ owns now, and its name, for the reward box.
+func _dropping_owned(dropping: Variant) -> Array:
+	if dropping is Resource:
+		return [dropping.quantity, dropping.name]
+	return [State.droppings[dropping], str(dropping)]
+
+# Once every enemy is defeated, shows what Æ now owns of each dropping gained in the reward box, one row
+# per dropping. Nothing shows if no dropping was gained.
+func _announce_droppings() -> void:
+	var owner_name: String = State.party[0].name if not State.party.is_empty() else "Æ"
+	var lines: Array = []
+	for dropping in _collect_droppings():
+		var owned := _dropping_owned(dropping)
+		lines.append("%s now owns %d %s" % [owner_name, owned[0], owned[1]])
+	if lines.is_empty():
+		return
+	display_rewards(lines)
 	await textbox_closed
 
-	await _play_enemy_animation(&"enemy_dead")
+# Shows the reward box with one row per line. The IndividualMessages panel in the scene is the first row
+# and the template for the others, which are stacked straight below it. The box's height fits the rows,
+# with the same gap above the first row and below the last as the template has from the box's top border.
+# It closes like the text box, from the enter key or after TEXTBOX_AUTO_CLOSE_SECONDS.
+func display_rewards(lines: Array) -> void:
+	var box: Panel = $RewardBox
+	var template: Control = $RewardBox/IndividualMessages
+	for row in box.get_children():
+		if row != template:
+			box.remove_child(row)
+			row.queue_free()
+	var margin := template.position.y
+	var row_height := template.size.y
+	for i in lines.size():
+		var row: Control = template if i == 0 else template.duplicate()
+		if i > 0:
+			box.add_child(row)
+			row.position = template.position + Vector2(0, row_height * i)
+		row.get_node("Message").text = lines[i]
+	box.offset_bottom = box.offset_top + margin * 2 + row_height * lines.size()
+	$ControlPanel.hide()
+	$NamePanel.hide()
+	$CombatDialogue.hide()
+	$Textbox.hide()
+	box.show()
+	_refresh_menu_selection()
+	_start_message_timer(TEXTBOX_AUTO_CLOSE_SECONDS)
 
 # Once every enemy is defeated, records the overworld enemy as beaten so it stays gone, and returns to the outside scene.
 func _win_battle() -> void:
@@ -1828,6 +1897,7 @@ func _win_battle() -> void:
 		push_error("Cannot record victory: active enemy ID is empty")
 		return
 
+	await _announce_droppings()
 	var scene_tree: SceneTree = get_tree()
 	await scene_tree.create_timer(0.25).timeout
 	# Mark the return destination before leaving the battle scene. Each ally's WN is

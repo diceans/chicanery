@@ -11,3 +11,4 @@ extends Resource
 @export var pi_tDIM: float = 1
 @export var exertions: Array = []
 @export var exertions_list: Dictionary = {}
+@export var droppings: Dictionary = {}

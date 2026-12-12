@@ -7,7 +7,6 @@
 [ext_resource type="FontFile" uid="uid://daep05kl8e0hm" path="res://uxui/font/Lora/static/Lora-Regular.ttf" id="6_3u3hm"]
 [ext_resource type="Texture2D" uid="uid://0hc2uawkynk0" path="res://assets/misc/Selected_Enemy_Marker.png" id="6_ce6at"]
 [ext_resource type="Texture2D" uid="uid://q77krs3skau6" path="res://assets/characters/ae/AE.png" id="7_3u3hm"]
-[ext_resource type="FontFile" uid="uid://c6mwkd1n8xig3" path="res://uxui/font/Courier Prime/Courier Prime.ttf" id="7_yq2ln"]
 [ext_resource type="Texture2D" uid="uid://dudk4kgi571d5" path="res://assets/characters/npc/allies/Elizyka.png" id="8_ce6at"]
 [ext_resource type="Texture2D" uid="uid://c18yap2u76iwl" path="res://assets/characters/npc/allies/Kletzt.png" id="9_f5pu5"]
 [ext_resource type="FontFile" uid="uid://t86kcugym3ie" path="res://uxui/font/Special Elite/SpecialElite-Regular.ttf" id="9_yq2ln"]
@@ -125,6 +124,9 @@ border_width_top = 4
 border_width_right = 4
 border_width_bottom = 4
 border_color = Color(0, 0, 0, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_s2ood"]
+bg_color = Color(0.6, 0.6, 0.6, 0)
 
 [sub_resource type="Animation" id="Animation_iw1lj"]
 length = 0.001
@@ -1519,15 +1521,34 @@ theme_override_fonts/font = ExtResource("6_3u3hm")
 theme_override_font_sizes/font_size = 67
 text = "STINKY appears"
 
-[node name="Ticker" type="Label" parent="Textbox" unique_id=1670016845]
+[node name="RewardBox" type="Panel" parent="." unique_id=1819032488]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 18.0
+offset_top = -676.0
+offset_right = -15.0
+offset_bottom = -380.0
+grow_horizontal = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_8qng1")
+
+[node name="IndividualMessages" type="Panel" parent="RewardBox" unique_id=1111075616]
 layout_mode = 0
-offset_left = 1830.0
-offset_top = 206.0
-offset_right = 1870.0
-offset_bottom = 275.0
-theme_override_fonts/font = ExtResource("7_yq2ln")
+offset_left = 4.0
+offset_top = 27.0
+offset_right = 1883.0
+offset_bottom = 121.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_s2ood")
+
+[node name="Message" type="Label" parent="RewardBox/IndividualMessages" unique_id=9546791]
+layout_mode = 0
+offset_left = 29.0
+offset_top = -4.0
+offset_right = 538.0
+offset_bottom = 88.0
+theme_override_fonts/font = ExtResource("6_3u3hm")
 theme_override_font_sizes/font_size = 67
-text = ">"
+text = "STINKY appears"
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1192299852]
 root_node = NodePath("../EnemiesController/1")

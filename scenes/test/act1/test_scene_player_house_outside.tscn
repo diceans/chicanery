@@ -5,7 +5,6 @@
 [ext_resource type="PackedScene" uid="uid://q3bwpc78tutt" path="res://scenes/characters/ae/AE_placeholder.tscn" id="3_mnleo"]
 [ext_resource type="TileSet" uid="uid://deu30p8i4caxs" path="res://tilesets/outside_tile_set.tres" id="3_thssm"]
 [ext_resource type="Script" uid="uid://d0p2nypqu2vnn" path="res://scenes/test/transition/transition_node.gd" id="4_kme14"]
-[ext_resource type="Script" uid="uid://7reu0jry1teh" path="res://scenes/test/transition/spawn_point.gd" id="sp_spawn"]
 [ext_resource type="PackedScene" uid="uid://c1gywu3noqrhl" path="res://scenes/characters/npc/enemies/anfugel/anfugel.tscn" id="5_cunso"]
 [ext_resource type="FontFile" uid="uid://daep05kl8e0hm" path="res://uxui/font/Lora/static/Lora-Regular.ttf" id="5_ufyy3"]
 [ext_resource type="Texture2D" uid="uid://dudk4kgi571d5" path="res://assets/characters/npc/allies/Elizyka.png" id="6_6d06a"]
@@ -17,6 +16,7 @@
 [ext_resource type="Resource" uid="uid://tgp2krn6bd8g" path="res://scripts/res/enemies/lignolus.tres" id="12_dvt0q"]
 [ext_resource type="PackedScene" uid="uid://53bowmrlb2l2" path="res://scenes/test/pause_menu/pause_menu.tscn" id="12_ufyy3"]
 [ext_resource type="PackedScene" uid="uid://d2rrwf73h4i7d" path="res://scenes/items/articles/hellshroom.tscn" id="15_dvt0q"]
+[ext_resource type="Script" uid="uid://7reu0jry1teh" path="res://scenes/test/transition/spawn_point.gd" id="sp_spawn"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_8qng1"]
 bg_color = Color(0, 0, 0, 0.88235295)
@@ -298,6 +298,5 @@ position = Vector2(1979, 434)
 [node name="FromHouse" type="Marker2D" parent="SpawnPoints" unique_id=1667099999]
 position = Vector2(900, 180)
 script = ExtResource("sp_spawn")
-facing = Vector2(0, 1)
 
 [connection signal="body_entered" from="TransitionNodeOto1" to="TransitionNodeOto1" method="_on_body_entered"]
