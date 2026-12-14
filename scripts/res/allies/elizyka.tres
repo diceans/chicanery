@@ -35,6 +35,8 @@
 [resource]
 script = ExtResource("1_asgq8")
 name = "Elizyka"
+id = "player_elizyka"
+index = 1
 texture = ExtResource("2_5ovra")
 current_WN = 50.0
 max_WN = 50.0

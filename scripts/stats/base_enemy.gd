@@ -1,6 +1,8 @@
 extends Resource
 
 @export var name: String = "Enemy" 
+# The enemy ID, such as "enemy_anfugel".
+@export var id: String = ""
 @export var texture: Texture = null
 @export var WN: float = 20
 @export var VHM: float = 20

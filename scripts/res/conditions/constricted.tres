@@ -6,6 +6,7 @@
 [resource]
 script = ExtResource("2_aoewg")
 effect_name = "CONSTRICTED"
+id = "con_constricted"
 icon = ExtResource("1_tvv0i")
 icon_pos = "side"
 duration_type = "ROUND"

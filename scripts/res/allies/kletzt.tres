@@ -26,7 +26,8 @@
 [resource]
 script = ExtResource("1_7ov12")
 name = "Klêtzt"
-id = 2
+id = "player_kletzt"
+index = 2
 texture = ExtResource("2_1vbgj")
 current_WN = 65.0
 max_WN = 65.0

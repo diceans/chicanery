@@ -6,6 +6,7 @@
 [resource]
 script = ExtResource("1_7n82g")
 effect_name = "DISENGAGED"
+id = "con_disengaged"
 icon = ExtResource("1_gwtql")
 icon_pos = "center"
 duration_type = "ENCOUNTER"

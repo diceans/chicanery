@@ -2,6 +2,8 @@ extends Resource
 class_name StatusEffect
 
 @export var effect_name: String = "Status"
+# The condition ID, such as "con_bracing".
+@export var id: String = ""
 @export var icon: Texture2D
 @export var icon_pos: String
 # How long the condition lasts, with the docs' shorthand for each:

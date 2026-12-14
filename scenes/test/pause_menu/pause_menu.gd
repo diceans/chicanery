@@ -24,8 +24,8 @@ var menu_button_font_colors
 const HIGHLIGHT_COLOR = Color(1, 1, 1, 0.25)
 # Which overview option opens each sub-menu, so backing out puts the cursor back on it.
 const MENU_OPTION_INDEX = {"items": 0, "equip_slots": 1, "exertion_types": 2, "quit": 5, "settings": 6}
-# The character panels that show a party member's stats, with the id from that ally's resource file.
-const CHARACTER_PANEL_IDS = {"AePanel": 0, "ElizykaPanel": 1, "KletztPanel": 2, "WilseffnPanel": 3}
+# The character panels that show a party member's stats, with the index from that ally's resource file.
+const CHARACTER_PANEL_INDEXES = {"AePanel": 0, "ElizykaPanel": 1, "KletztPanel": 2, "WilseffnPanel": 3}
 # Which resource properties each StatNumber label shows. Two properties are shown as "current/max".
 # Add a label to StatNumber and an entry here to show another stat.
 const STAT_PROPERTIES = {
@@ -100,17 +100,17 @@ func _collect_party_articles():
 	for article_name in names:
 		inventory[article_name] = merged[article_name]
 
-# Returns the ally in State.party with the given id, or null if there isn't one.
-func _party_member(id):
+# Returns the ally in State.party with the given index, or null if there isn't one.
+func _party_member(index):
 	for ally in State.party:
-		if ally.id == id:
+		if ally.index == index:
 			return ally
 	return null
 
 # Writes each ally's stats from its resource file into the StatNumber labels of its character panel.
 func _fill_party_stats():
-	for panel_name in CHARACTER_PANEL_IDS:
-		var ally = _party_member(CHARACTER_PANEL_IDS[panel_name])
+	for panel_name in CHARACTER_PANEL_INDEXES:
+		var ally = _party_member(CHARACTER_PANEL_INDEXES[panel_name])
 		if ally == null:
 			continue
 		var stat_numbers = $CharactersPanel.get_node(panel_name + "/SidePanel/StatPanel/StatNumber")

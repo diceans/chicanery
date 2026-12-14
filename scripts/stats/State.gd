@@ -1,6 +1,6 @@
 extends Node
 
-# The allies in the party, in id order. Holding the resource files here keeps each ally's current WN
+# The allies in the party, in index order. Holding the resource files here keeps each ally's current WN
 # between battles, since a resource nothing references is unloaded and would reload at full WN.
 var party: Array[Resource] = [
 	preload("res://scripts/res/allies/ae.tres"),

@@ -73,7 +73,7 @@ const DISENGAGED_ANNOUNCEMENTS: Array[String] = [
 	"%s is now Disengaged.",
 	"%s slipped away from the fight.",
 ]
-# The HUD container for each ally, keyed by the id in the ally's resource file.
+# The HUD container for each ally, keyed by the index in the ally's resource file.
 const ALLY_CONTAINERS := {0: "AeContainer", 1: "Elizyka", 2: "Kletzt", 3: "Wilseffn"}
 # Condition values that belong to one ally. They are copied into the variables above while that ally is active.
 const ALLY_CONDITION_KEYS := ["condition", "secondary_condition", "condition_turns_remaining", "secondary_condition_turns_remaining", "condition_fresh", "secondary_condition_fresh", "condition_tracking", "secondary_condition_tracking"]
@@ -186,9 +186,9 @@ func _ready():
 # Pairs each ally resource in State.party with its HUD container and fills the HUD with that ally's stats.
 func _build_party() -> void:
 	for ally_resource in State.party:
-		if not ALLY_CONTAINERS.has(ally_resource.id):
+		if not ALLY_CONTAINERS.has(ally_resource.index):
 			continue
-		var container: Control = get_node(ALLY_CONTAINERS[ally_resource.id])
+		var container: Control = get_node(ALLY_CONTAINERS[ally_resource.index])
 		var data: Node = container.get_node("PlayerPanel/PlayerData")
 		# AE's and Elizyka's containers name a few nodes differently, so check both names.
 		var member := {
@@ -441,7 +441,7 @@ func _next_ally() -> Dictionary:
 	living.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		if a["resource"].ERL != b["resource"].ERL:
 			return a["resource"].ERL > b["resource"].ERL
-		return a["resource"].id < b["resource"].id
+		return a["resource"].index < b["resource"].index
 	)
 	for member in living:
 		if member["resource"].turns == 0:
@@ -1352,6 +1352,13 @@ func _remove_vhm_debuff(fighter: Resource) -> void:
 func _is_accept(event: InputEvent) -> bool:
 	return event.is_action_pressed("ui_accept") or event.is_action_pressed("interact")
 
+# Only Z (interact) or Enter closes the reward box.
+func _is_reward_close(event: InputEvent) -> bool:
+	if event.is_action_pressed("interact"):
+		return true
+	var key := event as InputEventKey
+	return key != null and (key.keycode in [KEY_ENTER, KEY_KP_ENTER] or key.physical_keycode in [KEY_ENTER, KEY_KP_ENTER])
+
 # X (menu_back) or Esc (ui_cancel) backs out of a sub-panel.
 func _is_back(event: InputEvent) -> bool:
 	return event.is_action_pressed("menu_back") or event.is_action_pressed("ui_cancel")
@@ -1362,7 +1369,8 @@ func _input(event: InputEvent) -> void:
 		return
 
 	if _is_message_open():
-		if _is_accept(event):
+		var closes: bool = _is_reward_close(event) if $RewardBox.visible else _is_accept(event)
+		if closes:
 			var viewport := get_viewport()
 			if viewport == null:
 				return
@@ -1463,6 +1471,9 @@ func _is_message_open() -> bool:
 func _close_textbox(id: int, timed_out: bool) -> void:
 	if not _is_message_open() or (timed_out and id != textbox_id):
 		return
+	# The reward box never closes from a timer.
+	if timed_out and $RewardBox.visible:
+		return
 	if $CombatDialogue.visible:
 		$CombatDialogue.hide()
 		_restore_ally_containers()
@@ -1533,20 +1544,20 @@ func enemy_turn(chosen_enemy: Dictionary = {}):
 		if active_enemy["defeated"]:
 			_next_turn()
 			return
-	# The enemy attacks the standing ally with the highest AGR. Its id says which ally that is, so the exertion's
+	# The enemy attacks the standing ally with the highest AGR. Its index says which ally that is, so the exertion's
 	# conditions are applied to (or removed from) that ally's current_condition only, never the others'.
-	var target_id: int = _highest_agr_ally()["resource"].id
+	var target_index: int = _highest_agr_ally()["resource"].index
 	var attacked_ally: String = ""
-	if target_id == 0:
+	if target_index == 0:
 		attacked_ally = "res://scripts/res/allies/ae.tres"
-	elif target_id == 1:
+	elif target_index == 1:
 		attacked_ally = "res://scripts/res/allies/elizyka.tres"
-	elif target_id == 2:
+	elif target_index == 2:
 		attacked_ally = "res://scripts/res/allies/kletzt.tres"
-	elif target_id == 3:
+	elif target_index == 3:
 		attacked_ally = "res://scripts/res/allies/wilseffn.tres"
 	else:
-		push_error("An ally has id %d; allies' ids go from 0 to 3" % target_id)
+		push_error("An ally has index %d; allies' indexes go from 0 to 3" % target_index)
 		_next_turn()
 		return
 	var battle_over: bool = await _enemy_attack(attacked_ally)
@@ -1860,13 +1871,18 @@ func _announce_droppings() -> void:
 		lines.append("%s now owns %d %s" % [owner_name, owned[0], owned[1]])
 	if lines.is_empty():
 		return
+	# The reward box only closes from a key press, so input must be on while it's open, even if something
+	# (such as the devtool's instant victory) turned it off.
+	var had_input := is_processing_input()
+	set_process_input(true)
 	display_rewards(lines)
 	await textbox_closed
+	set_process_input(had_input)
 
 # Shows the reward box with one row per line. The IndividualMessages panel in the scene is the first row
 # and the template for the others, which are stacked straight below it. The box's height fits the rows,
 # with the same gap above the first row and below the last as the template has from the box's top border.
-# It closes like the text box, from the enter key or after TEXTBOX_AUTO_CLOSE_SECONDS.
+# Unlike the text box, it doesn't close by itself: only Z or Enter closes it (see _is_reward_close).
 func display_rewards(lines: Array) -> void:
 	var box: Panel = $RewardBox
 	var template: Control = $RewardBox/IndividualMessages
@@ -1889,7 +1905,8 @@ func display_rewards(lines: Array) -> void:
 	$Textbox.hide()
 	box.show()
 	_refresh_menu_selection()
-	_start_message_timer(TEXTBOX_AUTO_CLOSE_SECONDS)
+	# No auto-close timer; the new ID also stops an earlier message's timer from closing the box.
+	textbox_id += 1
 
 # Once every enemy is defeated, records the overworld enemy as beaten so it stays gone, and returns to the outside scene.
 func _win_battle() -> void:

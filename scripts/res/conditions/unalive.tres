@@ -6,6 +6,7 @@
 [resource]
 script = ExtResource("1_su8rs")
 effect_name = "UNALIVE"
+id = "con_unalive"
 icon = ExtResource("1_j57qt")
 icon_pos = "center"
 duration_type = "ENCOUNTER"

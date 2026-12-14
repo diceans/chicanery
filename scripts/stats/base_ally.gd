@@ -1,7 +1,11 @@
 extends Resource
 
 @export var name: String = "Ally"
-@export var id: int = 1
+# The party member ID, such as "player_ae".
+@export var id: String = ""
+# Where the ally stands in the party: 0 Æ, 1 Elizyka, 2 Klêtzt, 3 Wilseffn. The battle uses it for the HUD
+# containers, turn-order ties and targeting, and the pause menu for the character panels.
+@export var index: int = 1
 @export var texture: Texture = null
 @export var current_WN: float = 20
 @export var max_WN: float = 20

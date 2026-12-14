@@ -6,6 +6,7 @@
 [resource]
 script = ExtResource("1_ac661")
 effect_name = "EMPOISONED"
+id = "con_empoisoned"
 icon = ExtResource("2_kdvwi")
 icon_pos = "side"
 duration_turns = 5

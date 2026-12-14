@@ -30,7 +30,8 @@
 [resource]
 script = ExtResource("1_h12ia")
 name = "Æ"
-id = 0
+id = "player_ae"
+index = 0
 texture = ExtResource("2_farnt")
 current_WN = 60.0
 max_WN = 60.0

@@ -46,7 +46,7 @@ const TOAST_SECONDS := 1.5
 # On in editor runs, off in exported builds; [`] switches it either way.
 var dev_mode: bool = OS.has_feature("editor")
 
-# All 4 allies in id order. Held here so an ally left out of the lineup keeps its resource (and WN) loaded.
+# All 4 allies in index order. Held here so an ally left out of the lineup keeps its resource (and WN) loaded.
 var all_allies: Array[Resource] = []
 
 # Each party member's stats when the current battle started, for [P]. Resource -> {stat: value}.
@@ -68,7 +68,7 @@ var _toast_tween: Tween
 func _ready() -> void:
 	for ally_resource in State.party:
 		all_allies.append(ally_resource)
-	all_allies.sort_custom(func(a: Resource, b: Resource) -> bool: return a.id < b.id)
+	all_allies.sort_custom(func(a: Resource, b: Resource) -> bool: return a.index < b.index)
 	get_tree().node_added.connect(_on_node_added)
 	_build_overlay()
 
@@ -234,7 +234,7 @@ func _teleport(scene_path: String, place_name: String) -> void:
 
 # --- [9] [0] [-] [=] Party lineup ---------------------------------------------------------------------
 
-# The battle builds its party from State.party, so the lineup is the first `size` allies in id order.
+# The battle builds its party from State.party, so the lineup is the first `size` allies in index order.
 func _set_lineup(size: int) -> void:
 	if _require_overworld() == null:
 		return
@@ -505,10 +505,10 @@ func _hide_absent_allies(battle: Node) -> void:
 	var containers: Dictionary = battle.get_script().get_script_constant_map().get("ALLY_CONTAINERS", {})
 	var in_lineup: Array[int] = []
 	for ally_resource in State.party:
-		in_lineup.append(ally_resource.id)
-	for id in containers:
-		var container := battle.get_node_or_null(containers[id]) as CanvasItem
-		if container != null and id not in in_lineup:
+		in_lineup.append(ally_resource.index)
+	for index in containers:
+		var container := battle.get_node_or_null(containers[index]) as CanvasItem
+		if container != null and index not in in_lineup:
 			container.hide()
 
 # A test encounter just ended. The battle set State up to return AE to a real enemy, so that is undone

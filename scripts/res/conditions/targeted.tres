@@ -6,6 +6,7 @@
 [resource]
 script = ExtResource("1_fe4dn")
 effect_name = "TARGETED"
+id = "con_targeted"
 icon = ExtResource("2_0r8tu")
 icon_pos = "top"
 flat_modifiers = {
