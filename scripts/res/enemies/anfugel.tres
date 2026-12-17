@@ -15,6 +15,7 @@ texture = ExtResource("2_pkpdq")
 WN = 25.0
 VHM = 8.0
 ERL = 15.0
+can_reposition = true
 exertions = ["PINK", "PINK", "PINK", "ROCK", "STING"]
 exertions_list = {
 "PINK": ExtResource("3_o2llp"),

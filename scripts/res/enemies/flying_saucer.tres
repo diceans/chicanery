@@ -1,0 +1,28 @@
+[gd_resource type="Resource" format=3 uid="uid://cp63brbm81ven"]
+
+[ext_resource type="Resource" uid="uid://bnip3q5titd2h" path="res://scripts/res/articles/consumables/edibles/drake.tres" id="1_klvx6"]
+[ext_resource type="Resource" uid="uid://5j2n4sra8iyj" path="res://scripts/res/exertions/enemies/foin.tres" id="2_55c3m"]
+[ext_resource type="Resource" uid="uid://c7icwy5218bup" path="res://scripts/res/exertions/enemies/enkindle.tres" id="3_55c3m"]
+[ext_resource type="Script" uid="uid://fmpfei7rq57s" path="res://scripts/stats/base_enemy.gd" id="3_j7ck5"]
+[ext_resource type="Resource" uid="uid://c6gerl64num3i" path="res://scripts/res/exertions/enemies/abduct.tres" id="4_j7ck5"]
+[ext_resource type="Texture2D" uid="uid://dhix8ynehjhsg" path="res://assets/characters/npc/enemies/enemy_saucer_combat_sprite.png" id="4_ojw0x"]
+
+[resource]
+script = ExtResource("3_j7ck5")
+name = "Flying Saucer"
+id = "enemy_flying_saucer"
+texture = ExtResource("4_ojw0x")
+WN = 32.0
+VHM = 10.0
+ERL = 10.0
+can_reposition = true
+exertions = ["FOIN", "ENKINDLE", "ABDUCT"]
+exertions_list = {
+"ABDUCT": ExtResource("4_j7ck5"),
+"ENKINDLE": ExtResource("3_55c3m"),
+"FOIN": ExtResource("2_55c3m")
+}
+droppings = {
+"DEBRIS": 1,
+ExtResource("1_klvx6"): 3
+}

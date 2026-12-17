@@ -14,3 +14,4 @@ condition_add = {
 "UNALIVE": ExtResource("1_unali")
 }
 usage_limit = 1
+conditions_on_party = true

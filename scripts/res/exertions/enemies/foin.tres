@@ -1,0 +1,18 @@
+[gd_resource type="Resource" format=3 uid="uid://5j2n4sra8iyj"]
+
+[ext_resource type="Resource" uid="uid://kib6xx2wcf41" path="res://scripts/res/conditions/eroding.tres" id="1_g8ghm"]
+[ext_resource type="Script" uid="uid://f5fintxjub3a" path="res://scripts/stats/exertions_enemies.gd" id="2_6jqh1"]
+
+[resource]
+script = ExtResource("2_6jqh1")
+name = "FOIN"
+id = "exe_foin"
+category = "Enemy"
+delivery_type = "Kinetic"
+metric_changes = {
+"EM": 0.5
+}
+condition_add = {
+"ERODING": ExtResource("1_g8ghm")
+}
+usage_limit = 9999999

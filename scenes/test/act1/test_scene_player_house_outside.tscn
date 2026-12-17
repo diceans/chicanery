@@ -15,6 +15,7 @@
 [ext_resource type="PackedScene" uid="uid://p27dujolrsvj" path="res://scenes/characters/npc/misc/Nickel.tscn" id="11_06r44"]
 [ext_resource type="Resource" uid="uid://tgp2krn6bd8g" path="res://scripts/res/enemies/lignolus.tres" id="12_dvt0q"]
 [ext_resource type="PackedScene" uid="uid://53bowmrlb2l2" path="res://scenes/test/pause_menu/pause_menu.tscn" id="12_ufyy3"]
+[ext_resource type="Resource" uid="uid://cp63brbm81ven" path="res://scripts/res/enemies/flying_saucer.tres" id="14_xvft8"]
 [ext_resource type="PackedScene" uid="uid://d2rrwf73h4i7d" path="res://scenes/items/articles/hellshroom.tscn" id="15_dvt0q"]
 [ext_resource type="Script" uid="uid://7reu0jry1teh" path="res://scenes/test/transition/spawn_point.gd" id="sp_spawn"]
 
@@ -245,7 +246,7 @@ y_sort_enabled = true
 z_index = 1
 y_sort_enabled = true
 position = Vector2(-900, 1778)
-encounter_enemies = Array[Resource]([ExtResource("10_thssm"), ExtResource("10_thssm"), ExtResource("12_dvt0q"), ExtResource("12_dvt0q")])
+encounter_enemies = Array[Resource]([ExtResource("10_thssm"), ExtResource("10_thssm"), ExtResource("12_dvt0q"), ExtResource("14_xvft8")])
 
 [node name="Lignolus2" parent="Enemies/Lignoluses" unique_id=1502463436 instance=ExtResource("6_7w2d8")]
 z_index = 1

@@ -11,6 +11,7 @@ extends Resource
 @export var EM: float = 1
 @export var pi_ACM: float = 1
 @export var pi_tDIM: float = 1
+@export var can_reposition: bool
 @export var exertions: Array = []
 @export var exertions_list: Dictionary = {}
 @export var droppings: Dictionary = {}

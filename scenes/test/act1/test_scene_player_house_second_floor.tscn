@@ -3,8 +3,8 @@
 [ext_resource type="TileSet" uid="uid://c6agi25spf1nj" path="res://tilesets/secondfloor_tile_set.tres" id="1_yd57h"]
 [ext_resource type="PackedScene" uid="uid://q3bwpc78tutt" path="res://scenes/characters/ae/AE_placeholder.tscn" id="2_prlsu"]
 [ext_resource type="Script" uid="uid://d0p2nypqu2vnn" path="res://scenes/test/transition/transition_node.gd" id="3_f5yox"]
-[ext_resource type="Script" uid="uid://7reu0jry1teh" path="res://scenes/test/transition/spawn_point.gd" id="sp_spawn"]
 [ext_resource type="PackedScene" uid="uid://53bowmrlb2l2" path="res://scenes/test/pause_menu/pause_menu.tscn" id="4_prlsu"]
+[ext_resource type="Script" uid="uid://7reu0jry1teh" path="res://scenes/test/transition/spawn_point.gd" id="sp_spawn"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_i7okt"]
 size = Vector2(233.5, 52)

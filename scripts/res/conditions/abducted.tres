@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="StatusEffect" format=3 uid="uid://dhlsx2alr3fcg"]
+
+[ext_resource type="Script" uid="uid://ccoh04a0ph3n6" path="res://scripts/stats/status_effect.gd" id="1_fqlsi"]
+[ext_resource type="Texture2D" uid="uid://badhwrtwocak4" path="res://assets/misc/cond_placeholder.png" id="2_clm1q"]
+[ext_resource type="Resource" uid="uid://c1epkld6gejej" path="res://scripts/res/conditions/conflagrant.tres" id="3_post"]
+[ext_resource type="Resource" uid="uid://c8bcsj5qh0ea7" path="res://scripts/res/conditions/empoisoned.tres" id="4_post"]
+[ext_resource type="Resource" uid="uid://kib6xx2wcf41" path="res://scripts/res/conditions/eroding.tres" id="5_post"]
+[ext_resource type="Resource" uid="uid://bejyanef3f8hh" path="res://scripts/res/conditions/constricted.tres" id="6_post"]
+[ext_resource type="Resource" uid="uid://vmgjpr7fheks" path="res://scripts/res/conditions/targeted.tres" id="7_post"]
+
+[resource]
+script = ExtResource("1_fqlsi")
+effect_name = "ABDUCTED"
+id = "con_abducted"
+icon = ExtResource("2_clm1q")
+icon_pos = "side"
+duration_turns = 2
+flat_modifiers = {
+"AGR": 1
+}
+custom_properties = {
+"is_abducted": false,
+"post_abduction_conditions": [ExtResource("3_post"), ExtResource("4_post"), ExtResource("5_post"), ExtResource("6_post"), ExtResource("7_post")]
+}
+metadata/_custom_type_script = "uid://ccoh04a0ph3n6"

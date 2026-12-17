@@ -1,0 +1,16 @@
+[gd_resource type="Resource" format=3 uid="uid://c6gerl64num3i"]
+
+[ext_resource type="Resource" uid="uid://dhlsx2alr3fcg" path="res://scripts/res/conditions/abducted.tres" id="1_pqclw"]
+[ext_resource type="Script" uid="uid://f5fintxjub3a" path="res://scripts/stats/exertions_enemies.gd" id="2_k3iwx"]
+
+[resource]
+script = ExtResource("2_k3iwx")
+name = "ABDUCT"
+id = "exe_abduct"
+category = "Enemy"
+delivery_type = "Unavoidable"
+condition_add = {
+"ABDUCTED": ExtResource("1_pqclw")
+}
+cooldown = 5
+usage_limit = 9999999

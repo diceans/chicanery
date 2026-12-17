@@ -52,9 +52,14 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
 
 ## Battle (`scenes/test/battle/battle.gd`)
 
-- **Party and enemies.** The party comes from `State.party` (Æ, Elizyka, Klêtzt, Wilseffn). An encounter has up to 4 enemies, set by the overworld enemy's `encounter_enemies`.
+- **Party and enemies.** The party comes from `State.party` (Æ, Elizyka, Klêtzt, Wilseffn), in `index` order. An ally's `index` (0 Æ, 1 Elizyka, 2 Klêtzt, 3 Wilseffn) picks its HUD container and pause-menu panel, breaks turn-order ties and tells which ally an enemy hits. An encounter has up to 4 enemies, set by the overworld enemy's `encounter_enemies`. The enemies so far are Anfugel, Lignolus and the Flying Saucer.
 - **Turn order.** Allies and enemies share one queue ordered by **ERL**, highest first. Only a tie for the highest ERL is broken at random. Once everyone still standing has acted, a new round starts.
-- **Enemy targeting.** Enemies attack the standing ally with the highest **AGR**. Only a tie for the highest AGR is broken at random. A condition with an `"AGR"` flat modifier (such as *Targeted*, AGR 3) changes that ally's AGR while it is active.
+- **Enemy targeting.** Enemies attack the standing ally with the highest **AGR**. Only a tie for the highest AGR is broken at random. A condition with an `"AGR"` flat modifier (such as *Targeted*, AGR 3) changes that ally's AGR while it is active. Abducted allies can't be targeted; if every ally left is abducted, the enemy has no one to attack and its turn passes.
+- **Enemy repositioning.** Enemies with `can_reposition` (Anfugel, the Flying Saucer) move between slots, all sliding at the same time:
+  - After each enemy's turn, they are spread at random over the empty slots and the slots they are in, so each may move to an empty slot, swap with another, or stay.
+  - After an enemy dies, each moves to a random empty slot (one where no living enemy is).
+
+  Only the slots the battle uses count (a 1–2 enemy battle uses the first 3).
 - **Damage.** `DO = (VHM + EB) × EM × pi_ACM × DV`, where DV is a random 0.95–1.05.
 - **Ally actions**
   - **ASSAULT**: pick an enemy and hit it with a basic attack.
@@ -62,6 +67,7 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
     - Exertions cost **MT** (a negative price gives MT back) and can have cooldowns and usage limits.
     - Their descriptions show in the description panel.
     - The Mechanics and Imageries lists scroll.
+    - **FOREDOOM** kills the whole party, whoever uses it (its `conditions_on_party` gives its UNALIVE to every ally still in the fight), so the battle is lost.
   - **ARTICLE**: opens the article panel, with columns for **Edible** and **Tools** (both scroll). Each article shows its quantity, and its description shows in the description panel. Using an article currently only shows its name and ends the turn.
   - **BRACE**: applies *Bracing*.
 - **Enemy exertions** are rolled from the enemy's `exertions` list. A name listed more than once is more likely to be picked. Exertions on cooldown or past their usage limit are skipped.
@@ -76,6 +82,7 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
   | *Empoisoned* | Damage over time: a share of max WN each turn, at least 5 and at most 17. |
   | *Eroding* | Damage over time: 50% of current WN each turn. VHM is also lowered by 20% while it lasts. |
   | *Targeted* | Changes AGR to 3, so enemies go for this ally. |
+  | *Abducted* | Put on by the Flying Saucer's ABDUCT. Every other condition is removed. Like Disengaged, the ally is out of the fight (it can't be targeted and its turns are skipped), but it counts down on those turns and lasts 2 of them. When it ends the ally is returned, and a 50/50 roll decides whether it comes back with a random condition from Abducted's `post_abduction_conditions`. |
   | *Unalive* / *Disengaged* | Out of the battle for good (0 WN, or left with FORSAKE). |
 
   **Damage over time.** A condition deals damage if its `stat_multipliers` has either of these:
@@ -150,8 +157,8 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
 | `scripts/tile_manager.gd` | `TileManager` autoload: tile ownership, stepping, encounters, interaction |
 | `scripts/devtool.gd` | `Devtool` autoload: dev shortcuts |
 | `scripts/stats/` | `State` (global game state) and the resource scripts: allies, enemies, exertions, articles and conditions (`StatusEffect`), plus helpers for sorting exertions and articles |
-| `scripts/res/allies/` | Ally resources: stats, `exertions_list`, `articles_list` |
-| `scripts/res/enemies/` | Enemy resources |
+| `scripts/res/allies/` | Ally resources: `id`, `index`, stats, `exertions_list`, `articles_list` |
+| `scripts/res/enemies/` | Enemy resources (`id`, stats, exertions, droppings) |
 | `scripts/res/exertions/` | Exertion resources (`allies/`, `enemies/`) |
 | `scripts/res/articles/consumables/` | Article resources (`edibles/`, `tools/`), each with a `quantity` |
 | `scripts/res/conditions/` | Condition resources |
@@ -161,13 +168,16 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
 ## Adding content
 
 ### A new enemy
-1. Create an enemy resource in `scripts/res/enemies/` (see `anfugel.tres` / `lignolus.tres`). Give it WN, VHM, ERL, a texture, an `exertions_list` (name → exertion `.tres`) and an `exertions` roll list.
+1. Create an enemy resource in `scripts/res/enemies/` (see `anfugel.tres` / `lignolus.tres`). Give it an `id` starting with `enemy_` (such as `enemy_anfugel`), WN, VHM, ERL, a texture, an `exertions_list` (name → exertion `.tres`) and an `exertions` roll list.
 2. Optionally give it `droppings` (`{dropping: quantity}`, where a dropping is a name or an article `.tres`), collected when the battle is won.
-3. Place an enemy scene (such as `anfugel.tscn`) in an overworld scene. Set its `enemy_id`, and list the enemy resources it brings into battle (up to 4) in `encounter_enemies`.
+3. Optionally turn on `can_reposition` so it moves between slots (see Enemy repositioning).
+4. Place an enemy scene (such as `anfugel.tscn`) in an overworld scene. Set its `enemy_id`, and list the enemy resources it brings into battle (up to 4) in `encounter_enemies`.
 
 ### A new exertion
 1. Create a resource in `scripts/res/exertions/allies/` with the `exertions_allies.gd` script. Its `category` is `Standard`, `Mechanic` or `Imagery`. The file is named after its id without `exe_`.
 2. Add it to an ally's `exertions_list` as `"NAME": <the .tres>`.
+3. Set its `usage_limit` (use a large number such as `9999999` for no real limit). Without one it is 0, and the exertion can never be used. Enemy exertions (`exertions_enemies.gd`, in `scripts/res/exertions/enemies/`) need one too.
+4. Optional flags: `targets_enemy`, `hits_user`, `conditions_on_user`, and `conditions_on_party` (its conditions go to every ally still in the fight).
 
 ### A new article
 1. Create a resource in `scripts/res/articles/consumables/edibles/` or `tools/` with the `articles.gd` script. Its `category` is `Edible` or `Tool`, and `quantity` is how many the party starts with. The file is named after its id without `art_`.
@@ -178,5 +188,18 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
 1. Add an `Area2D` with a collision shape and the `transition_node.gd` script, and connect its `body_entered` signal to `_on_body_entered`. Set `target_scene`, and set `target_spawn` to the name of a spawn point in that scene (leave it empty for the scene's usual position).
 2. In the target scene, add a `Marker2D` with the `spawn_point.gd` script and that name (the house scenes keep theirs under `SpawnPoints`). Set `facing`, and place it at least a tile away from any door's trigger so Æ doesn't go straight back through. Æ lands on the tile the marker is on.
 
+### IDs
+Each resource has a string `id`, named by its kind:
+
+| Kind | `id` | Example |
+| --- | --- | --- |
+| Ally | `player_` + name | `player_ae`, `player_elizyka`, `player_kletzt`, `player_wilseffn` |
+| Enemy | `enemy_` + name | `enemy_anfugel` |
+| Condition | `con_` + name | `con_bracing` |
+| Exertion | `exe_` + name | `exe_inquire` (file `inquire.tres`) |
+| Article | `art_` + name | `art_hellshroom` (file `hellshroom.tres`) |
+
+Allies also have a numeric `index` (their place in the party), which is what the battle and pause menu use.
+
 ### A new condition
-Create a resource in `scripts/res/conditions/` with the `status_effect.gd` script. Set its `duration_type`, plus `duration_turns` and `tick_timing` if it lasts a number of turns. Set `icon_pos` to `side`, `center` or `top`. Stat changes go in `flat_modifiers` (for example `"AGR": 3`) or `stat_multipliers` (for example the damage-over-time and VHM factors above), and flags and settings in `custom_properties`.
+Create a resource in `scripts/res/conditions/` with the `status_effect.gd` script. Give it an `id` starting with `con_` (such as `con_bracing`). Set its `duration_type`, plus `duration_turns` and `tick_timing` if it lasts a number of turns. Set `icon_pos` to `side`, `center` or `top`. Stat changes go in `flat_modifiers` (for example `"AGR": 3`) or `stat_multipliers` (for example the damage-over-time and VHM factors above), and flags and settings in `custom_properties`.

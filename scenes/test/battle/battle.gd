@@ -90,8 +90,17 @@ const SMALL_LINEUP_SLOTS := 3
 # Values that belong to one enemy. They are copied into the variables below while that enemy is active,
 # the same way ALLY_CONDITION_KEYS works for allies.
 const ENEMY_STATE_KEYS := ["current_enemy_WN", "enemy_condition", "enemy_condition_turns_remaining"]
-# One entry per enemy slot, holding its resource copy, its nodes, its own values and whether it is defeated.
+# How long a repositioning enemy takes to slide into an empty slot.
+const ENEMY_REPOSITION_SECONDS := 0.3
+# One entry per enemy slot, holding its resource copy, its nodes, its own values, which slot it is in
+# ("slot", 0 to 3, left to right) and whether it is defeated.
 var enemies: Array[Dictionary] = []
+# Where each slot is (its panel's starting position), and which panel is in it now. Panels move between
+# slots when enemies reposition.
+var slot_positions: Array[Vector2] = []
+var slot_panels: Array[Control] = []
+# How many slots this battle uses, from the left (see SMALL_LINEUP_SLOTS). Enemies only reposition within them.
+var used_slot_count: int = 0
 # The entry of the enemy the battle is currently resolving: the one attacking, or the one being hit.
 # `enemy` above is its resource.
 var active_enemy: Dictionary = {}
@@ -240,6 +249,7 @@ func _build_party() -> void:
 # Each enemy gets its own duplicated resource so damage, conditions and cooldowns stay independent.
 func _build_enemies(lineup: Array[Resource]) -> void:
 	var slot_count: int = SMALL_LINEUP_SLOTS if lineup.size() <= SMALL_LINEUP_SIZE else ENEMY_SLOTS.size()
+	used_slot_count = slot_count
 	var slot_indices: Array = range(slot_count)
 	slot_indices.shuffle()
 
@@ -250,6 +260,8 @@ func _build_enemies(lineup: Array[Resource]) -> void:
 	# Iterate in left-to-right slot order so target selection moves cleanly across the screen.
 	for slot_index in range(ENEMY_SLOTS.size()):
 		var panel: Control = get_node(ENEMY_SLOTS[slot_index])
+		slot_positions.append(panel.position)
+		slot_panels.append(panel)
 		if not assigned.has(slot_index):
 			panel.hide()
 			continue
@@ -258,6 +270,7 @@ func _build_enemies(lineup: Array[Resource]) -> void:
 		var entry := {
 			"resource": enemy_resource,
 			"panel": panel,
+			"slot": slot_index,
 			"sprite": panel.get_node("Enemy"),
 			"bar": panel.get_node("ProgressBar"),
 			"damage_label": panel.get_node("Damage"),
@@ -503,10 +516,16 @@ func _start_ally_turn(next_ally: Dictionary) -> void:
 	# Conditions put on this ally during its previous turn count down normally from now on.
 	condition_fresh = false
 	secondary_condition_fresh = false
-	_tick_ally_conditions("TURN_START")
+	await _tick_ally_conditions_with_return("TURN_START")
 	$NamePanel/PlayerName.text = ally.name
 	if _has_condition("is_constricted"):
 		display_text("%s missed the beat." % ally.name)
+		await textbox_closed
+		_end_ally_turn()
+		return
+	# An abducted ally's turn is skipped, but ABDUCTED still counts down at its end.
+	if _abduction() != null:
+		display_text("%s is abducted." % ally.name)
 		await textbox_closed
 		_end_ally_turn()
 		return
@@ -525,7 +544,7 @@ func _end_ally_turn() -> void:
 	if not acting_ally.is_empty():
 		_select_ally(acting_ally)
 	if ally.current_WN > 0 and not active_ally["disengaged"]:
-		_tick_ally_conditions("TURN_END")
+		await _tick_ally_conditions_with_return("TURN_END")
 	_note_turn_completed(ally)
 	acting_ally = {}
 	ally.turns += 1
@@ -1172,6 +1191,65 @@ func _apply_disengaged() -> void:
 	active_ally["disengaged"] = true
 	_lock_out_active_ally(DISENGAGED_CONDITION_PATH)
 
+# Puts the active ally in ABDUCTED. Like DISENGAGED, the ally is out of the fight while it lasts: enemies can't
+# target it and its turns are skipped. Unlike DISENGAGED, it is a TURNS condition, so it still counts down on
+# those skipped turns, and the ally comes back once it ends (see _return_from_abduction). Every condition the
+# ally had is removed first, so ABDUCTED is its only one. (Applying an empty condition path would keep
+# damage-over-time conditions, BRACING and COUNTERING, so both slots are emptied directly instead.)
+func _apply_abducted(abducted: StatusEffect) -> void:
+	_clear_ally_slot(true)
+	_clear_ally_slot(false)
+	_put_ally_condition(abducted, true)
+	check_condition()
+
+# The active ally's ABDUCTED condition, or null if it isn't abducted.
+func _abduction() -> StatusEffect:
+	for status_effect in _active_conditions():
+		if status_effect.custom_properties.has("is_abducted"):
+			return status_effect
+	return null
+
+# Whether an ally (a party entry) is abducted right now.
+func _is_abducted(member: Dictionary) -> bool:
+	_store_active_ally()
+	for slot in [["condition", "condition_turns_remaining"], ["secondary_condition", "secondary_condition_turns_remaining"]]:
+		var status_effect: StatusEffect = member[slot[0]]
+		if status_effect != null and member[slot[1]] > 0 and status_effect.custom_properties.has("is_abducted"):
+			return true
+	return false
+
+# The allies enemies can attack: those still in the fight who aren't abducted.
+func _targetable_allies() -> Array[Dictionary]:
+	var targetable: Array[Dictionary] = []
+	for member in _living_allies():
+		if not _is_abducted(member):
+			targetable.append(member)
+	return targetable
+
+# Counts down the active ally's conditions (see _tick_ally_conditions). If that ends its ABDUCTED, the ally
+# is returned to the fight.
+func _tick_ally_conditions_with_return(timing: String) -> void:
+	var abduction := _abduction()
+	_tick_ally_conditions(timing)
+	if abduction != null and _abduction() == null and ally.current_WN > 0:
+		await _return_from_abduction(abduction)
+
+# Brings the active ally back once its ABDUCTED ends. A randf roll decides whether it comes back harmed: at
+# 0.5 or over, it gets a random condition (pick_random) from ABDUCTED's "post_abduction_conditions"; under
+# 0.5, it comes back with nothing.
+func _return_from_abduction(abduction: StatusEffect) -> void:
+	display_text("%s was returned." % ally.name)
+	await textbox_closed
+	var post_conditions: Array = abduction.custom_properties.get("post_abduction_conditions", [])
+	if post_conditions.is_empty():
+		return
+	if randf() >= 0.5:
+		var picked: StatusEffect = post_conditions.pick_random()
+		var returned := active_ally
+		_apply_ally_condition(picked, ally.resource_path, ally)
+		_select_ally(returned)
+		await _announce_condition(ally.name, picked)
+
 # Replaces every condition on the active ally with one that keeps it out of the battle, such as unalive
 # or disengaged. The condition never counts down, because allies out of the fight don't take turns.
 func _lock_out_active_ally(condition_path: String) -> void:
@@ -1544,6 +1622,16 @@ func enemy_turn(chosen_enemy: Dictionary = {}):
 		if active_enemy["defeated"]:
 			_next_turn()
 			return
+	# With every ally still in the fight abducted, there is nobody to attack, and the turn passes.
+	if _targetable_allies().is_empty():
+		display_text("%s has no one to attack" % enemy.name)
+		await textbox_closed
+		_advance_enemy_condition_turn()
+		_advance_cooldowns(active_enemy)
+		_note_turn_completed(enemy)
+		await _reposition_after_enemy_turn()
+		_next_turn()
+		return
 	# The enemy attacks the standing ally with the highest AGR. Its index says which ally that is, so the exertion's
 	# conditions are applied to (or removed from) that ally's current_condition only, never the others'.
 	var target_index: int = _highest_agr_ally()["resource"].index
@@ -1570,6 +1658,8 @@ func enemy_turn(chosen_enemy: Dictionary = {}):
 	if _living_allies().is_empty():
 		await _party_out_of_battle()
 		return
+	# Every enemy turn ends with the enemies that can reposition swapping places.
+	await _reposition_after_enemy_turn()
 	_next_turn()
 
 # Picks which standing ally the enemy attacks by AGR (aggro), the same way _next_turn picks who acts by ERL:
@@ -1577,7 +1667,7 @@ func enemy_turn(chosen_enemy: Dictionary = {}):
 # with the highest AGR is attacked; only when several share the highest AGR is one of them picked at random.
 func _highest_agr_ally() -> Dictionary:
 	var candidates: Array[Dictionary] = []
-	for member in _living_allies():
+	for member in _targetable_allies():
 		candidates.append({"entry": member, "agr": _ally_agr(member)})
 
 	var best_agr: float = candidates[0]["agr"]
@@ -1722,6 +1812,12 @@ func _apply_exertion_conditions(exertion: Resource, user: Resource, attacked_all
 			_apply_condition("", attacked_ally)
 		for status_effect: StatusEffect in exertion.condition_add.values():
 			_apply_ally_condition(status_effect, attacked_ally, ally)
+			if status_effect.custom_properties.has("is_abducted"):
+				display_text("%s was abducted." % ally.name)
+				await textbox_closed
+		return
+	if exertion.get("conditions_on_party"):
+		await _apply_party_conditions(exertion)
 		return
 	var on_enemy: bool = exertion.targets_enemy and not exertion.conditions_on_user
 	for status_effect: StatusEffect in exertion.condition_add.values():
@@ -1733,6 +1829,20 @@ func _apply_exertion_conditions(exertion: Resource, user: Resource, attacked_all
 		else:
 			_apply_ally_condition(status_effect, ally.resource_path, enemy if exertion.targets_enemy else ally)
 		await _announce_condition(enemy.name if on_enemy else ally.name, status_effect)
+
+# Gives an exertion's conditions to every ally still in the fight, the user included (conditions_on_party,
+# such as FOREDOOM's UNALIVE). The user is the active ally again afterwards.
+func _apply_party_conditions(exertion: Resource) -> void:
+	var user := active_ally
+	# Taken before any condition lands, since an ally made unalive drops out of _living_allies().
+	var members := _living_allies()
+	for status_effect: StatusEffect in exertion.condition_add.values():
+		for member in members:
+			if member["resource"].current_WN <= 0 or member["disengaged"]:
+				continue
+			_apply_ally_condition(status_effect, member["resource"].resource_path, user["resource"])
+			await _announce_condition(member["resource"].name, status_effect)
+	_select_ally(user)
 
 # Puts a condition on the ally whose resource file is ally_applied, through the process that condition uses.
 # exertion_target is the target of the exertion causing it (see _apply_condition).
@@ -1747,6 +1857,8 @@ func _apply_ally_condition(status_effect: StatusEffect, ally_applied: String, ex
 		_apply_player_damage(ceili(ally.current_WN))
 	elif properties.has("is_disengaged"):
 		_apply_disengaged()
+	elif properties.has("is_abducted"):
+		_apply_abducted(status_effect)
 	elif properties.has("is_countering"):
 		_apply_countering()
 	else:
@@ -1833,6 +1945,102 @@ func _enemy_defeated() -> void:
 	enemy_condition_turns_remaining = 0
 	enemy_condition_icon.hide()
 	await _play_enemy_animation(&"enemy_dead")
+	await _reposition_after_defeat()
+
+# The living enemies that can reposition (can_reposition), in random order.
+func _repositioning_enemies() -> Array[Dictionary]:
+	var repositioning_enemy: Array[Dictionary] = []
+	for entry in _living_enemies():
+		if entry["resource"].get("can_reposition"):
+			repositioning_enemy.append(entry)
+	repositioning_enemy.shuffle()
+	return repositioning_enemy
+
+# After each enemy's turn, the enemies that can reposition are spread at random over the empty slots and
+# the slots they are in. Each picks a random slot from that list, which is cut from it, so an enemy may
+# move into an empty slot, swap with another repositioning enemy, or stay where it is.
+func _reposition_after_enemy_turn() -> void:
+	var repositioning_enemy := _repositioning_enemies()
+	var open_slot_index := _empty_slot_indexes()
+	for entry in repositioning_enemy:
+		open_slot_index.append(entry["slot"])
+	await _move_enemies_to_slots(_assign_random_slots(repositioning_enemy, open_slot_index))
+
+# After an enemy dies, each enemy that can reposition moves to a random empty slot. Once none are left, the
+# rest stay put.
+func _reposition_after_defeat() -> void:
+	await _move_enemies_to_slots(_assign_random_slots(_repositioning_enemies(), _empty_slot_indexes()))
+
+# The slots the battle uses with no living enemy in them: their enemy was defeated, or the battle doesn't
+# put an enemy there.
+func _empty_slot_indexes() -> Array[int]:
+	var empty_slot_index: Array[int] = []
+	for slot_index in range(used_slot_count):
+		if _living_enemy_in_slot(slot_index).is_empty():
+			empty_slot_index.append(slot_index)
+	return empty_slot_index
+
+# Gives each enemy (already in random order) a random slot from slot_indexes, cutting each slot from the
+# list once it is taken so two enemies never get the same one. Enemies left over once the list runs out
+# get nothing and stay put. Returns [enemy entry, slot] pairs for _move_enemies_to_slots.
+func _assign_random_slots(repositioning_enemy: Array[Dictionary], slot_indexes: Array[int]) -> Array:
+	var moves: Array = []
+	for entry in repositioning_enemy:
+		if slot_indexes.is_empty():
+			break
+		var new_index := randi_range(0, slot_indexes.size() - 1)
+		moves.append([entry, slot_indexes[new_index]])
+		slot_indexes.remove_at(new_index)
+	return moves
+
+# The living enemy in a slot, or an empty dictionary if there isn't one.
+func _living_enemy_in_slot(slot_index: int) -> Dictionary:
+	for entry in enemies:
+		if entry["slot"] == slot_index and not entry["defeated"]:
+			return entry
+	return {}
+
+# Moves enemies into new slots, all at once. moves holds [enemy entry, slot] pairs. The panels left in the
+# slots they take (a defeated enemy's, or an unused one) move into the slots they leave, so no two panels
+# share a spot.
+func _move_enemies_to_slots(moves: Array) -> void:
+	var moving_panels: Array[Control] = []
+	var vacated: Array[int] = []
+	var taken: Array[int] = []
+	for move in moves:
+		moving_panels.append(move[0]["panel"])
+		vacated.append(move[0]["slot"])
+		taken.append(move[1])
+	var new_slot_panels: Array[Control] = slot_panels.duplicate()
+	var displaced: Array[Control] = []
+	for slot_index in taken:
+		if slot_panels[slot_index] not in moving_panels:
+			displaced.append(slot_panels[slot_index])
+	for move in moves:
+		new_slot_panels[move[1]] = move[0]["panel"]
+	var freed: Array[int] = []
+	for slot_index in vacated:
+		if slot_index not in taken:
+			freed.append(slot_index)
+	for i in range(displaced.size()):
+		new_slot_panels[freed[i]] = displaced[i]
+
+	slot_panels = new_slot_panels
+	var tween: Tween = null
+	for slot_index in range(slot_panels.size()):
+		var panel := slot_panels[slot_index]
+		for entry in enemies:
+			if entry["panel"] == panel:
+				entry["slot"] = slot_index
+		if panel.position == slot_positions[slot_index]:
+			continue
+		if tween == null:
+			tween = create_tween().set_parallel(true)
+		tween.tween_property(panel, "position", slot_positions[slot_index], ENEMY_REPOSITION_SECONDS)
+	# Keeps the enemy list in left-to-right slot order, which target selection goes by.
+	enemies.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["slot"] < b["slot"])
+	if tween != null:
+		await tween.finished
 
 # Adds every enemy's droppings ({dropping: quantity}) to what Æ owns, and returns the droppings gained, in
 # the order they were first found. A dropping is either a name (such as "DEBRIS"), counted in
