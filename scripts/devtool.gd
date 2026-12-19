@@ -24,6 +24,8 @@ extends Node
 #   [\]  Instant disengagement: every party member disengages      (combat)
 #   [`]  Dev mode on/off. Turning it off brings all 4 party members back.
 #
+# While dev mode is on, these keys are listed on screen (see KEY_LIST), from the moment the game starts.
+#
 # The keys are read by their position on a US keyboard, so they stay in the same place on other layouts.
 # Nothing happens while the game is paused (pause menu) or a blink transition is playing.
 
@@ -42,6 +44,30 @@ const TEST_ENCOUNTER_ID := &"devtool_test_encounter"
 const TEST_ENCOUNTER_TILE := Vector2i(-100000, -100000)
 
 const TOAST_SECONDS := 1.5
+
+# Every dev key as [key, what it does, where it works], listed on screen while dev mode is on.
+# Keep it in step with the list at the top of this file and with _input.
+const KEY_LIST: Array = [
+	["5", "Reset the game to its initial state", "overworld & combat"],
+	["6", "Respawn every overworld enemy", "overworld"],
+	["7", "Teleport to home_1 (the house's first floor)", "overworld"],
+	["8", "Teleport to the receptium (outside)", "overworld"],
+	["9", "Party lineup: Æ", "overworld"],
+	["0", "Party lineup: Æ + Elizyka", "overworld"],
+	["-", "Party lineup: Æ + Elizyka + Klêtzt", "overworld"],
+	["=", "Party lineup: Æ + Elizyka + Klêtzt + Wilseffn", "overworld"],
+	["Backspace", "Test encounter where AE is standing", "overworld"],
+	["T", "Fully restore the current party member's WN", "combat"],
+	["Y", "Fully restore the current party member's MT", "combat"],
+	["U", "Fully restore every party member's WN", "overworld & combat"],
+	["I", "Fully restore every party member's MT", "overworld & combat"],
+	["O", "Set the current party member's WN to 1", "combat"],
+	["P", "Reset the current encounter", "combat"],
+	["[", "Instant victory: every enemy is unalive", "combat"],
+	["]", "Instant death: every party member is unalive", "combat"],
+	["\\", "Instant disengagement: every party member disengages", "combat"],
+	["`", "Dev mode on/off (off brings all 4 party members back)", "anywhere"],
+]
 
 # On in editor runs, off in exported builds; [`] switches it either way.
 var dev_mode: bool = OS.has_feature("editor")
@@ -63,6 +89,7 @@ var _toast_layer: CanvasLayer
 var _mode_label: Label
 var _toast_label: Label
 var _toast_tween: Tween
+var _key_list_label: Label
 
 
 func _ready() -> void:
@@ -462,6 +489,7 @@ func _end_battle_controls(battle: Node) -> void:
 func _toggle_dev_mode() -> void:
 	dev_mode = not dev_mode
 	_mode_label.visible = dev_mode
+	_key_list_label.visible = dev_mode
 	if dev_mode:
 		_toast("Dev mode on")
 		return
@@ -592,6 +620,27 @@ func _build_overlay() -> void:
 	_toast_label.position = Vector2(12, 36)
 	_toast_label.modulate.a = 0.0
 	_toast_layer.add_child(_toast_label)
+
+	# The key list, under the toast, on a dark background so it reads over any scene. It is shown whenever
+	# dev mode is on, so it is already up when the game starts in the editor.
+	_key_list_label = _make_label(Color.WHITE)
+	_key_list_label.add_theme_font_size_override("font_size", 16)
+	var background := StyleBoxFlat.new()
+	background.bg_color = Color(0, 0, 0, 0.65)
+	background.set_content_margin_all(8)
+	background.set_corner_radius_all(4)
+	_key_list_label.add_theme_stylebox_override("normal", background)
+	_key_list_label.text = _key_list_text()
+	_key_list_label.position = Vector2(12, 66)
+	_key_list_label.visible = dev_mode
+	_toast_layer.add_child(_key_list_label)
+
+# The key list as text, one key per line: "[5]  Reset the game to its initial state  (overworld & combat)".
+func _key_list_text() -> String:
+	var lines: Array[String] = ["Dev keys:"]
+	for entry: Array in KEY_LIST:
+		lines.append("[%s]  %s  (%s)" % entry)
+	return "\n".join(lines)
 
 func _make_label(color: Color) -> Label:
 	var label := Label.new()

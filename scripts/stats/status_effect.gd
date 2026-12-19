@@ -4,8 +4,12 @@ class_name StatusEffect
 @export var effect_name: String = "Status"
 # The condition ID, such as "con_bracing".
 @export var id: String = ""
+@export var is_portrait: bool
+@export var is_icon_animated: bool
 @export var icon: Texture2D
+@export var animated_icon: SpriteFrames
 @export var icon_pos: String
+@export var portrait_replace: Dictionary
 # How long the condition lasts, with the docs' shorthand for each:
 #   TURNS (x[n]):                 until the affected completes its next duration_turns turns, skipped turns included.
 #   ROUND:                        until every fighter still in the battle has completed a turn since it was

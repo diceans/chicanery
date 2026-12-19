@@ -1,14 +1,23 @@
 [gd_resource type="Resource" script_class="StatusEffect" format=3 uid="uid://kib6xx2wcf41"]
 
 [ext_resource type="Script" uid="uid://ccoh04a0ph3n6" path="res://scripts/stats/status_effect.gd" id="1_n6nqc"]
-[ext_resource type="Texture2D" uid="uid://badhwrtwocak4" path="res://assets/misc/cond_placeholder.png" id="2_od6td"]
+[ext_resource type="Texture2D" uid="uid://dmp2ddn452hll" path="res://assets/characters/npc/allies/Condition Portraits/ae_portrait_eroding_test.png" id="2_mjv1v"]
+[ext_resource type="Texture2D" uid="uid://bam3iyb5tpv7a" path="res://assets/characters/npc/allies/Condition Portraits/elizyka_portrait_eroding_test.png" id="3_r4dyi"]
+[ext_resource type="Texture2D" uid="uid://b60qfs8s4brgn" path="res://assets/characters/npc/allies/Condition Portraits/kletzt_portrait_eroding_test.png" id="4_by1il"]
+[ext_resource type="Texture2D" uid="uid://r05qbq7tw8ps" path="res://assets/characters/npc/allies/Condition Portraits/wilseffn_portrait_eroding_test.png" id="5_4y4xs"]
 
 [resource]
 script = ExtResource("1_n6nqc")
 effect_name = "ERODING"
 id = "con_eroding"
-icon = ExtResource("2_od6td")
+is_portrait = true
 icon_pos = "side"
+portrait_replace = {
+0: ExtResource("2_mjv1v"),
+1: ExtResource("3_r4dyi"),
+2: ExtResource("4_by1il"),
+3: ExtResource("5_4y4xs")
+}
 duration_turns = 2
 stat_multipliers = {
 "extra_current_wn_factor": 0.5,

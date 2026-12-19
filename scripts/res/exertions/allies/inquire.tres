@@ -1,6 +1,11 @@
 [gd_resource type="Resource" format=3 uid="uid://d4f01so6bybmf"]
 
+[ext_resource type="Resource" uid="uid://6wchkbuvjdmx" path="res://scripts/res/enemies/anfugel.tres" id="1_l7d47"]
 [ext_resource type="Script" uid="uid://d11gjjegde4cl" path="res://scripts/stats/exertions_allies.gd" id="1_swyti"]
+[ext_resource type="Resource" uid="uid://tgp2krn6bd8g" path="res://scripts/res/enemies/lignolus.tres" id="2_2ssy4"]
+[ext_resource type="Resource" uid="uid://cp63brbm81ven" path="res://scripts/res/enemies/flying_saucer.tres" id="3_axqbq"]
+[ext_resource type="Texture2D" uid="uid://q77krs3skau6" path="res://assets/characters/ae/AE.png" id="4_ae"]
+[ext_resource type="Texture2D" uid="uid://dudk4kgi571d5" path="res://assets/characters/npc/allies/Elizyka.png" id="5_eliz"]
 
 [resource]
 script = ExtResource("1_swyti")
@@ -13,3 +18,48 @@ metric_changes = {
 "MT": 10
 }
 usage_limit = 9999999
+targets_enemy = true
+dialogue = {
+ExtResource("1_l7d47"): {
+{
+"Æ": ExtResource("4_ae")
+}: "What’s this bird?",
+{
+"Elizyka": ExtResource("5_eliz")
+}: "It’s an Anfugel.",
+{
+"Elizyka ": ExtResource("5_eliz")
+}: "Anfugels are generally harmless. They usually defend themselves by poking with their beaks.",
+{
+"Elizyka  ": ExtResource("5_eliz")
+}: "But they can also generate seismic waves powerful enough to stagger you when they dance."
+},
+ExtResource("2_2ssy4"): {
+{
+"Æ": ExtResource("4_ae")
+}: "What do you know about this thing?",
+{
+"Elizyka": ExtResource("5_eliz")
+}: "It’s a Lignolus. I see these guys every day.",
+{
+"Elizyka ": ExtResource("5_eliz")
+}: "They slap people and throw super smelly eggs. You’d have to shower continuously for a fortnight per egg.",
+{
+"Æ ": ExtResource("4_ae")
+}: "Eugh."
+},
+ExtResource("3_axqbq"): {
+{
+"Æ": ExtResource("4_ae")
+}: "Got any info on this thing…?",
+{
+"Elizyka": ExtResource("5_eliz")
+}: "That’s a Flying Saucer. You don’t wanna be near that thing.",
+{
+"Elizyka ": ExtResource("5_eliz")
+}: "It’s gonna pour some type of liquid that makes you burst into flames.",
+{
+"Elizyka  ": ExtResource("5_eliz")
+}: "Plus, I heard it also abducts people, and those who come back usually don’t survive for long."
+}
+}

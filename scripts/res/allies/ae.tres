@@ -11,6 +11,8 @@
 [ext_resource type="Resource" uid="uid://wckgqnf71p5f" path="res://scripts/res/exertions/allies/forsake.tres" id="9_w3xdw"]
 [ext_resource type="Resource" uid="uid://d4f01so6bybmf" path="res://scripts/res/exertions/allies/inquire.tres" id="10_3qdr7"]
 [ext_resource type="Resource" uid="uid://cwoovfgk5cpvb" path="res://scripts/res/exertions/allies/jest.tres" id="11_peqhq"]
+[ext_resource type="Texture2D" uid="uid://bb77jvcp2ov4f" path="res://assets/characters/npc/allies/Condition Portraits/ae_portrait_disengaged_test.png" id="16_y8msr"]
+[ext_resource type="Texture2D" uid="uid://dmp2ddn452hll" path="res://assets/characters/npc/allies/Condition Portraits/ae_portrait_eroding_test.png" id="17_uth11"]
 [ext_resource type="Resource" uid="uid://dbkfm65g23u7v" path="res://scripts/res/articles/consumables/tools/whistle.tres" id="art_1"]
 [ext_resource type="Resource" uid="uid://dbos0rtl2v5fm" path="res://scripts/res/articles/consumables/tools/decelsifier.tres" id="art_2"]
 [ext_resource type="Resource" uid="uid://bnip3q5titd2h" path="res://scripts/res/articles/consumables/edibles/drake.tres" id="art_3"]
@@ -33,6 +35,8 @@ name = "Æ"
 id = "player_ae"
 index = 0
 texture = ExtResource("2_farnt")
+disengaged_texture = ExtResource("16_y8msr")
+empoisoned_texture = ExtResource("17_uth11")
 current_WN = 60.0
 max_WN = 60.0
 current_MT = 90

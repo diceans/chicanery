@@ -7,6 +7,7 @@ extends Resource
 # containers, turn-order ties and targeting, and the pause menu for the character panels.
 @export var index: int = 1
 @export var texture: Texture = null
+@export var alt_texture: Texture = null
 @export var current_WN: float = 20
 @export var max_WN: float = 20
 @export var AGR: int = 2

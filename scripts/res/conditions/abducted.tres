@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="StatusEffect" format=3 uid="uid://dhlsx2alr3fcg"]
 
 [ext_resource type="Script" uid="uid://ccoh04a0ph3n6" path="res://scripts/stats/status_effect.gd" id="1_fqlsi"]
-[ext_resource type="Texture2D" uid="uid://badhwrtwocak4" path="res://assets/misc/cond_placeholder.png" id="2_clm1q"]
+[ext_resource type="Texture2D" uid="uid://badhwrtwocak4" path="res://assets/misc/conditions/cond_placeholder.png" id="2_clm1q"]
 [ext_resource type="Resource" uid="uid://c1epkld6gejej" path="res://scripts/res/conditions/conflagrant.tres" id="3_post"]
 [ext_resource type="Resource" uid="uid://c8bcsj5qh0ea7" path="res://scripts/res/conditions/empoisoned.tres" id="4_post"]
 [ext_resource type="Resource" uid="uid://kib6xx2wcf41" path="res://scripts/res/conditions/eroding.tres" id="5_post"]
@@ -12,6 +12,7 @@
 script = ExtResource("1_fqlsi")
 effect_name = "ABDUCTED"
 id = "con_abducted"
+is_icon = true
 icon = ExtResource("2_clm1q")
 icon_pos = "side"
 duration_turns = 2

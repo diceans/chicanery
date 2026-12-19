@@ -1,20 +1,28 @@
 [gd_resource type="Resource" script_class="StatusEffect" format=3 uid="uid://e1lgkj6dvbxs"]
 
 [ext_resource type="Script" uid="uid://ccoh04a0ph3n6" path="res://scripts/stats/status_effect.gd" id="1_7n82g"]
-[ext_resource type="Texture2D" uid="uid://4e4o8nj046h5" path="res://assets/misc/disengaged.png" id="1_gwtql"]
+[ext_resource type="Texture2D" uid="uid://bb77jvcp2ov4f" path="res://assets/characters/npc/allies/Condition Portraits/ae_portrait_disengaged_test.png" id="2_e1s16"]
+[ext_resource type="Texture2D" uid="uid://bpyycae66xi8w" path="res://assets/characters/npc/allies/Condition Portraits/elizyka_portrait_disengaged_test.png" id="3_ecnp6"]
+[ext_resource type="Texture2D" uid="uid://dw5xkws3cm7w0" path="res://assets/characters/npc/allies/Condition Portraits/kletzt_portrait_disengaged_test.png" id="4_yef0i"]
+[ext_resource type="Texture2D" uid="uid://bfpjmwjqd4v3a" path="res://assets/characters/npc/allies/Condition Portraits/wilseffn_portrait_disengaged_test.png" id="5_4yg66"]
 
 [resource]
 script = ExtResource("1_7n82g")
 effect_name = "DISENGAGED"
 id = "con_disengaged"
-icon = ExtResource("1_gwtql")
+is_portrait = true
 icon_pos = "center"
+portrait_replace = {
+0: ExtResource("2_e1s16"),
+1: ExtResource("3_ecnp6"),
+2: ExtResource("4_yef0i"),
+3: ExtResource("5_4yg66")
+}
 duration_type = "ENCOUNTER"
 flat_modifiers = {
 "AGR": 1
 }
 custom_properties = {
-"is_disengaged": false,
-"portrait_opacity": 0.3
+"is_disengaged": false
 }
 metadata/_custom_type_script = "uid://ccoh04a0ph3n6"

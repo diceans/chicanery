@@ -41,6 +41,8 @@ var article_scroll: Array = [0, 0]
 const ALL_ALLY_CONTAINERS := ["AeContainer", "Elizyka", "Kletzt", "Wilseffn"]
 # Each ally container's starting position and visibility, restored when the exertion panel closes.
 var ally_container_layouts: Dictionary = {}
+# The visible-pixel area of each animated condition icon, as [SpriteFrames, animation name]: Rect2 (see _animated_icon_used_rect).
+var _animated_icon_rects: Dictionary = {}
 # Each menu button's original normal style and its highlighted copy.
 var menu_button_styles: Dictionary = {}
 const HIGHLIGHT_COLOR := Color(1, 1, 1, 0.25)
@@ -66,6 +68,9 @@ var vhm_debuffs: Dictionary = {}
 const TEXTBOX_AUTO_CLOSE_SECONDS := 2.0
 var textbox_id: int = 0
 const ENEMY_DAMAGE_OFFSET := Vector2(0, 0)
+# Where a WN gain floats over an enemy, from the centre of its sprite: below and right of the damage numbers,
+# the way AE's Addition label sits below and right of its Damage label.
+const ENEMY_ADDITION_OFFSET := Vector2(23, 40)
 const UNALIVE_CONDITION_PATH := "res://scripts/res/conditions/unalive.tres"
 const DISENGAGED_CONDITION_PATH := "res://scripts/res/conditions/disengaged.tres"
 const DISENGAGED_ANNOUNCEMENTS: Array[String] = [
@@ -115,6 +120,14 @@ var selecting_target: bool = false
 var target_index: int = 0
 # What to do once a target is confirmed, such as resolving ASSAULT on it.
 var target_action: Callable
+# Target selection for an article: the arrow shows over the chosen enemy, or in the top right corner of the
+# chosen ally's panel, and the target's name is in EnemyNamePanel. Its targets are the enemies (if it
+# targets_enemy) by index, then the allies (targets_self, targets_ally) by index; left and right move through
+# them all, wrapping from the last enemy to the first ally and from the last ally to the first enemy.
+var selecting_article_target: bool = false
+var article_targets: Array[Dictionary] = []
+var article_target_index: int = 0
+var article_in_use: Resource = null
 # COUNTERING lasts until the start of the ally's next turn. If an enemy hits
 # that ally, the ally takes no damage and hits back for COUNTER_FACTOR of the enemy's damage output.
 const COUNTERING_CONDITION_PATH := "res://scripts/res/conditions/countering.tres"
@@ -194,6 +207,13 @@ func _ready():
 
 # Pairs each ally resource in State.party with its HUD container and fills the HUD with that ally's stats.
 func _build_party() -> void:
+	# Every container's Condition label, Addition label and target arrow start hidden, including those of
+	# allies not in the party.
+	for container_path: String in ALLY_CONTAINERS.values():
+		for node_name in ["Condition", "Addition", "Arrow"]:
+			get_node(container_path).get_node(node_name).visible = false
+	# Articles used up last battle (not reusable) can be used again.
+	_enable_articles()
 	for ally_resource in State.party:
 		if not ALLY_CONTAINERS.has(ally_resource.index):
 			continue
@@ -205,6 +225,13 @@ func _build_party() -> void:
 			"container": container,
 			"portrait": _first_existing_node(container, ["Portrait", "TextureRect"]),
 			"damage_label": _first_existing_node(container, ["Damage", "Damage2"]),
+			# Floats up the WN the ally gains from articles and exertions, like damage_label does for WN lost.
+			"addition_label": container.get_node("Addition"),
+			# Shown in the top right corner while the ally is picked as an article's target.
+			"arrow": container.get_node("Arrow"),
+			# The Condition label over the portrait, which the name of each condition put on floats up from.
+			# (Not the HUD's condition name, which is condition_label.)
+			"condition_float_label": container.get_node("Condition"),
 			# Conditions whose icon_pos is "side" fill these in order; "center" ones use CenterCondition, and
 			# "top" ones (such as TARGETED) TopCondition, above the portrait.
 			"side_condition_icons": [container.get_node("SideCondition"), container.get_node("SideCondition2")],
@@ -232,6 +259,8 @@ func _build_party() -> void:
 			"disengaged": false,
 		}
 		ally_resource.turns = 0
+		# A battle starts with no conditions, so every ally starts with its own portrait.
+		ally_resource.alt_texture = null
 		if ally_resource.texture != null:
 			member["portrait"].texture = ally_resource.texture
 		member["damage_label"].visible = false
@@ -260,6 +289,8 @@ func _build_enemies(lineup: Array[Resource]) -> void:
 	# Iterate in left-to-right slot order so target selection moves cleanly across the screen.
 	for slot_index in range(ENEMY_SLOTS.size()):
 		var panel: Control = get_node(ENEMY_SLOTS[slot_index])
+		# The Condition label stays hidden; a copy of it floats up when the enemy is given a condition.
+		panel.get_node("Condition").visible = false
 		slot_positions.append(panel.position)
 		slot_panels.append(panel)
 		if not assigned.has(slot_index):
@@ -274,6 +305,8 @@ func _build_enemies(lineup: Array[Resource]) -> void:
 			"sprite": panel.get_node("Enemy"),
 			"bar": panel.get_node("ProgressBar"),
 			"damage_label": panel.get_node("Damage"),
+			"addition_label": panel.get_node("Addition"),
+			"condition_float_label": panel.get_node("Condition"),
 			"condition_icon": panel.get_node("ConditionIcon"),
 			"arrow": panel.get_node("Arrow"),
 			"current_enemy_WN": enemy_resource.WN,
@@ -289,6 +322,8 @@ func _build_enemies(lineup: Array[Resource]) -> void:
 		set_WN(entry["bar"], enemy_resource.WN, enemy_resource.WN)
 		# The Damage label stays in place, invisible; a copy of it floats up when the enemy is hit.
 		entry["damage_label"].modulate.a = 0.0
+		# The same for the Addition label, when the enemy gains WN (such as from a DRAKE).
+		entry["addition_label"].modulate.a = 0.0
 		entry["arrow"].hide()
 		var icon_slot: TextureRect = entry["condition_icon"]
 		icon_slot.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -560,6 +595,8 @@ func _load_ally_menus() -> void:
 	exertion_columns[1] = _build_exertion_rows($ExertPanel/Mechanics, exertions[1])
 	exertion_columns[2] = _build_exertion_rows($ExertPanel/Imageries, exertions[2])
 	exertion_buttons = exertion_columns[exertion_column]
+	# Sorted again each turn, so the rows show the quantities left after articles used earlier in the battle.
+	active_ally["articles"] = Articles.sort_articles(ally.articles_list)
 	var articles: Array = active_ally["articles"]
 	article_columns[0] = _build_article_rows($ArticlePanel/Edible, articles[0])
 	article_columns[1] = _build_article_rows($ArticlePanel/Tools, articles[1])
@@ -614,6 +651,10 @@ func _build_article_rows(panel: Control, articles: Array) -> Array[Button]:
 		row.get_node("Name").text = pair[0]
 		row.get_node("Quantity").text = str(pair[1])
 		row.set_meta("article_name", pair[0])
+		# An article that can't be used (see _article_unavailable_reason) is dimmed: one with none left, or one
+		# that isn't reusable after its first use, until the battle ends.
+		var article: Resource = ally.articles_list.get(pair[0])
+		row.modulate.a = 0.5 if article != null and not _article_unavailable_reason(article).is_empty() else 1.0
 		row.pressed.connect(_on_article_used.bind(pair[0]))
 		panel.add_child(row)
 		_register_menu_button(row)
@@ -762,13 +803,13 @@ func _update_exertion_description(selected_index: int) -> void:
 	var exertion_name: String = exertion_buttons[selected_index].get_meta("exertion_name", "")
 	Exertions.show_descriptions($DescriptionPanel, ally.exertions_list.get(exertion_name))
 
-# Shows the highlighted article's description in the description panel. Article descriptions are flavour
-# lines, so they go in FlavourText; Description stays empty, since articles don't do anything yet.
+# Shows the highlighted article in the description panel: its description (a flavour line) in FlavourText,
+# and what it does (its effect) in Description, the panel's second label.
 func _update_article_description(selected_index: int) -> void:
 	var article_name: String = article_buttons[selected_index].get_meta("article_name", "")
 	var article: Resource = ally.articles_list.get(article_name)
 	$DescriptionPanel/FlavourText.text = article.description if article != null else ""
-	$DescriptionPanel/Description.text = ""
+	$DescriptionPanel/Description.text = article.effect if article != null else ""
 
 # Updates an enemy progress bar and its numeric label, hiding the label once the enemy is defeated.
 func set_WN(progress_bar, WN, max_WN):
@@ -853,6 +894,67 @@ func _show_enemy_damage(amount: int) -> void:
 		floating_label.queue_free()
 	)
 
+# Floats the WN an ally just gained ("+40") up from its Addition label and fades it out over a second, the
+# same way the damage label floats in _apply_player_damage. The Addition label stays hidden as the template
+# and a copy is floated each time, so it can show while a damage number is still floating.
+func _show_ally_addition(member: Dictionary, amount: int) -> void:
+	if amount <= 0:
+		return
+	var addition_label: Label = member["addition_label"]
+	var floating_label := addition_label.duplicate() as Label
+	floating_label.name = "AdditionFloat"
+	floating_label.text = "+%d" % amount
+	floating_label.visible = true
+	floating_label.modulate.a = 1.0
+	member["container"].add_child(floating_label)
+	floating_label.position = addition_label.position
+	var tween := create_tween()
+	tween.tween_property(floating_label, "position", floating_label.position + Vector2(0, -24), 1.0)
+	tween.parallel().tween_property(floating_label, "modulate:a", 0.0, 1.0)
+	tween.finished.connect(func() -> void:
+		floating_label.queue_free()
+	)
+
+# Floats the WN an enemy just gained over it, the same way _show_enemy_damage floats the damage it takes:
+# a copy of its Addition label floats up from the battle root, a little below and right of where damage shows.
+func _show_enemy_addition(entry: Dictionary, amount: int) -> void:
+	if amount <= 0:
+		return
+	var addition_label: Label = entry["addition_label"]
+	var floating_label := addition_label.duplicate() as Label
+	floating_label.name = "EnemyAdditionFloat"
+	floating_label.text = "+%d" % amount
+	floating_label.modulate.a = 1.0
+	add_child(floating_label)
+	floating_label.size = addition_label.size
+	var enemy_rect: Rect2 = entry["sprite"].get_global_rect()
+	floating_label.global_position = enemy_rect.get_center() - floating_label.size * 0.5 + ENEMY_ADDITION_OFFSET
+	var tween := create_tween()
+	tween.tween_property(floating_label, "position", floating_label.position + Vector2(0, -24), 1.0)
+	tween.parallel().tween_property(floating_label, "modulate:a", 0.0, 1.0)
+	tween.finished.connect(func() -> void:
+		floating_label.queue_free()
+	)
+
+# Gives an ally WN, up to its max WN, and floats the WN it actually gained. Returns that amount.
+func _restore_ally_wn(member: Dictionary, amount: float) -> int:
+	var ally_resource: Resource = member["resource"]
+	var before: float = ally_resource.current_WN
+	ally_resource.current_WN = minf(ally_resource.max_WN, before + amount)
+	var gained := int(ally_resource.current_WN - before)
+	_update_ally_stats(member)
+	_show_ally_addition(member, gained)
+	return gained
+
+# Gives the active enemy WN, up to its max WN, and floats the WN it actually gained. Returns that amount.
+func _restore_enemy_wn(amount: float) -> int:
+	var before: int = int(current_enemy_WN)
+	current_enemy_WN = mini(int(enemy.WN), before + roundi(amount))
+	var gained: int = int(current_enemy_WN) - before
+	set_WN(active_enemy["bar"], current_enemy_WN, enemy.WN)
+	_show_enemy_addition(active_enemy, gained)
+	return gained
+
 # Takes WN off the active enemy, updates its bar and floats the damage number over it.
 func _apply_enemy_damage(amount: int) -> void:
 	if amount <= 0:
@@ -875,6 +977,34 @@ func _apply_enemy_condition(condition_path: String) -> void:
 	enemy_condition = status_effect
 	enemy_condition_turns_remaining = _starting_turns(enemy_condition)
 	_check_enemy_condition()
+	_float_condition_label(active_enemy["condition_float_label"], status_effect)
+
+# Floats a condition's name up from a fighter's Condition label and fades it out over a second, the same way the
+# damage numbers float (see _apply_player_damage). The Condition label itself stays hidden as the template and a
+# copy of it is floated each time, so conditions put on together (such as one and the condition it afflicts) each
+# get their own, each starting one line below the ones still floating.
+func _float_condition_label(condition_label: Label, status_effect: StatusEffect) -> void:
+	if condition_label == null or status_effect == null:
+		return
+	var holder := condition_label.get_parent()
+	var still_floating := 0
+	for child in holder.get_children():
+		if child.has_meta("condition_float"):
+			still_floating += 1
+	var floating_label := condition_label.duplicate() as Label
+	floating_label.name = "ConditionFloat"
+	floating_label.set_meta("condition_float", true)
+	floating_label.text = status_effect.effect_name.strip_edges()
+	floating_label.visible = true
+	floating_label.modulate.a = 1.0
+	holder.add_child(floating_label)
+	floating_label.position = condition_label.position + Vector2(0, condition_label.size.y * still_floating)
+	var tween := create_tween()
+	tween.tween_property(floating_label, "position", floating_label.position + Vector2(0, -24), 1.0)
+	tween.parallel().tween_property(floating_label, "modulate:a", 0.0, 1.0)
+	tween.finished.connect(func() -> void:
+		floating_label.queue_free()
+	)
 
 # Shows the active enemy's condition icon in its ConditionIcon slot, or clears the condition once it has run out.
 func _check_enemy_condition() -> void:
@@ -927,10 +1057,12 @@ func _apply_condition(condition_path: String, ally_applied: String, exertion_tar
 		if condition != null and not condition.custom_properties.get("is_restricted", false):
 			_put_ally_condition(bracing_effect, false)
 			check_condition()
+			_float_condition_label(active_ally["condition_float_label"], bracing_effect)
 			return
 		if condition == null:
 			_put_ally_condition(bracing_effect, true)
 			check_condition()
+			_float_condition_label(active_ally["condition_float_label"], bracing_effect)
 			return
 
 	# An exertion without conditions clears the main condition, except ones that deal damage over time
@@ -956,13 +1088,17 @@ func _apply_condition(condition_path: String, ally_applied: String, exertion_tar
 		secondary_condition_fresh = condition_fresh
 		secondary_condition_tracking = condition_tracking
 	_put_ally_condition(new_condition, true, _tracking_for(new_condition, exertion_target))
+	var floating: Array[StatusEffect] = [new_condition]
 	# Conditions it afflicts (>e) take the second slot and last until it ends.
 	for linked in new_condition.afflicts:
 		if secondary_condition != null:
 			push_warning("%s has no free condition slot for %s, which %s afflicts" % [ally.name, linked.effect_name, new_condition.effect_name])
 			break
 		_put_ally_condition(linked, false, {"source": new_condition})
+		floating.append(linked)
 	check_condition()
+	for status_effect in floating:
+		_float_condition_label(active_ally["condition_float_label"], status_effect)
 
 # Finds the party entry of the ally whose resource file is ally_applied.
 func _party_member_for(ally_applied: String) -> Dictionary:
@@ -988,10 +1124,13 @@ func _record_current_conditions() -> void:
 		recorded[status_effect.effect_name] = status_effect.resource_path
 	ally.current_condition = recorded
 
-# Clears every ally's current_condition when the battle ends, since conditions don't carry over between battles.
+# Clears every ally's current_condition and alt_texture when the battle ends, since conditions don't carry over between battles.
 func _clear_recorded_conditions() -> void:
 	for ally_resource in State.party:
 		ally_resource.current_condition = {}
+		ally_resource.alt_texture = null
+	# Articles used up this battle (not reusable) can be used again in the next one.
+	_enable_articles()
 
 # Whether the active ally is the one whose turn it is.
 func _is_acting_ally() -> bool:
@@ -1156,6 +1295,7 @@ func _apply_countering() -> void:
 		return
 	_put_ally_condition(countering_effect, condition == null)
 	check_condition()
+	_float_condition_label(active_ally["condition_float_label"], countering_effect)
 
 # Whether the active ally is COUNTERING, in either condition slot.
 func _is_countering() -> bool:
@@ -1201,6 +1341,7 @@ func _apply_abducted(abducted: StatusEffect) -> void:
 	_clear_ally_slot(false)
 	_put_ally_condition(abducted, true)
 	check_condition()
+	_float_condition_label(active_ally["condition_float_label"], abducted)
 
 # The active ally's ABDUCTED condition, or null if it isn't abducted.
 func _abduction() -> StatusEffect:
@@ -1260,6 +1401,7 @@ func _lock_out_active_ally(condition_path: String) -> void:
 	_clear_ally_slot(false)
 	_put_ally_condition(lock_out, true)
 	check_condition()
+	_float_condition_label(active_ally["condition_float_label"], lock_out)
 
 # Refreshes the active ally's condition name and icons, and records its conditions in its
 # current_condition. Whether that ally can act while constricted is decided when its turn starts, in _start_ally_turn.
@@ -1287,7 +1429,7 @@ func check_condition() -> void:
 	_record_current_conditions()
 	_sync_vhm_debuff(ally, _active_conditions())
 	_show_condition_icons()
-	_update_portrait_opacity()
+	_update_condition_portrait()
 	_refresh_menu_selection()
 
 # The conditions currently on the active ally: its main condition, then its second one.
@@ -1299,15 +1441,39 @@ func _active_conditions() -> Array[StatusEffect]:
 			active.append(secondary_condition)
 	return active
 
-# Fades the active ally'ss portrait while it has a condition with a "portrait_opacity" custom property,
-# such as DISENGAGED (0.3). With several, the lowest opacity is used; with none, the portrait is fully opaque.
-func _update_portrait_opacity() -> void:
-	var opacity := 1.0
+# Whether a condition's indicator is a portrait replacement: is_portrait is ticked and portrait_replace has
+# portraits in it (keyed by ally index). If it is ticked but empty, the ally keeps its own portrait.
+func _is_condition_portrait(status_effect: StatusEffect) -> bool:
+	if status_effect == null or not status_effect.is_portrait:
+		return false
+	if status_effect.portrait_replace.is_empty():
+		push_warning("%s has is_portrait ticked but no portrait_replace portraits, so the portrait isn't replaced" % status_effect.effect_name)
+		return false
+	return true
+
+# Puts the portrait a condition assigns to an ally into that ally's alt_texture, picked from the condition's
+# portrait_replace by the ally's index. With no condition (null), or none for this ally, alt_texture is cleared.
+func _set_alt_texture(ally_resource: Resource, status_effect: StatusEffect) -> void:
+	ally_resource.alt_texture = null
+	if status_effect == null:
+		return
+	var alt_portrait: Texture = status_effect.portrait_replace.get(ally_resource.index)
+	if alt_portrait == null:
+		push_warning("%s has no portrait in portrait_replace for %s (index %d)" % [status_effect.effect_name, ally_resource.name, ally_resource.index])
+		return
+	ally_resource.alt_texture = alt_portrait
+
+# Shows the active ally's alt portrait while it has a portrait condition (such as ERODING or DISENGAGED), and its
+# own portrait again once that condition has ended. With two portrait conditions, the main one's is used.
+func _update_condition_portrait() -> void:
+	var portrait_condition: StatusEffect = null
 	for status_effect in _active_conditions():
-		if status_effect.custom_properties.has("portrait_opacity"):
-			opacity = min(opacity, float(status_effect.custom_properties["portrait_opacity"]))
+		if _is_condition_portrait(status_effect):
+			portrait_condition = status_effect
+			break
+	_set_alt_texture(ally, portrait_condition)
 	var portrait: TextureRect = active_ally["portrait"]
-	portrait.modulate.a = opacity
+	portrait.texture = ally.alt_texture if ally.alt_texture != null else ally.texture
 
 # Shows the active ally's condition icons in the slots their icon_pos asks for. "center" conditions
 # (UNALIVE, DISENGAGED) go in CenterCondition; "top" conditions (TARGETED) go in TopCondition, above the
@@ -1336,11 +1502,17 @@ func _show_condition_icons() -> void:
 			side_index += 1
 
 # Puts a status effect's sprite, trimmed to its visible pixels, into the given icon slot and shows it.
+#
+# A condition whose icon is animated (see _is_condition_icon_animated) plays its animated_icon in the slot instead.
 func _condition_icon_for_status(icon_slot: TextureRect, status_effect: StatusEffect) -> void:
 	if icon_slot == null or status_effect == null:
 		if icon_slot != null:
 			icon_slot.hide()
 		return
+	if _is_condition_icon_animated(status_effect):
+		_play_animated_condition_icon(icon_slot, status_effect.animated_icon)
+		return
+	_stop_animated_condition_icon(icon_slot)
 	if status_effect.icon == null:
 		icon_slot.hide()
 		return
@@ -1354,6 +1526,73 @@ func _condition_icon_for_status(icon_slot: TextureRect, status_effect: StatusEff
 	icon_texture.region = Rect2(icon_image.get_used_rect())
 	icon_slot.texture = icon_texture
 	icon_slot.show()
+
+# Whether a condition's icon is animated: is_icon_animated is ticked and animated_icon has an animation with
+# frames in it. If it is ticked but there is nothing to play, the static icon is shown instead.
+func _is_condition_icon_animated(status_effect: StatusEffect) -> bool:
+	if status_effect == null or not status_effect.is_icon_animated:
+		return false
+	if _condition_icon_animation(status_effect.animated_icon) == &"":
+		push_warning("%s has is_icon_animated ticked but no animated_icon frames, so its static icon is shown" % status_effect.effect_name)
+		return false
+	return true
+
+# The animation an animated condition icon plays: the first one in its SpriteFrames that has frames, or &"" if none does.
+func _condition_icon_animation(frames: SpriteFrames) -> StringName:
+	if frames == null:
+		return &""
+	for animation_name in frames.get_animation_names():
+		if frames.get_frame_count(animation_name) > 0:
+			return animation_name
+	return &""
+
+# Plays an animated condition icon in an icon slot. The animation plays on an AnimatedSprite2D inside the slot
+# (made the first time it is needed), scaled so its visible pixels fit the slot, the way static icons are trimmed.
+func _play_animated_condition_icon(icon_slot: TextureRect, frames: SpriteFrames) -> void:
+	var animated_icon := icon_slot.get_node_or_null("AnimatedIcon") as AnimatedSprite2D
+	if animated_icon == null:
+		animated_icon = AnimatedSprite2D.new()
+		animated_icon.name = "AnimatedIcon"
+		icon_slot.add_child(animated_icon)
+	icon_slot.texture = null
+	var animation_name := _condition_icon_animation(frames)
+	var used_rect := _animated_icon_used_rect(frames, animation_name)
+	animated_icon.centered = false
+	var fit := minf(icon_slot.size.x / used_rect.size.x, icon_slot.size.y / used_rect.size.y)
+	animated_icon.scale = Vector2(fit, fit)
+	# Puts the centre of the visible pixels in the centre of the slot.
+	animated_icon.position = icon_slot.size * 0.5 - (used_rect.position + used_rect.size * 0.5) * fit
+	animated_icon.show()
+	if animated_icon.sprite_frames != frames or animated_icon.animation != animation_name or not animated_icon.is_playing():
+		animated_icon.sprite_frames = frames
+		animated_icon.play(animation_name)
+	icon_slot.show()
+
+# Stops and hides the animated icon in an icon slot, if it has one, so a static icon can show there.
+func _stop_animated_condition_icon(icon_slot: TextureRect) -> void:
+	var animated_icon := icon_slot.get_node_or_null("AnimatedIcon") as AnimatedSprite2D
+	if animated_icon != null:
+		animated_icon.stop()
+		animated_icon.hide()
+
+# The area covering the visible pixels of every frame of an animated icon, worked out once per animation.
+func _animated_icon_used_rect(frames: SpriteFrames, animation_name: StringName) -> Rect2:
+	var key := [frames, animation_name]
+	if _animated_icon_rects.has(key):
+		return _animated_icon_rects[key]
+	var used_rect := Rect2()
+	for i in frames.get_frame_count(animation_name):
+		var frame := frames.get_frame_texture(animation_name, i)
+		if frame == null:
+			continue
+		var image := frame.get_image()
+		var frame_rect := Rect2(image.get_used_rect()) if image != null and not image.is_empty() else Rect2(Vector2.ZERO, frame.get_size())
+		if frame_rect.has_area():
+			used_rect = frame_rect if not used_rect.has_area() else used_rect.merge(frame_rect)
+	if not used_rect.has_area():
+		used_rect = Rect2(Vector2.ZERO, Vector2.ONE)
+	_animated_icon_rects[key] = used_rect
+	return used_rect
 
 # Deals a condition's damage to the active ally. Called each time the condition counts down on the ally's turn.
 func _apply_condition_damage(status_effect: StatusEffect) -> void:
@@ -1460,6 +1699,10 @@ func _input(event: InputEvent) -> void:
 	if selecting_target:
 		_target_selection_input(event)
 		return
+	# The same while picking who an article is used on.
+	if selecting_article_target:
+		_article_target_input(event)
+		return
 
 	var buttons := _get_active_menu_buttons()
 	if buttons.is_empty():
@@ -1523,14 +1766,18 @@ func display_text(text):
 
 # Shows a line spoken by an ally in the combat dialogue, with the speaker's name above it.
 # It closes like the text box, from the enter key or after DIALOGUE_AUTO_CLOSE_SECONDS, and also emits textbox_closed.
-func display_dialogue(speaker: String, text: String) -> void:
+# speaker_index is the speaking ally's index (0 Æ, 1 Elizyka, 2 Klêtzt, 3 Wilseffn); left out, it's the active ally.
+func display_dialogue(speaker: String, text: String, speaker_index: int = -1) -> void:
 	$ControlPanel.hide()
 	$NamePanel.hide()
 	$Textbox.hide()
 	$CombatDialogue/Name/PlayerName.text = speaker
 	$CombatDialogue/Message.text = text
 	# Like the exertion panel, only the speaking ally's container stays on screen, in AE's spot.
-	_focus_active_ally_container()
+	if ALLY_CONTAINERS.has(speaker_index):
+		_focus_ally_container(get_node(ALLY_CONTAINERS[speaker_index]))
+	else:
+		_focus_active_ally_container()
 	$CombatDialogue.show()
 	_refresh_menu_selection()
 	_start_message_timer(DIALOGUE_AUTO_CLOSE_SECONDS)
@@ -1752,6 +1999,13 @@ func _apply_metric_changes(exertion: Resource, user: Resource) -> void:
 	if user == ally and changes.has("MT"):
 		ally.current_MT = clampi(ally.current_MT - Exertions.mt_price(exertion), 0, ally.max_MT)
 		_update_ally_stats(active_ally)
+	# WN works like MT: it is taken from the user, and a negative WN gives it back, floating the Addition label.
+	if user == ally and changes.has("WN"):
+		var wn_cost := float(changes["WN"])
+		if wn_cost < 0:
+			_restore_ally_wn(active_ally, -wn_cost)
+		elif wn_cost > 0:
+			_apply_player_damage(ceili(wn_cost))
 	if not changes.has("EM"):
 		return
 	if user == ally and exertion.hits_user:
@@ -2200,19 +2454,302 @@ func _hide_article_panel() -> void:
 	_restore_ally_containers()
 	_refresh_menu_selection()
 
-# Uses an article. Articles don't do anything yet, so this only shows the article's name, then ends the turn.
+# Uses the highlighted article. A disabled one (used up this battle) says so in the description panel instead.
+# One that can only go on its user is used straight away; otherwise the player first picks who it goes on.
 func _on_article_used(article_name: String) -> void:
+	var article: Resource = ally.articles_list.get(article_name)
+	if article == null:
+		return
+	var reason := _article_unavailable_reason(article)
+	if not reason.is_empty():
+		$DescriptionPanel/Description.text = reason
+		return
+	var targets := _article_targets(article)
+	if targets.is_empty():
+		$DescriptionPanel/Description.text = "There is no one to use %s on" % article.name
+		return
 	_hide_article_panel()
-	display_text(article_name)
+	if not article.targets_ally and not article.targets_enemy:
+		_use_article(article, targets[0])
+		return
+	_begin_article_target_selection(article, targets)
+
+# Why an article can't be used, or an empty string if it can. One with a quantity of 0 can't be used, and a
+# disabled one (one that isn't reusable, after its first use) can't be used again until the battle ends.
+func _article_unavailable_reason(article: Resource) -> String:
+	if article.quantity <= 0:
+		return "There is no %s left" % article.name
+	if article.disabled:
+		return "%s can't be used again in this battle" % article.name
+	return ""
+
+# Takes one off an article's quantity once it has been used. The quantity is the party's, kept in the
+# article's resource file, so it carries over after the battle. At 0 the article can't be used.
+func _use_up_article(article: Resource) -> void:
+	article.quantity = maxi(0, article.quantity - 1)
+
+# Checks an article's reusable flag once it has been used. One that isn't reusable is disabled until the
+# battle ends (see _enable_articles).
+func _check_article_reusable(article: Resource) -> void:
+	if not article.reusable:
+		article.disabled = true
+
+# Makes every party member's articles usable again, when a battle starts and when it ends.
+func _enable_articles() -> void:
+	for ally_resource in State.party:
+		for article in ally_resource.articles_list.values():
+			if article != null:
+				article.disabled = false
+
+# Who an article can be used on, in the order the arrow moves through them: the enemies still standing by
+# index (if it targets_enemy), then the allies still in the fight by index (the user if it targets_self, the
+# others if it targets_ally). An article with no target flags goes on its user. Each is {"enemy": entry} or
+# {"ally": party entry}.
+func _article_targets(article: Resource) -> Array[Dictionary]:
+	var targets: Array[Dictionary] = []
+	if article.targets_enemy:
+		for entry in _living_enemies():
+			targets.append({"enemy": entry})
+	var on_self: bool = article.targets_self or not (article.targets_ally or article.targets_enemy)
+	var user := active_ally
+	var allies := _targetable_allies()
+	allies.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["resource"].index < b["resource"].index)
+	for member in allies:
+		var is_user := is_same(member, user)
+		if (is_user and on_self) or (not is_user and article.targets_ally):
+			targets.append({"ally": member})
+	return targets
+
+# Starts picking who an article goes on. The arrow starts at the first enemy if the article targets enemies,
+# otherwise at the user (or the first ally, if it can't go on the user). All the allies' panels are shown.
+func _begin_article_target_selection(article: Resource, targets: Array[Dictionary]) -> void:
+	article_in_use = article
+	article_targets = targets
+	article_target_index = 0
+	if not article.targets_enemy:
+		var user := active_ally
+		article_target_index = maxi(0, targets.find_custom(func(target: Dictionary) -> bool: return is_same(target.get("ally"), user)))
+	selecting_article_target = true
+	$EnemyNamePanel.show()
+	_refresh_article_target_selection()
+
+# Shows the arrow on the selected target only (over an enemy, or in the top right corner of an ally's panel),
+# and puts its name in the name panel.
+func _refresh_article_target_selection() -> void:
+	article_target_index = posmod(article_target_index, article_targets.size())
+	_hide_target_arrows()
+	var selected: Dictionary = article_targets[article_target_index]
+	_article_target_arrow(selected).show()
+	$EnemyNamePanel/EnemyName.text = _article_target_resource(selected).name
+
+# Hides the arrows and the name panel once an article's target is chosen or the selection is cancelled.
+func _end_article_target_selection() -> void:
+	selecting_article_target = false
+	_hide_target_arrows()
+	$EnemyNamePanel.hide()
+
+# Hides every enemy's and ally's target arrow.
+func _hide_target_arrows() -> void:
+	for entry in enemies:
+		entry["arrow"].hide()
+	for member in party:
+		member["arrow"].hide()
+
+# The arrow and the resource of an article target ({"enemy": entry} or {"ally": party entry}).
+func _article_target_arrow(target: Dictionary) -> TextureRect:
+	return target["enemy"]["arrow"] if target.has("enemy") else target["ally"]["arrow"]
+
+func _article_target_resource(target: Dictionary) -> Resource:
+	return target["enemy"]["resource"] if target.has("enemy") else target["ally"]["resource"]
+
+# Handles the keys while picking an article's target: left and right move through the targets (wrapping
+# from the enemies to the allies and back), accept uses the article on the selected one, and X/Esc goes
+# back to the article panel.
+func _article_target_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_left"):
+		article_target_index -= 1
+		_refresh_article_target_selection()
+	elif event.is_action_pressed("ui_right"):
+		article_target_index += 1
+		_refresh_article_target_selection()
+	elif _is_accept(event):
+		var target: Dictionary = article_targets[article_target_index]
+		_end_article_target_selection()
+		_use_article(article_in_use, target)
+	elif _is_back(event):
+		_end_article_target_selection()
+		_focus_active_ally_container()
+		$ArticlePanel.show()
+		$DescriptionPanel.show()
+		_refresh_menu_selection()
+	else:
+		return
+	get_viewport().set_input_as_handled()
+
+# Uses an article on its target, the same way _resolve_exertion resolves an exertion: its metric_changes,
+# then the conditions it removes (condition_remove), then the ones it adds (condition_add). Then one is taken
+# off its quantity, its reusable flag is checked, and the turn ends (or the battle, if that was the last enemy
+# or ally standing).
+func _use_article(article: Resource, target: Dictionary) -> void:
+	var user := active_ally
+	var target_name: String = _article_target_resource(target).name
+	if is_same(target.get("ally"), user):
+		display_text("%s used %s" % [ally.name, article.name])
+	else:
+		display_text("%s used %s on %s" % [ally.name, article.name, target_name])
 	await textbox_closed
+	if target.has("enemy"):
+		_select_enemy(target["enemy"])
+	await _apply_article_metric_changes(article, target)
+	await _remove_article_conditions(article, target)
+	await _apply_article_conditions(article, target, user)
+	_select_ally(user)
+	_use_up_article(article)
+	_check_article_reusable(article)
+	if target.has("enemy") and await _resolve_enemy_defeat():
+		return
+	if _living_allies().is_empty():
+		await _party_out_of_battle()
+		return
 	_end_ally_turn()
+
+# Applies an article's metric_changes to its target. They work like an exertion's (see _apply_metric_changes)
+# with the opposite sign: an exertion's MT is taken from its user, while an article's WN and MT are given to
+# its target, up to its max (a negative value takes them away instead). Enemies have no MT.
+func _apply_article_metric_changes(article: Resource, target: Dictionary) -> void:
+	var changes: Dictionary = article.metric_changes
+	var wn_change := float(changes.get("WN", 0))
+	var mt_change := int(changes.get("MT", 0))
+	var gained: Array[String] = []
+	if target.has("enemy"):
+		if wn_change > 0:
+			gained.append("%d WN" % _restore_enemy_wn(wn_change))
+		elif wn_change < 0:
+			_apply_enemy_damage(roundi(-wn_change))
+	else:
+		var member: Dictionary = target["ally"]
+		var target_resource: Resource = member["resource"]
+		if wn_change > 0:
+			gained.append("%d WN" % _restore_ally_wn(member, wn_change))
+		elif wn_change < 0:
+			_select_ally(member)
+			_apply_player_damage(ceili(-wn_change))
+		if mt_change != 0:
+			var mt_before: int = target_resource.current_MT
+			target_resource.current_MT = clampi(mt_before + mt_change, 0, target_resource.max_MT)
+			_update_ally_stats(member)
+			if mt_change > 0:
+				gained.append("%d MT" % (target_resource.current_MT - mt_before))
+	if not gained.is_empty():
+		display_text("%s regained %s" % [_article_target_resource(target).name, " and ".join(gained)])
+		await textbox_closed
+
+# Takes the conditions in an article's condition_remove off its target, announcing each one that it had.
+func _remove_article_conditions(article: Resource, target: Dictionary) -> void:
+	var to_remove: Array = article.condition_remove.values()
+	if to_remove.is_empty():
+		return
+	var removed: Array[StatusEffect] = _remove_enemy_conditions(to_remove) if target.has("enemy") else _remove_ally_conditions(target["ally"], to_remove)
+	for status_effect in removed:
+		display_text("%s is no longer %s." % [_article_target_resource(target).name, status_effect.effect_name.capitalize()])
+		await textbox_closed
+
+# Puts the conditions in an article's condition_add on its target, the same way an exertion's are put on
+# (see _apply_exertion_conditions), and announces each. A target the article has just defeated gets none.
+func _apply_article_conditions(article: Resource, target: Dictionary, user: Dictionary) -> void:
+	for status_effect: StatusEffect in article.condition_add.values():
+		if target.has("enemy"):
+			if current_enemy_WN <= 0:
+				return
+			_apply_enemy_condition(status_effect.resource_path)
+			await _announce_condition(enemy.name, status_effect)
+		else:
+			var target_resource: Resource = target["ally"]["resource"]
+			if target_resource.current_WN <= 0:
+				return
+			_apply_ally_condition(status_effect, target_resource.resource_path, user["resource"])
+			await _announce_condition(target_resource.name, status_effect)
+
+# Whether two conditions are the same one: the same resource, or the same id.
+func _is_same_condition(a: StatusEffect, b: StatusEffect) -> bool:
+	if a == null or b == null:
+		return false
+	return a == b or (not a.id.is_empty() and a.id == b.id) or (not a.resource_path.is_empty() and a.resource_path == b.resource_path)
+
+# Takes any of the given conditions off an ally, from either slot, and returns the ones it had.
+func _remove_ally_conditions(member: Dictionary, conditions: Array) -> Array[StatusEffect]:
+	_select_ally(member)
+	var removed: Array[StatusEffect] = []
+	# The second slot first, since emptying the main slot moves the second condition up into it.
+	for main in [false, true]:
+		var status_effect: StatusEffect = condition if main else secondary_condition
+		var turns: int = condition_turns_remaining if main else secondary_condition_turns_remaining
+		if status_effect != null and turns > 0 and conditions.any(func(c: Variant) -> bool: return c is StatusEffect and _is_same_condition(status_effect, c)):
+			removed.append(status_effect)
+			_clear_ally_slot(main)
+	if not removed.is_empty():
+		check_condition()
+	return removed
+
+# Takes the active enemy's condition off if it is one of the given ones, and returns it (or nothing).
+func _remove_enemy_conditions(conditions: Array) -> Array[StatusEffect]:
+	var removed: Array[StatusEffect] = []
+	if enemy_condition != null and conditions.any(func(c: Variant) -> bool: return c is StatusEffect and _is_same_condition(enemy_condition, c)):
+		removed.append(enemy_condition)
+		enemy_condition = null
+		enemy_condition_turns_remaining = 0
+		_check_enemy_condition()
+	return removed
 
 # Moves the active ally's container to AE's spot and hides every other ally's container.
 func _focus_active_ally_container() -> void:
-	var active_container: Control = active_ally["container"]
+	_focus_ally_container(active_ally["container"])
+
+# Moves an ally's container to AE's spot and hides every other ally's container.
+func _focus_ally_container(focused: Control) -> void:
 	for container in ally_container_layouts:
-		container.visible = container == active_container
-	active_container.position = ally_container_layouts[$AeContainer]["position"]
+		container.visible = container == focused
+	focused.position = ally_container_layouts[$AeContainer]["position"]
+
+# Plays an exertion's dialogue in the combat dialogue, one line at a time, each with its speaker's name and
+# panel. The dialogue holds conversations, each {speaker info: message} in the order the lines are said,
+# where the speaker info is {name: portrait}, like Elizyka's spawnpoints_dialogues. A speaker's repeated
+# lines have trailing spaces on the name to keep the keys apart, so names are stripped. See _exertion_conversation
+# for which conversation plays.
+func _play_exertion_dialogue(exertion: Resource) -> void:
+	var dialogue: Variant = exertion.get("dialogue")
+	if not dialogue is Dictionary:
+		return
+	var conversation := _exertion_conversation(dialogue)
+	for speaker_info in conversation:
+		if not speaker_info is Dictionary or speaker_info.is_empty():
+			continue
+		var speaker: String = str(speaker_info.keys()[0]).strip_edges()
+		display_dialogue(speaker, str(conversation[speaker_info]), _speaker_index(speaker))
+		await textbox_closed
+
+# The conversation an exertion's dialogue plays. Keyed by enemy resources (INQUIRE), it is the one about the
+# chosen enemy, matched by id since each enemy in battle is a copy of its resource; an enemy with none gets
+# no dialogue. Keyed by anything else (JEST's 0 to 9), it is a random one.
+func _exertion_conversation(dialogue: Dictionary) -> Dictionary:
+	if dialogue.is_empty():
+		return {}
+	var conversation: Variant = null
+	if dialogue.keys()[0] is Resource:
+		for key in dialogue:
+			if key is Resource and enemy != null and key.get("id") == enemy.get("id"):
+				conversation = dialogue[key]
+				break
+	else:
+		conversation = dialogue[dialogue.keys().pick_random()]
+	return conversation if conversation is Dictionary else {}
+
+# The index of the ally in the battle with the given name, or -1 if none is (then the active ally's panel shows).
+func _speaker_index(speaker: String) -> int:
+	for member in party:
+		if member["resource"].name == speaker:
+			return member["resource"].index
+	return -1
 
 # Puts every ally container back where it started, with its starting visibility.
 func _restore_ally_containers() -> void:
@@ -2251,9 +2788,7 @@ func _resolve_exertion(exertion: Resource) -> void:
 	_hide_exert_panel()
 	display_text("%s exerted %s" % [ally.name, exertion.name])
 	await textbox_closed
-	if not exertion.dialogue.is_empty():
-		display_dialogue(ally.name, exertion.dialogue)
-		await textbox_closed
+	await _play_exertion_dialogue(exertion)
 	await _apply_metric_changes(exertion, ally)
 	await _apply_exertion_conditions(exertion, ally)
 	if await _resolve_enemy_defeat():

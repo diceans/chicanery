@@ -1,6 +1,9 @@
 [gd_resource type="Resource" format=3 uid="uid://cwoovfgk5cpvb"]
 
 [ext_resource type="Script" uid="uid://d11gjjegde4cl" path="res://scripts/stats/exertions_allies.gd" id="1_lkeer"]
+[ext_resource type="Texture2D" uid="uid://q77krs3skau6" path="res://assets/characters/ae/AE.png" id="2_ae"]
+[ext_resource type="Texture2D" uid="uid://dudk4kgi571d5" path="res://assets/characters/npc/allies/Elizyka.png" id="3_eliz"]
+[ext_resource type="Texture2D" uid="uid://c18yap2u76iwl" path="res://assets/characters/npc/allies/Kletzt.png" id="4_kletzt"]
 
 [resource]
 script = ExtResource("1_lkeer")
@@ -13,5 +16,103 @@ metric_changes = {
 "MT": 5
 }
 usage_limit = 9999999
-targets_enemy = true
-dialogue = "What do you call an alligator wearing a vest? An investigator!"
+dialogue = {
+0: {
+{
+"Æ": ExtResource("2_ae")
+}: "A wizard walks into a shop and asks for invisibility potions.",
+{
+"Æ ": ExtResource("2_ae")
+}: "The shopkeeper says, \"Certainly. Can you see yourself buying one?\"",
+{
+"Æ  ": ExtResource("2_ae")
+}: "The wizard says, \"No.\"",
+{
+"Æ   ": ExtResource("2_ae")
+}: "\"That's good. Neither can I.\""
+},
+1: {
+{
+"Æ": ExtResource("2_ae")
+}: "A rich man is blocked by a town guard and feels violated, so he starts swinging his right arm and leg.",
+{
+"Æ ": ExtResource("2_ae")
+}: "When the guard asks what he was doing, he answers, \"I'm exercising my rights!”"
+},
+2: {
+{
+"Æ": ExtResource("2_ae")
+}: "Eli has a little staff, little staff, little staff…",
+{
+"Elizyka": ExtResource("3_eliz")
+}: "Oh my god stop bullying me I’m gonna cry."
+},
+3: {
+{
+"Æ": ExtResource("2_ae")
+}: "Her: \"Tell me something romantic.\"",
+{
+"Æ ": ExtResource("2_ae")
+}: "Him: \"I want to steal your heart.\"",
+{
+"Æ  ": ExtResource("2_ae")
+}: "Her: \"Aww, that's so sweet!\"",
+{
+"Æ   ": ExtResource("2_ae")
+}: "He pulls out a scalpel and an ice cooler, \"Hold still.\"",
+{
+"Elizyka": ExtResource("3_eliz")
+}: "Heh…",
+{
+"Æ    ": ExtResource("2_ae")
+}: "…",
+{
+"Klêtzt": ExtResource("4_kletzt")
+}: "…",
+{
+"Klêtzt ": ExtResource("4_kletzt")
+}: "Well, what happens next?",
+{
+"Æ     ": ExtResource("2_ae")
+}: "They… cut and stored mushroom specimens together?",
+{
+"Klêtzt  ": ExtResource("4_kletzt")
+}: "Hm, what a lovely couple!"
+},
+4: {
+{
+"Æ": ExtResource("2_ae")
+}: "If you punch yourself and it hurts a lot, are you too weak or too strong?"
+},
+5: {
+{
+"Æ": ExtResource("2_ae")
+}: "If you try to fail and you succeed, which one did you do?"
+},
+6: {
+{
+"Æ": ExtResource("2_ae")
+}: "What do you call a fly with no wings?",
+{
+"Æ ": ExtResource("2_ae")
+}: "A walk."
+},
+7: {
+{
+"Æ": ExtResource("2_ae")
+}: "Why is it called a \"building\" if it’s already finished?"
+},
+8: {
+{
+"Æ": ExtResource("2_ae")
+}: "When you wait for a waiter, aren't you the waiter?"
+},
+9: {
+{
+"Æ": ExtResource("2_ae")
+}: "You're old, Eli. I kid, you not.",
+{
+"Elizyka": ExtResource("3_eliz")
+}: "…"
+}
+}

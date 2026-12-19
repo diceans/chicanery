@@ -1,0 +1,21 @@
+[gd_resource type="Resource" format=3 uid="uid://dn6w8g78mj866"]
+
+[ext_resource type="Resource" uid="uid://c8bcsj5qh0ea7" path="res://scripts/res/conditions/empoisoned.tres" id="1_btdd1"]
+[ext_resource type="Script" uid="uid://b324cbtxpt73f" path="res://scripts/stats/articles.gd" id="1_qhmy8"]
+[ext_resource type="Resource" uid="uid://kib6xx2wcf41" path="res://scripts/res/conditions/eroding.tres" id="2_qm1jx"]
+
+[resource]
+script = ExtResource("1_qhmy8")
+name = "Caulking Paste"
+description = "Seals every single orifice on your body."
+effect = "Removes Empoisoned and Eroding."
+id = "art_caulking_paste"
+category = "Edible"
+condition_remove = {
+"EMPOISONED": ExtResource("1_btdd1"),
+"ERODING": ExtResource("2_qm1jx")
+}
+targets_self = true
+targets_ally = true
+quantity = 8
+favoured_by = "Wilseffn"

@@ -5,7 +5,14 @@
 [resource]
 script = ExtResource("1_6i1jv")
 name = "Riceball"
+description = "In some regions, people eat this fruit every single day."
+effect = "Restores 40 WN."
 id = "art_riceball"
 category = "Edible"
+metric_changes = {
+"WN": 40
+}
+targets_self = true
+targets_ally = true
 quantity = 6
 favoured_by = "Æ, Wilseffn"

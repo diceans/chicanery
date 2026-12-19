@@ -10,6 +10,8 @@
 [ext_resource type="Resource" uid="uid://dlxbumycs04l1" path="res://scripts/res/exertions/allies/foredoom.tres" id="8_yolmg"]
 [ext_resource type="Resource" uid="uid://wckgqnf71p5f" path="res://scripts/res/exertions/allies/forsake.tres" id="9_h8rra"]
 [ext_resource type="Resource" uid="uid://bsewxfjfdprhs" path="res://scripts/res/exertions/allies/poise.tres" id="10_tamcl"]
+[ext_resource type="Texture2D" uid="uid://dw5xkws3cm7w0" path="res://assets/characters/npc/allies/Condition Portraits/kletzt_portrait_disengaged_test.png" id="13_dhs6k"]
+[ext_resource type="Texture2D" uid="uid://b60qfs8s4brgn" path="res://assets/characters/npc/allies/Condition Portraits/kletzt_portrait_eroding_test.png" id="14_wp5h5"]
 [ext_resource type="Resource" uid="uid://dbkfm65g23u7v" path="res://scripts/res/articles/consumables/tools/whistle.tres" id="art_1"]
 [ext_resource type="Resource" uid="uid://dbos0rtl2v5fm" path="res://scripts/res/articles/consumables/tools/decelsifier.tres" id="art_2"]
 [ext_resource type="Resource" uid="uid://bnip3q5titd2h" path="res://scripts/res/articles/consumables/edibles/drake.tres" id="art_3"]
@@ -29,6 +31,8 @@ name = "Klêtzt"
 id = "player_kletzt"
 index = 2
 texture = ExtResource("2_1vbgj")
+disengaged_texture = ExtResource("13_dhs6k")
+empoisoned_texture = ExtResource("14_wp5h5")
 current_WN = 65.0
 max_WN = 65.0
 current_MT = 80

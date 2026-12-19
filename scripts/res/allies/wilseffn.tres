@@ -8,7 +8,7 @@
 [ext_resource type="Resource" uid="uid://wckgqnf71p5f" path="res://scripts/res/exertions/allies/forsake.tres" id="6_jwjkk"]
 [ext_resource type="Resource" uid="uid://bkdt56g4jp15b" path="res://scripts/res/exertions/allies/pulverise.tres" id="7_4wxpd"]
 [ext_resource type="Resource" uid="uid://bswm0feiw8m0v" path="res://scripts/res/articles/consumables/edibles/banana.tres" id="art_1"]
-[ext_resource type="Resource" uid="uid://dn6w8g78mj866" path="res://scripts/res/articles/consumables/edibles/congee.tres" id="art_2"]
+[ext_resource type="Resource" uid="uid://dn6w8g78mj866" path="res://scripts/res/articles/consumables/edibles/caulking_paste.tres" id="art_2"]
 [ext_resource type="Resource" uid="uid://dbkfm65g23u7v" path="res://scripts/res/articles/consumables/tools/whistle.tres" id="art_3"]
 [ext_resource type="Resource" uid="uid://dbos0rtl2v5fm" path="res://scripts/res/articles/consumables/tools/decelsifier.tres" id="art_4"]
 [ext_resource type="Resource" uid="uid://bnip3q5titd2h" path="res://scripts/res/articles/consumables/edibles/drake.tres" id="art_5"]
@@ -48,7 +48,7 @@ exertions_list = {
 }
 articles_list = {
 "Apple Of Paradise": ExtResource("art_1"),
-"Congee": ExtResource("art_2"),
+"Caulking Paste": ExtResource("art_2"),
 "Deaf Whistle": ExtResource("art_3"),
 "Decelsifier": ExtResource("art_4"),
 "Drake": ExtResource("art_5"),

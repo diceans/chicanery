@@ -18,5 +18,5 @@ extends Resource
 @export var conditions_on_user: bool = false
 # Whether its conditions go to every ally still in the fight, the user included (FOREDOOM: everyone dies).
 @export var conditions_on_party: bool = false
-# A line the user says in the combat dialogue before the exertion takes effect.
-@export var dialogue: String = ""
+# A dialogue in the combat dialogue before the exertion takes effect.
+@export var dialogue: Dictionary

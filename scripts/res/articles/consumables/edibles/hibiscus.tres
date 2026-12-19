@@ -5,7 +5,14 @@
 [resource]
 script = ExtResource("1_1o15o")
 name = "Hibiscus Flower"
+description = "A little treat to recharge the mind."
+effect = "Restores 50 Mentality and removes Queasy."
 id = "art_hibiscus"
 category = "Edible"
+metric_changes = {
+"MT": 50
+}
+targets_self = true
+targets_ally = true
 quantity = 7
 favoured_by = "Æ, Elizyka"

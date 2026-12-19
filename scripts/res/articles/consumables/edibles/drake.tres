@@ -1,10 +1,23 @@
 [gd_resource type="Resource" format=3 uid="uid://bnip3q5titd2h"]
 
+[ext_resource type="Resource" uid="uid://c8bcsj5qh0ea7" path="res://scripts/res/conditions/empoisoned.tres" id="1_a86qq"]
 [ext_resource type="Script" uid="uid://b324cbtxpt73f" path="res://scripts/stats/articles.gd" id="1_dxhbf"]
 
 [resource]
 script = ExtResource("1_dxhbf")
 name = "Drake"
+description = "A dead mandrake is without its human side."
+effect = "Restores 40 Wholeness and 40 Mentality and inflicts Empoisoned."
 id = "art_drake"
 category = "Edible"
+metric_changes = {
+"MT": 40,
+"WN": 40
+}
+condition_add = {
+"EMPOISONED": ExtResource("1_a86qq")
+}
+targets_self = true
+targets_ally = true
+targets_enemy = true
 quantity = 3
