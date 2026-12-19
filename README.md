@@ -29,7 +29,7 @@ A 2D top-down RPG prototype built with **Godot 4.7** (Forward Plus renderer). Th
 | Action | Keys |
 | --- | --- |
 | Move selection | `Up` / `Down` |
-| Switch column (EXERT / ARTICLE panels) or target (ASSAULT) | `Left` / `Right` |
+| Switch column (EXERT / ARTICLE panels) or target (ASSAULT, exertions, articles) | `Left` / `Right` |
 | Confirm / close a message | `Enter` or `Z` |
 | Back out of a panel | `X` or `Esc` |
 
@@ -64,14 +64,24 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
 - **Ally actions**
   - **ASSAULT**: pick an enemy and hit it with a basic attack.
   - **EXERT**: opens the exertion panel, with columns for **Standard**, **Mechanics** and **Imageries**.
-    - Exertions cost **MT** (a negative price gives MT back) and can have cooldowns and usage limits.
+    - Exertions cost **MT** (a negative price gives MT back) and can have cooldowns and usage limits. A `WN` in `metric_changes` works the same way: it is taken from the user, and a negative one gives WN back.
     - Their descriptions show in the description panel.
     - The Mechanics and Imageries lists scroll.
     - **FOREDOOM** kills the whole party, whoever uses it (its `conditions_on_party` gives its UNALIVE to every ally still in the fight), so the battle is lost.
-  - **ARTICLE**: opens the article panel, with columns for **Edible** and **Tools** (both scroll). Each article shows its quantity, and its description shows in the description panel. Using an article currently only shows its name and ends the turn.
+    - **Dialogue.** An exertion's `dialogue` plays in the combat dialogue before it takes effect, one line at a time, with only the speaking ally's panel shown (found by their `index`). It is a dict of conversations, each in the same `{ {name: portrait}: message }` format as Elizyka's spawnpoint conversations (repeated speakers get trailing spaces on their name to keep the keys apart).
+      - **INQUIRE** targets an enemy and plays the conversation keyed by that enemy's resource (Anfugel, Lignolus, the Flying Saucer). An enemy with none gets no dialogue.
+      - **JEST** needs no target and plays one of its 10 jokes (keys 0–9) at random.
+  - **ARTICLE**: opens the article panel, with columns for **Edible** and **Tools** (both scroll). Each article shows its quantity; its `description` and `effect` show in the description panel's two labels.
+    - **Targets.** An article goes on its user (`targets_self`), another ally (`targets_ally`) and/or an enemy (`targets_enemy`). One that only targets its user is used straight away. Otherwise an arrow picks the target: over an enemy, or in the top right corner of an ally's panel, with the target's name in the name panel. With `targets_enemy` the arrow starts at the first enemy; `Left` / `Right` go through the enemies, then the allies (both by index), wrapping around. Abducted, unalive and disengaged allies can't be picked.
+    - **Effects.** Articles work like exertions, with the opposite sign: their `metric_changes` `WN` and `MT` are given to the target (up to its max) rather than taken. Then `condition_remove` takes conditions off the target and `condition_add` puts them on. Enemies only take the WN part.
+    - **Using them up.** Each use takes 1 off the article's `quantity`, and at 0 it can't be used ("There is no Drake left"). An article that isn't `reusable` is `disabled` after one use until the battle ends ("Drake can't be used again in this battle"). Articles that can't be used are dimmed in the panel.
   - **BRACE**: applies *Bracing*.
+- **Floating numbers.** WN lost floats up from an ally's or enemy's `Damage` label, and WN gained (from articles or exertions) from its `Addition` label, as "+N" for what was actually gained. Each rises and fades over a second.
 - **Enemy exertions** are rolled from the enemy's `exertions` list. A name listed more than once is more likely to be picked. Exertions on cooldown or past their usage limit are skipped.
 - **Conditions.** Each ally has two condition slots, a main and a secondary. They are recorded in the ally's `current_condition` and show on the ally's panel as a label and icons. Where an icon goes is set by the condition's `icon_pos`: `side` (next to the portrait), `center` (over it) or `top` (above it). Enemies have one condition slot.
+  - When a condition is put on anyone, its name floats up from their panel's `Condition` label and fades over a second. Two put on at once stack.
+  - A condition with `is_icon_animated` plays its `animated_icon` (a SpriteFrames, such as *Empoisoned*'s) in the icon slot instead of its static `icon`.
+  - A condition with `is_portrait` replaces the ally's portrait while it lasts (*Eroding*, *Disengaged*). Its `portrait_replace` holds one portrait per ally index; the one for the ally goes into the ally's `alt_texture`, and the original portrait comes back when the condition ends.
 
   | Condition | Effect |
   | --- | --- |
@@ -83,7 +93,7 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
   | *Eroding* | Damage over time: 50% of current WN each turn. VHM is also lowered by 20% while it lasts. |
   | *Targeted* | Changes AGR to 3, so enemies go for this ally. |
   | *Abducted* | Put on by the Flying Saucer's ABDUCT. Every other condition is removed. Like Disengaged, the ally is out of the fight (it can't be targeted and its turns are skipped), but it counts down on those turns and lasts 2 of them. When it ends the ally is returned, and a 50/50 roll decides whether it comes back with a random condition from Abducted's `post_abduction_conditions`. |
-  | *Unalive* / *Disengaged* | Out of the battle for good (0 WN, or left with FORSAKE). |
+  | *Unalive* / *Disengaged* | Out of the battle for good (0 WN, or left with FORSAKE). Disengaged shows the ally's disengaged portrait. |
 
   **Damage over time.** A condition deals damage if its `stat_multipliers` has either of these:
   - `extra_max_wn_factor`: a share of max WN. If its `custom_properties` has `min_max_edf` `[min, max]`, the damage is kept within that range.
@@ -115,7 +125,7 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
 ## Dev tools (`scripts/devtool.gd`)
 
 `Devtool` is an autoload with testing shortcuts. **Dev mode** is on when running from the editor and off in exported builds; `` ` `` switches it. While it's on:
-- A "DEV MODE" label sits in the top-left corner.
+- A "DEV MODE" label sits in the top-left corner, with the list of dev keys below it (from `KEY_LIST` in `devtool.gd`). It's already up when the game starts in the editor.
 - Each action shows a short message.
 - Keys do nothing while the pause menu is open or a transition is playing.
 
@@ -164,6 +174,9 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
 | `scripts/res/conditions/` | Condition resources |
 | `scripts/node_state_machine/` | Generic node-based state machine (idle / walk states) |
 | `uxui/font/` | Fonts |
+| `uxui/misc/` | SpriteFrames for animated condition icons (`empoisoned.tres`) |
+| `assets/misc/conditions/` | Condition icons; `con_empoisoned_icon/` holds Empoisoned's animation frames |
+| `assets/characters/npc/allies/Condition Portraits/` | Portraits that conditions swap in (`portrait_replace`) |
 
 ## Adding content
 
@@ -182,7 +195,8 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
 ### A new article
 1. Create a resource in `scripts/res/articles/consumables/edibles/` or `tools/` with the `articles.gd` script. Its `category` is `Edible` or `Tool`, and `quantity` is how many the party starts with. The file is named after its id without `art_`.
 2. Add it to each ally's `articles_list` as `"Name": <the .tres>`.
-3. To place it on the map, make a scene like `scenes/items/articles/hellshroom.tscn` (a sprite with an `Area2D`) whose script preloads the resource. It's picked up with `Z` while Æ is inside the `Area2D`.
+3. Set what it does: `metric_changes` (`"WN"` / `"MT"` given to the target), `condition_add`, `condition_remove`, who it can go on (`targets_self`, `targets_ally`, `targets_enemy`) and whether it's `reusable` in a battle. Write a `description` (flavour) and an `effect` (what it does) for the description panel.
+4. To place it on the map, make a scene like `scenes/items/articles/hellshroom.tscn` (a sprite with an `Area2D`) whose script preloads the resource. It's picked up with `Z` while Æ is inside the `Area2D`.
 
 ### A new door
 1. Add an `Area2D` with a collision shape and the `transition_node.gd` script, and connect its `body_entered` signal to `_on_body_entered`. Set `target_scene`, and set `target_spawn` to the name of a spawn point in that scene (leave it empty for the scene's usual position).
@@ -203,3 +217,5 @@ Allies also have a numeric `index` (their place in the party), which is what the
 
 ### A new condition
 Create a resource in `scripts/res/conditions/` with the `status_effect.gd` script. Give it an `id` starting with `con_` (such as `con_bracing`). Set its `duration_type`, plus `duration_turns` and `tick_timing` if it lasts a number of turns. Set `icon_pos` to `side`, `center` or `top`. Stat changes go in `flat_modifiers` (for example `"AGR": 3`) or `stat_multipliers` (for example the damage-over-time and VHM factors above), and flags and settings in `custom_properties`.
+
+For its look, give it an `icon`, or tick `is_icon_animated` and set `animated_icon` (a SpriteFrames; the first animation with frames plays). To swap the ally's portrait instead, tick `is_portrait` and fill `portrait_replace` with `{ally index: portrait}` for each ally.

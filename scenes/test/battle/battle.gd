@@ -1881,18 +1881,18 @@ func enemy_turn(chosen_enemy: Dictionary = {}):
 		return
 	# The enemy attacks the standing ally with the highest AGR. Its index says which ally that is, so the exertion's
 	# conditions are applied to (or removed from) that ally's current_condition only, never the others'.
-	var target_index: int = _highest_agr_ally()["resource"].index
+	var attacked_index: int = _highest_agr_ally()["resource"].index
 	var attacked_ally: String = ""
-	if target_index == 0:
+	if attacked_index == 0:
 		attacked_ally = "res://scripts/res/allies/ae.tres"
-	elif target_index == 1:
+	elif attacked_index == 1:
 		attacked_ally = "res://scripts/res/allies/elizyka.tres"
-	elif target_index == 2:
+	elif attacked_index == 2:
 		attacked_ally = "res://scripts/res/allies/kletzt.tres"
-	elif target_index == 3:
+	elif attacked_index == 3:
 		attacked_ally = "res://scripts/res/allies/wilseffn.tres"
 	else:
-		push_error("An ally has index %d; allies' indexes go from 0 to 3" % target_index)
+		push_error("An ally has index %d; allies' indexes go from 0 to 3" % attacked_index)
 		_next_turn()
 		return
 	var battle_over: bool = await _enemy_attack(attacked_ally)
