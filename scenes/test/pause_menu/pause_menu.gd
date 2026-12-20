@@ -1,9 +1,11 @@
 extends Control
 # The exertion functions shared with the battle scene.
 const Exertions = preload("res://scripts/stats/exertion_functions.gd")
+# The party's shared inventory, the same one the battle uses.
+const Articles = preload("res://scripts/stats/article_functions.gd")
 # Every article the party has, edibles and tools together, in alphabetical order: name -> its resource file.
-# Built from each ally's articles_list; an article more than one ally has is listed once. How many there are
-# is the resource's quantity.
+# The inventory is shared by every party member (see Articles.party_inventory). How many there are is the
+# resource's quantity.
 var inventory = {}
 var item
 var selected_pos =0
@@ -88,17 +90,9 @@ func _refresh_party():
 	_collect_party_articles()
 	_items()
 
-# Combines every ally's articles into one list, whatever their category (edible or tool), sorted by name.
-# An article more than one ally has is listed once.
+# Loads the party's shared inventory, whatever their category (edible or tool), sorted by name.
 func _collect_party_articles():
-	var merged = {}
-	for ally in State.party:
-		merged.merge(ally.articles_list)
-	var names = merged.keys()
-	names.sort_custom(func(a, b): return a.naturalnocasecmp_to(b) < 0)
-	inventory = {}
-	for article_name in names:
-		inventory[article_name] = merged[article_name]
+	inventory = Articles.party_inventory(State.party)
 
 # Returns the ally in State.party with the given index, or null if there isn't one.
 func _party_member(index):
@@ -208,19 +202,24 @@ func _control_buttons():
 
 # Highlights the selected entry of a menu:
 # - a character panel shows its grey ColorRect,
-# - an exertion row gets the same grey (25% white) background, so its purple price keeps its colour,
-# - an equipped field stays white with no background while it is only hovered over; its text turns yellow
-#   once it is chosen with Enter,
-# - every other button turns its text yellow. Article rows show their name and count in child labels,
-#   so those labels turn yellow too.
+# - an exertion type gets the grey (25% white) background while it is hovered over, with white text, so the
+#   first one is already highlighted when its panel opens; its text turns yellow once it is chosen with
+#   Z/Enter (see _choose_category),
+# - an exertion gets the same grey background, so its purple price keeps its colour,
+# - every other button turns its text yellow. That includes the equipped fields (Arm, Excessory), which stay
+#   yellow once chosen while their equippables are browsed, and the equippables. Article and equippable rows
+#   show their text in child labels, so those labels turn yellow too.
 func _set_highlight(node, is_highlighted):
 	if not node is Button:
 		node.get_child(0).visible = is_highlighted
 		return
-	if node.get_parent() == $ExertionPanel/ExertionList:
+	var parent = node.get_parent()
+	if parent == $ExertionPanel/ExertionList:
 		_set_grey_highlight(node, is_highlighted)
 		return
-	if node.get_parent() == $EquippablePanelAe/EquipabblesEquip:
+	# Back to white when the type is hovered over again (its list was closed).
+	if parent == $ExertionPanel/ExertionType:
+		_set_grey_highlight(node, is_highlighted)
 		_set_yellow_text(node, false)
 		return
 	_set_yellow_text(node, is_highlighted)
@@ -236,6 +235,13 @@ func _set_yellow_text(node, is_yellow):
 			text_node.add_theme_color_override("font_color", Color("Yellow"))
 		else:
 			text_node.remove_theme_color_override("font_color")
+
+# Marks the category just chosen with Z/Enter (an exertion type, or an equipped field): any grey hover
+# background goes and its text turns yellow, while the list beside it (its exertions, or the equippables) is
+# browsed.
+func _choose_category(category_button):
+	_set_grey_highlight(category_button, false)
+	_set_yellow_text(category_button, true)
 
 # Swaps a button's normal style for a copy with the grey highlight background, or puts the original back.
 func _set_grey_highlight(button, is_highlighted):
@@ -363,7 +369,7 @@ func _physics_process(_delta: float) -> void:
 			back()
 		elif current_menu == "equip_slots":
 			selected_slot_pos=selected_pos
-			_set_yellow_text(options[selected_pos], true)
+			_choose_category(options[selected_pos])
 			_open("equippables")
 		elif current_menu == "equippables":
 			equip($EquippablePanelAe/EquipabblesEquip.get_child(selected_slot_pos).name, options[selected_pos].get_child(0).text)
@@ -372,6 +378,7 @@ func _physics_process(_delta: float) -> void:
 			# A type with no exertions has nothing to open.
 			if not party_exertions[selected_pos].is_empty():
 				selected_type_pos=selected_pos
+				_choose_category(options[selected_pos])
 				_build_exertion_list(selected_pos)
 				_open("exertions")
 		elif current_menu == "exertions":

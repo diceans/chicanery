@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d3e7cx16x0f67"
-path="res://.godot/imported/taiwan2.jpg-07321296203923a4d6809aa218be1217.ctex"
+uid="uid://b8ec2qiwhjeg6"
+path="res://.godot/imported/SecondFloor.png-173bc5280657945783a4721d0c920108.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/background/taiwan2.jpg"
-dest_files=["res://.godot/imported/taiwan2.jpg-07321296203923a4d6809aa218be1217.ctex"]
+source_file="res://assets/background/house/SecondFloor.png"
+dest_files=["res://.godot/imported/SecondFloor.png-173bc5280657945783a4721d0c920108.ctex"]
 
 [params]
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cwseuvxulljw8"
-path="res://.godot/imported/FirstFloor.png-b5808eb5b171be889a238f5226e151ac.ctex"
+uid="uid://bb7gaowvmiwqa"
+path="res://.godot/imported/taiwan3.jpg-9e8f88b4a435f3eafd0b1c858c7adb0a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/background/FirstFloor.png"
-dest_files=["res://.godot/imported/FirstFloor.png-b5808eb5b171be889a238f5226e151ac.ctex"]
+source_file="res://assets/background/battle/taiwan3.jpg"
+dest_files=["res://.godot/imported/taiwan3.jpg-9e8f88b4a435f3eafd0b1c858c7adb0a.ctex"]
 
 [params]
 

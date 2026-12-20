@@ -72,6 +72,7 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
       - **INQUIRE** targets an enemy and plays the conversation keyed by that enemy's resource (Anfugel, Lignolus, the Flying Saucer). An enemy with none gets no dialogue.
       - **JEST** needs no target and plays one of its 10 jokes (keys 0–9) at random.
   - **ARTICLE**: opens the article panel, with columns for **Edible** and **Tools** (both scroll). Each article shows its quantity; its `description` and `effect` show in the description panel's two labels.
+    - **Shared inventory.** The party has one inventory, the same for every member: every article in the party's `articles_list`s, listed once (`party_inventory` in `article_functions.gd`), sorted by type into Edible and Tools and alphabetically within each. `favoured_by` doesn't decide who has an article; it's kept for later, for extra gains when an ally who favours an article uses it.
     - **Targets.** An article goes on its user (`targets_self`), another ally (`targets_ally`) and/or an enemy (`targets_enemy`). One that only targets its user is used straight away. Otherwise an arrow picks the target: over an enemy, or in the top right corner of an ally's panel, with the target's name in the name panel. With `targets_enemy` the arrow starts at the first enemy; `Left` / `Right` go through the enemies, then the allies (both by index), wrapping around. Abducted, unalive and disengaged allies can't be picked.
     - **Effects.** Articles work like exertions, with the opposite sign: their `metric_changes` `WN` and `MT` are given to the target (up to its max) rather than taken. Then `condition_remove` takes conditions off the target and `condition_add` puts them on. Enemies only take the WN part.
     - **Using them up.** A `reusable` article keeps its `quantity` when used; one that isn't loses 1 per use. At 0 an article is `disabled` and can't be used ("There is no Drake left"), and its row is dimmed, until the party gets more of it.
@@ -123,7 +124,10 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
 
 ## Pause menu (`scenes/test/pause_menu/`)
 
-- **Articles.** The article panel lists every article the party carries (from each member's `articles_list`), edibles and tools together, alphabetically, with their quantities. Articles with none left aren't listed. Using one lowers its quantity, which the battle's article panel shares.
+- **Articles.** The article panel lists the party's shared inventory (the same one the battle uses), edibles and tools together, alphabetically, with their quantities. Articles with none left aren't listed. Using one lowers its quantity, which the battle's article panel shares.
+- **Exertions and Equippables.** Both work in two steps: first pick a category (an exertion type, or the Arm/Excessory slot), then a row from its list (exertions, or the equippables). The first category is highlighted as soon as the menu opens, and going back returns to the categories.
+  - Exertions: the hovered type has a see-through white background, and pressing Z/Enter turns its text yellow. The hovered exertion gets the same white background.
+  - Equippables: the hovered slot and the hovered equippable have yellow text. The chosen slot stays yellow while you browse its equippables.
 
 ## Dev tools (`scripts/devtool.gd`)
 
@@ -164,6 +168,7 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
 | --- | --- |
 | `scenes/characters/` | Æ, NPC and enemy scenes and scripts |
 | `scenes/test/act1/` | Overworld test scenes (house first and second floor, outside) |
+| `scenes/test/limbo/` | Limbo maps (limbo, recycling room, Revissia's office, transmission room), tile maps only so far |
 | `scenes/test/battle/` | Battle scene and logic |
 | `scenes/test/pause_menu/` | Pause menu |
 | `scenes/test/transition/` | Blink transition, the shared door script (`transition_node.gd`) and spawn points (`spawn_point.gd`) |
@@ -177,6 +182,8 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
 | `scripts/res/articles/consumables/` | Article resources (`edibles/`, `tools/`), each with a `quantity` |
 | `scripts/res/conditions/` | Condition resources |
 | `scripts/node_state_machine/` | Generic node-based state machine (idle / walk states) |
+| `tilesets/` | Tile sets for the overworld maps (house floors, outside, limbo rooms) |
+| `assets/background/` | Map and battle backgrounds: `house/` (the floors), `outdoors/`, `limbo/`, `battle/` |
 | `uxui/font/` | Fonts |
 | `uxui/misc/` | SpriteFrames for animated condition icons (`empoisoned.tres`) |
 | `assets/misc/conditions/` | Condition icons; `con_empoisoned_icon/` holds Empoisoned's animation frames |
@@ -198,7 +205,7 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
 
 ### A new article
 1. Create a resource in `scripts/res/articles/consumables/edibles/` or `tools/` with the `articles.gd` script. Its `category` is `Edible` or `Tool`, and `quantity` is how many the party starts with. The file is named after its id without `art_`.
-2. Add it to each ally's `articles_list` as `"Name": <the .tres>`.
+2. Add it to every ally's `articles_list` as `"Name": <the .tres>` (all four lists hold every article, so the inventory is the same whoever is in the party).
 3. Set what it does: `metric_changes` (`"WN"` / `"MT"` given to the target), `condition_add`, `condition_remove`, who it can go on (`targets_self`, `targets_ally`, `targets_enemy`) and whether it's `reusable` in a battle. Write a `description` (flavour) and an `effect` (what it does) for the description panel.
 4. To place it on the map, make a scene like `scenes/items/articles/hellshroom.tscn` (a sprite with an `Area2D`) whose script preloads the resource. It's picked up with `Z` while Æ is inside the `Area2D`.
 

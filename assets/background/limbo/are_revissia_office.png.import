@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://de4h15mglmmqr"
-path="res://.godot/imported/taiwan1.jpg-5dfcbbbca110807f923a14044821746f.ctex"
+uid="uid://dm502aju10dfj"
+path="res://.godot/imported/are_revissia_office.png-40f6b1aa86b163ddc1d4b64d3e738f66.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/background/taiwan1.jpg"
-dest_files=["res://.godot/imported/taiwan1.jpg-5dfcbbbca110807f923a14044821746f.ctex"]
+source_file="res://assets/background/limbo/are_revissia_office.png"
+dest_files=["res://.godot/imported/are_revissia_office.png-40f6b1aa86b163ddc1d4b64d3e738f66.ctex"]
 
 [params]
 

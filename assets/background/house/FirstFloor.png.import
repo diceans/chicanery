@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b8ec2qiwhjeg6"
-path="res://.godot/imported/SecondFloor.png-527293fb63328a112e305ec851fa88b5.ctex"
+uid="uid://cwseuvxulljw8"
+path="res://.godot/imported/FirstFloor.png-2bbdb9f88e6901a1baac4691beee607c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/background/SecondFloor.png"
-dest_files=["res://.godot/imported/SecondFloor.png-527293fb63328a112e305ec851fa88b5.ctex"]
+source_file="res://assets/background/house/FirstFloor.png"
+dest_files=["res://.godot/imported/FirstFloor.png-2bbdb9f88e6901a1baac4691beee607c.ctex"]
 
 [params]
 

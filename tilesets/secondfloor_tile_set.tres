@@ -1,6 +1,6 @@
 [gd_resource type="TileSet" format=3 uid="uid://c6agi25spf1nj"]
 
-[ext_resource type="Texture2D" uid="uid://b8ec2qiwhjeg6" path="res://assets/background/SecondFloor.png" id="1_52x0a"]
+[ext_resource type="Texture2D" uid="uid://b8ec2qiwhjeg6" path="res://assets/background/house/SecondFloor.png" id="1_52x0a"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_4rllb"]
 resource_name = "floor/background"

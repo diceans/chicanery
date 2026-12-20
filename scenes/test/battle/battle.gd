@@ -2,8 +2,10 @@ extends Control
 signal textbox_closed
 # The exertion functions shared with the pause menu.
 const Exertions := preload("res://scripts/stats/exertion_functions.gd")
-# Sorts an ally's articles_list into the Edible and Tools panels.
+# Builds the party's shared inventory and sorts it into the Edible and Tools panels.
 const Articles := preload("res://scripts/stats/article_functions.gd")
+# The party's articles, shared by every party member (see Articles.party_inventory): name -> resource file.
+var inventory: Dictionary = {}
 @export var enemy: Resource = null;
 
 # Tracks battle values, menu selection, and the active status effect.
@@ -28,7 +30,7 @@ var exertion_column: int = 0
 # The first visible row of each column, for the columns that scroll.
 var exertion_scroll: Array = [0, 0, 0]
 # The first row of the Mechanics and Imageries panels (and the Edible and Tools panels), copied once per
-# exertion in the ally's exertions_list (or article in its articles_list).
+# exertion in the ally's exertions_list (or article in the party's inventory).
 var exertion_row_templates: Dictionary = {}
 # The article panel works like the exertion panel: the buttons of its two columns, left to right (edible,
 # tools), which column and row are selected, and the first visible row of each column. Both columns scroll.
@@ -162,6 +164,7 @@ func _ready():
 	$RewardBox.hide()
 
 	_build_party()
+	inventory = Articles.party_inventory(State.party)
 	# Switches each ally's condition label between its conditions every CONDITION_NAME_SECONDS.
 	var condition_name_timer := Timer.new()
 	condition_name_timer.name = "ConditionNameTimer"
@@ -264,8 +267,6 @@ func _build_party() -> void:
 			"secondary_condition_tracking": {},
 			# The ally's exertions by category, each as [name, MT price], for the exertion panel.
 			"exertions": Exertions.sort_exertions(ally_resource.exertions_list),
-			# The ally's articles by category (edible, tool), each as [name, quantity], for the article panel.
-			"articles": Articles.sort_articles(ally_resource.articles_list),
 			# Turns left until each exertion on cooldown is available, and how often each has been used this battle.
 			"cooldowns": {},
 			"uses": {},
@@ -609,7 +610,7 @@ func _end_ally_turn() -> void:
 	_next_turn()
 
 # Builds the action menu from the active ally's resource file, the exertion panel from its exertions_list,
-# and the article panel from its articles_list.
+# and the article panel from the party's shared inventory (the same for every ally).
 func _load_ally_menus() -> void:
 	action_buttons = _get_menu_buttons($ControlPanel, ally.actions)
 	var exertions: Array = active_ally["exertions"]
@@ -617,9 +618,9 @@ func _load_ally_menus() -> void:
 	exertion_columns[1] = _build_exertion_rows($ExertPanel/Mechanics, exertions[1])
 	exertion_columns[2] = _build_exertion_rows($ExertPanel/Imageries, exertions[2])
 	exertion_buttons = exertion_columns[exertion_column]
-	# Sorted again each turn, so the rows show the quantities left after articles used earlier in the battle.
-	active_ally["articles"] = Articles.sort_articles(ally.articles_list)
-	var articles: Array = active_ally["articles"]
+	# Sorted by type (Edible, Tools) again each turn, so the rows show the quantities left after articles used
+	# earlier in the battle.
+	var articles: Array = Articles.sort_articles(inventory)
 	article_columns[0] = _build_article_rows($ArticlePanel/Edible, articles[0])
 	article_columns[1] = _build_article_rows($ArticlePanel/Tools, articles[1])
 	article_buttons = article_columns[article_column]
@@ -674,7 +675,7 @@ func _build_article_rows(panel: Control, articles: Array) -> Array[Button]:
 		row.get_node("Quantity").text = str(pair[1])
 		row.set_meta("article_name", pair[0])
 		# A disabled article (none left, see _check_article_disabled) is dimmed.
-		var article: Resource = ally.articles_list.get(pair[0])
+		var article: Resource = inventory.get(pair[0])
 		row.modulate.a = 0.5 if article != null and not _article_unavailable_reason(article).is_empty() else 1.0
 		row.pressed.connect(_on_article_used.bind(pair[0]))
 		panel.add_child(row)
@@ -828,7 +829,7 @@ func _update_exertion_description(selected_index: int) -> void:
 # and what it does (its effect) in Description, the panel's second label.
 func _update_article_description(selected_index: int) -> void:
 	var article_name: String = article_buttons[selected_index].get_meta("article_name", "")
-	var article: Resource = ally.articles_list.get(article_name)
+	var article: Resource = inventory.get(article_name)
 	$DescriptionPanel/FlavourText.text = article.description if article != null else ""
 	$DescriptionPanel/Description.text = article.effect if article != null else ""
 
@@ -2599,7 +2600,7 @@ func _hide_article_panel() -> void:
 # Uses the highlighted article. A disabled one (none left) says so in the description panel instead.
 # One that can only go on its user is used straight away; otherwise the player first picks who it goes on.
 func _on_article_used(article_name: String) -> void:
-	var article: Resource = ally.articles_list.get(article_name)
+	var article: Resource = inventory.get(article_name)
 	if article == null:
 		return
 	var reason := _article_unavailable_reason(article)

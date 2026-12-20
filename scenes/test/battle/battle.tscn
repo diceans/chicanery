@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://dm3gpvt05111u" path="res://scenes/test/battle/battle.gd" id="1_o02fv"]
 [ext_resource type="Resource" uid="uid://6wchkbuvjdmx" path="res://scripts/res/enemies/anfugel.tres" id="2_iw1lj"]
-[ext_resource type="Texture2D" uid="uid://bb7gaowvmiwqa" path="res://assets/background/taiwan3.jpg" id="3_uuwk3"]
+[ext_resource type="Texture2D" uid="uid://bb7gaowvmiwqa" path="res://assets/background/battle/taiwan3.jpg" id="3_uuwk3"]
 [ext_resource type="FontFile" uid="uid://cjed4d02nrwc5" path="res://uxui/font/Courier Prime/Courier Prime Bold.ttf" id="4_uuwk3"]
 [ext_resource type="FontFile" uid="uid://daep05kl8e0hm" path="res://uxui/font/Lora/static/Lora-Regular.ttf" id="6_3u3hm"]
 [ext_resource type="Texture2D" uid="uid://0hc2uawkynk0" path="res://assets/misc/Selected_Enemy_Marker.png" id="6_ce6at"]

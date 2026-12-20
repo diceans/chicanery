@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bb7gaowvmiwqa"
-path="res://.godot/imported/taiwan3.jpg-3710a882bbf32a7d8131415e454f8933.ctex"
+uid="uid://ct2772q8xjg4i"
+path="res://.godot/imported/are_transmission_room.png-5d55d8de749d9119203837df858a6640.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/background/taiwan3.jpg"
-dest_files=["res://.godot/imported/taiwan3.jpg-3710a882bbf32a7d8131415e454f8933.ctex"]
+source_file="res://assets/background/limbo/are_transmission_room.png"
+dest_files=["res://.godot/imported/are_transmission_room.png-5d55d8de749d9119203837df858a6640.ctex"]
 
 [params]
 
