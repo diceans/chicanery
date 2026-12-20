@@ -378,6 +378,16 @@ offset_top = 51.0
 offset_bottom = 91.0
 grow_horizontal = 0
 
+[node name="ConditionIcon2" type="TextureRect" parent="EnemiesController/1" unique_id=467622466]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -40.0
+offset_top = 91.0
+offset_bottom = 131.0
+grow_horizontal = 0
+
 [node name="Condition" type="Label" parent="EnemiesController/1" unique_id=848966840]
 layout_mode = 1
 anchors_preset = 8
@@ -488,6 +498,16 @@ anchor_right = 1.0
 offset_left = -40.0
 offset_top = 51.0
 offset_bottom = 91.0
+grow_horizontal = 0
+
+[node name="ConditionIcon2" type="TextureRect" parent="EnemiesController/2" unique_id=1040611723]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -40.0
+offset_top = 91.0
+offset_bottom = 131.0
 grow_horizontal = 0
 
 [node name="Condition" type="Label" parent="EnemiesController/2" unique_id=74486711]
@@ -602,6 +622,16 @@ offset_top = 51.0
 offset_bottom = 91.0
 grow_horizontal = 0
 
+[node name="ConditionIcon2" type="TextureRect" parent="EnemiesController/3" unique_id=899087646]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -40.0
+offset_top = 91.0
+offset_bottom = 131.0
+grow_horizontal = 0
+
 [node name="Condition" type="Label" parent="EnemiesController/3" unique_id=217766973]
 layout_mode = 1
 anchors_preset = 8
@@ -712,6 +742,16 @@ anchor_right = 1.0
 offset_left = -40.0
 offset_top = 51.0
 offset_bottom = 91.0
+grow_horizontal = 0
+
+[node name="ConditionIcon2" type="TextureRect" parent="EnemiesController/4" unique_id=620577994]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -40.0
+offset_top = 91.0
+offset_bottom = 131.0
 grow_horizontal = 0
 
 [node name="Condition" type="Label" parent="EnemiesController/4" unique_id=1579409691]

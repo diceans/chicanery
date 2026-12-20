@@ -23,8 +23,10 @@ extends Node
 #   []]  Instant death: every party member is unalive              (combat)
 #   [\]  Instant disengagement: every party member disengages      (combat)
 #   [`]  Dev mode on/off. Turning it off brings all 4 party members back.
+#   [R]  Show/hide the dev key list                                (anywhere)
 #
 # While dev mode is on, these keys are listed on screen (see KEY_LIST), from the moment the game starts.
+# [R] hides the list and shows it again; it stays hidden or shown when dev mode is switched off and on.
 #
 # The keys are read by their position on a US keyboard, so they stay in the same place on other layouts.
 # Nothing happens while the game is paused (pause menu) or a blink transition is playing.
@@ -67,6 +69,7 @@ const KEY_LIST: Array = [
 	["]", "Instant death: every party member is unalive", "combat"],
 	["\\", "Instant disengagement: every party member disengages", "combat"],
 	["`", "Dev mode on/off (off brings all 4 party members back)", "anywhere"],
+	["R", "Show/hide this list", "anywhere"],
 ]
 
 # On in editor runs, off in exported builds; [`] switches it either way.
@@ -90,6 +93,8 @@ var _mode_label: Label
 var _toast_label: Label
 var _toast_tween: Tween
 var _key_list_label: Label
+# Whether the key list is wanted on screen ([R] switches it). It only shows while dev mode is on.
+var _key_list_shown: bool = true
 
 
 func _ready() -> void:
@@ -113,7 +118,14 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		_toggle_dev_mode()
 		return
-	if not dev_mode or not _handles(key):
+	if not dev_mode:
+		return
+	# [R] works even during a transition, since it only changes the overlay.
+	if key == KEY_R:
+		get_viewport().set_input_as_handled()
+		_toggle_key_list()
+		return
+	if not _handles(key):
 		return
 	get_viewport().set_input_as_handled()
 	if TransitionAnimation.is_transitioning:
@@ -435,10 +447,8 @@ func _instant_victory() -> void:
 		battle._select_enemy(entry)
 		entry["defeated"] = true
 		battle.current_enemy_WN = 0
-		battle.enemy_condition = null
-		battle.enemy_condition_turns_remaining = 0
 		battle.set_WN(entry["bar"], 0, entry["resource"].WN)
-		entry["condition_icon"].hide()
+		battle._clear_enemy_conditions()
 		var sprite: CanvasItem = entry["sprite"]
 		battle.create_tween().tween_property(sprite, "modulate:a", 0.0, 0.25)
 	battle._store_active_enemy()
@@ -489,7 +499,7 @@ func _end_battle_controls(battle: Node) -> void:
 func _toggle_dev_mode() -> void:
 	dev_mode = not dev_mode
 	_mode_label.visible = dev_mode
-	_key_list_label.visible = dev_mode
+	_key_list_label.visible = dev_mode and _key_list_shown
 	if dev_mode:
 		_toast("Dev mode on")
 		return
@@ -632,8 +642,13 @@ func _build_overlay() -> void:
 	_key_list_label.add_theme_stylebox_override("normal", background)
 	_key_list_label.text = _key_list_text()
 	_key_list_label.position = Vector2(12, 66)
-	_key_list_label.visible = dev_mode
+	_key_list_label.visible = dev_mode and _key_list_shown
 	_toast_layer.add_child(_key_list_label)
+
+# [R]: hides the key list if it's showing, or shows it again.
+func _toggle_key_list() -> void:
+	_key_list_shown = not _key_list_shown
+	_key_list_label.visible = dev_mode and _key_list_shown
 
 # The key list as text, one key per line: "[5]  Reset the game to its initial state  (overworld & combat)".
 func _key_list_text() -> String:

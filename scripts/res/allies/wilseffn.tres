@@ -21,7 +21,7 @@
 [ext_resource type="Resource" uid="uid://dmpkgsnkyqjgy" path="res://scripts/res/articles/consumables/edibles/nightmare_juice.tres" id="art_12"]
 [ext_resource type="Resource" uid="uid://dtq1oqg55ms0" path="res://scripts/res/articles/consumables/edibles/pasteroom.tres" id="art_13"]
 [ext_resource type="Resource" uid="uid://o1vyxfvn5dq6" path="res://scripts/res/articles/consumables/edibles/pomegranate.tres" id="art_14"]
-[ext_resource type="Resource" uid="uid://dgqmjcc3vgroe" path="res://scripts/res/articles/consumables/edibles/porsemilk.tres" id="art_15"]
+[ext_resource type="Resource" uid="uid://dgqmjcc3vgroe" path="res://scripts/res/articles/consumables/edibles/porse_milk.tres" id="art_15"]
 [ext_resource type="Resource" uid="uid://jeqyytr2moqc" path="res://scripts/res/articles/consumables/tools/prose.tres" id="art_16"]
 [ext_resource type="Resource" uid="uid://yrn7sc276mol" path="res://scripts/res/articles/consumables/edibles/riceball.tres" id="art_17"]
 [ext_resource type="Resource" uid="uid://g873vcjmjfqy" path="res://scripts/res/articles/consumables/edibles/scrambled_eggs.tres" id="art_18"]

@@ -94,7 +94,7 @@ const SMALL_LINEUP_SIZE := 2
 const SMALL_LINEUP_SLOTS := 3
 # Values that belong to one enemy. They are copied into the variables below while that enemy is active,
 # the same way ALLY_CONDITION_KEYS works for allies.
-const ENEMY_STATE_KEYS := ["current_enemy_WN", "enemy_condition", "enemy_condition_turns_remaining"]
+const ENEMY_STATE_KEYS := ["current_enemy_WN", "enemy_condition", "enemy_condition_turns_remaining", "enemy_secondary_condition", "enemy_secondary_condition_turns_remaining"]
 # How long a repositioning enemy takes to slide into an empty slot.
 const ENEMY_REPOSITION_SECONDS := 0.3
 # One entry per enemy slot, holding its resource copy, its nodes, its own values, which slot it is in
@@ -109,11 +109,17 @@ var used_slot_count: int = 0
 # The entry of the enemy the battle is currently resolving: the one attacking, or the one being hit.
 # `enemy` above is its resource.
 var active_enemy: Dictionary = {}
-# The active enemy's condition, counted down at the end of its own attack like an ally's.
+# The active enemy's conditions, in two slots like an ally's (a main one and a second one), counted down at the
+# end of its own turn.
 var enemy_condition: StatusEffect = null
 var enemy_condition_turns_remaining: int = 0
-# The active enemy's ConditionIcon. The icon keeps the spot and size it has in the editor.
-var enemy_condition_icon: TextureRect
+var enemy_secondary_condition: StatusEffect = null
+var enemy_secondary_condition_turns_remaining: int = 0
+# The active enemy's ConditionIcon (main condition) and ConditionIcon2 (second condition). The icons keep the
+# spot and size they have in the editor.
+var enemy_condition_icons: Array[TextureRect] = []
+# How often an ally's condition label switches to the next of its conditions (see _cycle_condition_names).
+const CONDITION_NAME_SECONDS := 1.5
 # Target selection after ASSAULT or an exertion that hits an enemy: the arrow over the chosen enemy is
 # shown and its name is in EnemyNamePanel. Left and right move between enemies still standing.
 var selecting_target: bool = false
@@ -156,6 +162,13 @@ func _ready():
 	$RewardBox.hide()
 
 	_build_party()
+	# Switches each ally's condition label between its conditions every CONDITION_NAME_SECONDS.
+	var condition_name_timer := Timer.new()
+	condition_name_timer.name = "ConditionNameTimer"
+	condition_name_timer.wait_time = CONDITION_NAME_SECONDS
+	condition_name_timer.autostart = true
+	condition_name_timer.timeout.connect(_cycle_condition_names)
+	add_child(condition_name_timer)
 	for container_name in ALL_ALLY_CONTAINERS:
 		var container: Control = get_node_or_null(container_name)
 		if container != null:
@@ -212,8 +225,6 @@ func _build_party() -> void:
 	for container_path: String in ALLY_CONTAINERS.values():
 		for node_name in ["Condition", "Addition", "Arrow"]:
 			get_node(container_path).get_node(node_name).visible = false
-	# Articles used up last battle (not reusable) can be used again.
-	_enable_articles()
 	for ally_resource in State.party:
 		if not ALLY_CONTAINERS.has(ally_resource.index):
 			continue
@@ -240,6 +251,9 @@ func _build_party() -> void:
 			"wn_label": data.get_node("Wholeness/Stat"),
 			"mt_label": data.get_node("Mentality/Stat"),
 			"condition_label": _first_existing_node(data, ["ConditionPanel/Condition", "Condition", "Panel/Condition"]),
+			# The ally's condition names in alphabetical order, and which one its condition label is showing.
+			"condition_names": [],
+			"condition_name_index": 0,
 			"condition": null,
 			"secondary_condition": null,
 			"condition_turns_remaining": 0,
@@ -272,6 +286,8 @@ func _build_party() -> void:
 			icon_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			icon_slot.hide()
 		_update_ally_stats(member)
+		# A battle starts with no conditions, so the condition label starts empty.
+		_show_condition_name(member)
 		party.append(member)
 
 # Places each enemy in the encounter lineup into a random available slot, hiding unused slots.
@@ -291,6 +307,9 @@ func _build_enemies(lineup: Array[Resource]) -> void:
 		var panel: Control = get_node(ENEMY_SLOTS[slot_index])
 		# The Condition label stays hidden; a copy of it floats up when the enemy is given a condition.
 		panel.get_node("Condition").visible = false
+		# Both condition icons start hidden, in empty slots too.
+		panel.get_node("ConditionIcon").visible = false
+		panel.get_node("ConditionIcon2").visible = false
 		slot_positions.append(panel.position)
 		slot_panels.append(panel)
 		if not assigned.has(slot_index):
@@ -307,11 +326,14 @@ func _build_enemies(lineup: Array[Resource]) -> void:
 			"damage_label": panel.get_node("Damage"),
 			"addition_label": panel.get_node("Addition"),
 			"condition_float_label": panel.get_node("Condition"),
-			"condition_icon": panel.get_node("ConditionIcon"),
+			# The main condition's icon, then the second condition's.
+			"condition_icons": [panel.get_node("ConditionIcon"), panel.get_node("ConditionIcon2")],
 			"arrow": panel.get_node("Arrow"),
 			"current_enemy_WN": enemy_resource.WN,
 			"enemy_condition": null,
 			"enemy_condition_turns_remaining": 0,
+			"enemy_secondary_condition": null,
+			"enemy_secondary_condition_turns_remaining": 0,
 			"exertions": Exertions.sort_exertions(enemy_resource.exertions_list, Exertions.ENEMY_CATEGORIES),
 			"cooldowns": {},
 			"uses": {},
@@ -325,11 +347,11 @@ func _build_enemies(lineup: Array[Resource]) -> void:
 		# The same for the Addition label, when the enemy gains WN (such as from a DRAKE).
 		entry["addition_label"].modulate.a = 0.0
 		entry["arrow"].hide()
-		var icon_slot: TextureRect = entry["condition_icon"]
-		icon_slot.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		icon_slot.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icon_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		icon_slot.hide()
+		for icon_slot: TextureRect in entry["condition_icons"]:
+			icon_slot.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			icon_slot.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			icon_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			icon_slot.hide()
 		enemies.append(entry)
 
 # Formats the battle-start announcement for single, uniform, or mixed enemy lineups.
@@ -355,7 +377,7 @@ func _select_enemy(entry: Dictionary) -> void:
 	_store_active_enemy()
 	active_enemy = entry
 	enemy = entry["resource"]
-	enemy_condition_icon = entry["condition_icon"]
+	enemy_condition_icons.assign(entry["condition_icons"])
 	for key in ENEMY_STATE_KEYS:
 		set(key, entry[key])
 
@@ -651,8 +673,7 @@ func _build_article_rows(panel: Control, articles: Array) -> Array[Button]:
 		row.get_node("Name").text = pair[0]
 		row.get_node("Quantity").text = str(pair[1])
 		row.set_meta("article_name", pair[0])
-		# An article that can't be used (see _article_unavailable_reason) is dimmed: one with none left, or one
-		# that isn't reusable after its first use, until the battle ends.
+		# A disabled article (none left, see _check_article_disabled) is dimmed.
 		var article: Resource = ally.articles_list.get(pair[0])
 		row.modulate.a = 0.5 if article != null and not _article_unavailable_reason(article).is_empty() else 1.0
 		row.pressed.connect(_on_article_used.bind(pair[0]))
@@ -962,22 +983,78 @@ func _apply_enemy_damage(amount: int) -> void:
 	current_enemy_WN = max(0, current_enemy_WN - amount)
 	set_WN(active_enemy["bar"], current_enemy_WN, enemy.WN)
 	_show_enemy_damage(amount)
-	# An UNTIL_DAMAGED condition (>a#) ends once the enemy is dealt damage.
+	# An UNTIL_DAMAGED condition (>a#) ends once the enemy is dealt damage, in either slot.
+	var ended := false
+	if enemy_secondary_condition != null and enemy_secondary_condition.duration_type == "UNTIL_DAMAGED":
+		_clear_enemy_slot(false)
+		ended = true
 	if enemy_condition != null and enemy_condition.duration_type == "UNTIL_DAMAGED":
-		enemy_condition = null
+		_clear_enemy_slot(true)
+		ended = true
+	if ended:
 		_check_enemy_condition()
 
-# Puts a status effect on the enemy for its full duration, replacing any condition it already has.
+# Puts a status effect on the active enemy for its full duration, the same way an ally's go on (see
+# _apply_condition): it takes the main slot, and a different condition already there moves to the second slot
+# if that is free, so two conditions (such as CONFLAGRANT and EMPOISONED) can be on the enemy together. With
+# both slots full, the main one is replaced. The same condition put on again starts over in the slot it is in.
 # load() hands every caller the same condition resource, so it is only ever read, never changed.
 func _apply_enemy_condition(condition_path: String) -> void:
 	var status_effect := load(condition_path) as StatusEffect
 	if status_effect == null:
 		push_error("Failed to load status effect: %s" % condition_path)
 		return
-	enemy_condition = status_effect
-	enemy_condition_turns_remaining = _starting_turns(enemy_condition)
+	var floating: Array[StatusEffect] = [status_effect]
+	if _is_same_condition(enemy_secondary_condition, status_effect) and not _is_same_condition(enemy_condition, status_effect):
+		_put_enemy_condition(status_effect, false)
+	else:
+		if enemy_condition != null and not _is_same_condition(enemy_condition, status_effect) and enemy_secondary_condition == null and status_effect.afflicts.is_empty():
+			enemy_secondary_condition = enemy_condition
+			enemy_secondary_condition_turns_remaining = enemy_condition_turns_remaining
+		_put_enemy_condition(status_effect, true)
+		# Conditions it afflicts (>e) take the second slot and last until it ends.
+		for linked in status_effect.afflicts:
+			if enemy_secondary_condition != null:
+				push_warning("%s has no free condition slot for %s, which %s afflicts" % [enemy.name, linked.effect_name, status_effect.effect_name])
+				break
+			_put_enemy_condition(linked, false)
+			floating.append(linked)
 	_check_enemy_condition()
-	_float_condition_label(active_enemy["condition_float_label"], status_effect)
+	for floated in floating:
+		_float_condition_label(active_enemy["condition_float_label"], floated)
+
+# Puts a condition in the active enemy's main slot (main = true) or second slot.
+func _put_enemy_condition(status_effect: StatusEffect, main: bool) -> void:
+	if main:
+		enemy_condition = status_effect
+		enemy_condition_turns_remaining = _starting_turns(status_effect)
+	else:
+		enemy_secondary_condition = status_effect
+		enemy_secondary_condition_turns_remaining = _starting_turns(status_effect)
+
+# Empties the active enemy's main slot (main = true) or second slot. Call _check_enemy_condition afterwards.
+func _clear_enemy_slot(main: bool) -> void:
+	if main:
+		enemy_condition = null
+		enemy_condition_turns_remaining = 0
+	else:
+		enemy_secondary_condition = null
+		enemy_secondary_condition_turns_remaining = 0
+
+# Empties both of the active enemy's condition slots and hides its icons (when it is defeated).
+func _clear_enemy_conditions() -> void:
+	_clear_enemy_slot(true)
+	_clear_enemy_slot(false)
+	_check_enemy_condition()
+
+# The conditions currently on the active enemy: its main condition, then its second one.
+func _active_enemy_conditions() -> Array[StatusEffect]:
+	var active: Array[StatusEffect] = []
+	if enemy_condition != null and enemy_condition_turns_remaining > 0:
+		active.append(enemy_condition)
+		if enemy_secondary_condition != null and enemy_secondary_condition_turns_remaining > 0:
+			active.append(enemy_secondary_condition)
+	return active
 
 # Floats a condition's name up from a fighter's Condition label and fades it out over a second, the same way the
 # damage numbers float (see _apply_player_damage). The Condition label itself stays hidden as the template and a
@@ -1000,43 +1077,101 @@ func _float_condition_label(condition_label: Label, status_effect: StatusEffect)
 	holder.add_child(floating_label)
 	floating_label.position = condition_label.position + Vector2(0, condition_label.size.y * still_floating)
 	var tween := create_tween()
-	tween.tween_property(floating_label, "position", floating_label.position + Vector2(0, -24), 1.0)
-	tween.parallel().tween_property(floating_label, "modulate:a", 0.0, 1.0)
+	tween.tween_property(floating_label, "position", floating_label.position + Vector2(0, -24), 2.5)
+	tween.parallel().tween_property(floating_label, "modulate:a", 0.0, 3)
 	tween.finished.connect(func() -> void:
 		floating_label.queue_free()
 	)
 
-# Shows the active enemy's condition icon in its ConditionIcon slot, or clears the condition once it has run out.
+# Tidies the active enemy's condition slots the way check_condition does an ally's, then shows its main
+# condition's icon in ConditionIcon and its second one's in ConditionIcon2. A LINKED condition (>e) ends with
+# the condition that put it on, and the second condition moves up to the main slot when the main one ends.
 func _check_enemy_condition() -> void:
-	if enemy_condition == null or enemy_condition_turns_remaining <= 0:
-		enemy_condition = null
-		enemy_condition_turns_remaining = 0
-		enemy_condition_icon.hide()
-		_sync_vhm_debuff(enemy, [])
-		return
-	_condition_icon_for_status(enemy_condition_icon, enemy_condition)
-	_sync_vhm_debuff(enemy, [enemy_condition])
+	var main_active := enemy_condition != null and enemy_condition_turns_remaining > 0
+	if enemy_secondary_condition != null and enemy_secondary_condition.duration_type == "LINKED":
+		if not main_active or not enemy_condition.afflicts.has(enemy_secondary_condition):
+			_clear_enemy_slot(false)
+	if enemy_secondary_condition != null and enemy_secondary_condition_turns_remaining <= 0:
+		_clear_enemy_slot(false)
+	if not main_active:
+		_clear_enemy_slot(true)
+		if enemy_secondary_condition != null:
+			enemy_condition = enemy_secondary_condition
+			enemy_condition_turns_remaining = enemy_secondary_condition_turns_remaining
+			_clear_enemy_slot(false)
+	_show_enemy_condition_icons()
+	_sync_vhm_debuff(enemy, _active_enemy_conditions())
+
+# Shows each of the active enemy's conditions in its icon slot (main, then second), hiding the empty ones.
+func _show_enemy_condition_icons() -> void:
+	var active := _active_enemy_conditions()
+	for i in enemy_condition_icons.size():
+		var icon_slot: TextureRect = enemy_condition_icons[i]
+		if i < active.size():
+			_condition_icon_for_status(icon_slot, active[i])
+		else:
+			_stop_animated_condition_icon(icon_slot)
+			icon_slot.hide()
+
+# Whether any of the active enemy's conditions deals damage over time.
+func _enemy_has_condition_damage() -> bool:
+	return _active_enemy_conditions().any(func(status_effect: StatusEffect) -> bool: return _deals_condition_damage(status_effect))
 
 # Deals the active enemy's condition damage (CONFLAGRANT, EMPOISONED, ERODING), worked out the same way as
-# the allies' (see _condition_damage).
+# the allies' (see _condition_damage). Each of its conditions that deals damage does, one after the other.
 func _apply_enemy_condition_damage() -> void:
-	if not _deals_condition_damage(enemy_condition):
-		return
-	_apply_enemy_damage(_condition_damage(enemy_condition, enemy.WN, current_enemy_WN))
+	for status_effect in _active_enemy_conditions():
+		if not _deals_condition_damage(status_effect) or current_enemy_WN <= 0:
+			continue
+		_apply_enemy_damage(_condition_damage(status_effect, enemy.WN, current_enemy_WN))
 
-# Counts the enemy's condition down by one turn at the end of the enemy's turn. Only TURNS conditions count down.
+# Counts the enemy's conditions down by one turn at the end of the enemy's turn. Only TURNS conditions count down.
 func _advance_enemy_condition_turn() -> void:
-	if enemy_condition == null or enemy_condition.duration_type != "TURNS":
-		return
-	enemy_condition_turns_remaining = max(0, enemy_condition_turns_remaining - 1)
+	if enemy_condition != null and enemy_condition.duration_type == "TURNS":
+		enemy_condition_turns_remaining = max(0, enemy_condition_turns_remaining - 1)
+	if enemy_secondary_condition != null and enemy_secondary_condition.duration_type == "TURNS":
+		enemy_secondary_condition_turns_remaining = max(0, enemy_secondary_condition_turns_remaining - 1)
 	_check_enemy_condition()
 
-# Writes the name of the first condition the active ally received into its condition label.
-# Later supplemental statuses such as bracing only show as icons, so the name never changes underneath.
-func set_condition(condition_label: Label, condition_name: String) -> void:
+# The names of an ally's conditions, taken from its current_condition ({condition name: resource path}) and
+# sorted alphabetically: {"EMPOISONED": ..., "CONFLAGRANT": ...} gives ["CONFLAGRANT", "EMPOISONED"].
+func _sorted_condition_names(ally_resource: Resource) -> Array[String]:
+	var names: Array[String] = []
+	for condition_name in ally_resource.current_condition:
+		names.append(str(condition_name).strip_edges())
+	names.sort_custom(func(a: String, b: String) -> bool: return a.naturalnocasecmp_to(b) < 0)
+	return names
+
+# Refreshes an ally's condition label once its conditions change: its sorted condition names are kept in its
+# party entry ("condition_names"), and the label starts again from the first. _cycle_condition_names then
+# switches it to the next name every CONDITION_NAME_SECONDS. If the names haven't changed, the label carries
+# on from where it is.
+func _refresh_condition_names(member: Dictionary) -> void:
+	var names := _sorted_condition_names(member["resource"])
+	if str(names) == str(member["condition_names"]):
+		return
+	member["condition_names"] = names
+	member["condition_name_index"] = 0
+	_show_condition_name(member)
+
+# Shows the ally's current condition name (from "condition_names" at "condition_name_index") in its
+# condition label, or nothing if it has no conditions.
+func _show_condition_name(member: Dictionary) -> void:
+	var condition_label: Label = member["condition_label"]
 	if condition_label == null:
 		return
-	condition_label.text = condition_name.strip_edges()
+	var names: Array = member["condition_names"]
+	condition_label.text = names[member["condition_name_index"]] if not names.is_empty() else ""
+
+# Every CONDITION_NAME_SECONDS, moves each ally with more than one condition on to its next condition name,
+# going back to the first after the last.
+func _cycle_condition_names() -> void:
+	for member in party:
+		var names: Array = member["condition_names"]
+		if names.size() < 2:
+			continue
+		member["condition_name_index"] = (member["condition_name_index"] + 1) % names.size()
+		_show_condition_name(member)
 
 # Applies or clears a status effect on the ally whose resource file is ally_applied (such as
 # "res://scripts/res/allies/ae.tres"), while preserving its main condition. Bracing is kept as a
@@ -1081,8 +1216,16 @@ func _apply_condition(condition_path: String, ally_applied: String, exertion_tar
 		push_error("Failed to load status effect: %s" % condition_path)
 		check_condition()
 		return
-	# A new condition takes the main slot. BRACING or COUNTERING there moves to the second slot instead of ending.
-	if condition != null and _lasts_until_used(condition) and secondary_condition == null:
+	# The same condition put on again while it is in the second slot starts over there.
+	if _is_same_condition(secondary_condition, new_condition) and not _is_same_condition(condition, new_condition):
+		_put_ally_condition(new_condition, false, _tracking_for(new_condition, exertion_target))
+		check_condition()
+		_float_condition_label(active_ally["condition_float_label"], new_condition)
+		return
+	# A new condition takes the main slot. A different condition already there moves to the second slot if that
+	# is free, so two conditions (such as CONFLAGRANT and EMPOISONED) can be on the ally together; with both
+	# slots full, the main one is replaced. One that afflicts another condition (>e) needs the second slot for it.
+	if condition != null and not _is_same_condition(condition, new_condition) and secondary_condition == null and new_condition.afflicts.is_empty():
 		secondary_condition = condition
 		secondary_condition_turns_remaining = condition_turns_remaining
 		secondary_condition_fresh = condition_fresh
@@ -1129,8 +1272,6 @@ func _clear_recorded_conditions() -> void:
 	for ally_resource in State.party:
 		ally_resource.current_condition = {}
 		ally_resource.alt_texture = null
-	# Articles used up this battle (not reusable) can be used again in the next one.
-	_enable_articles()
 
 # Whether the active ally is the one whose turn it is.
 func _is_acting_ally() -> bool:
@@ -1403,19 +1544,16 @@ func _lock_out_active_ally(condition_path: String) -> void:
 	check_condition()
 	_float_condition_label(active_ally["condition_float_label"], lock_out)
 
-# Refreshes the active ally's condition name and icons, and records its conditions in its
-# current_condition. Whether that ally can act while constricted is decided when its turn starts, in _start_ally_turn.
+# Records the active ally's conditions in its current_condition, then refreshes its condition names (which
+# its condition label switches between, see _refresh_condition_names) and icons. Whether that ally can act
+# while constricted is decided when its turn starts, in _start_ally_turn.
 func check_condition() -> void:
-	var condition_label: Label = active_ally["condition_label"]
-	var primary_name: String = ""
 	var main_active := condition != null and condition_turns_remaining > 0
 	# A LINKED condition (>e) ends with the condition that put it on.
 	if secondary_condition != null and secondary_condition.duration_type == "LINKED":
 		if not main_active or secondary_condition_tracking.get("source") != condition:
 			_clear_ally_slot(false)
-	if main_active:
-		primary_name = condition.effect_name
-	else:
+	if not main_active:
 		_clear_ally_slot(true)
 		# The second condition (such as BRACING) moves up when the main one ends, so it stays active.
 		if secondary_condition != null and secondary_condition_turns_remaining > 0:
@@ -1423,10 +1561,9 @@ func check_condition() -> void:
 			condition_turns_remaining = secondary_condition_turns_remaining
 			condition_fresh = secondary_condition_fresh
 			condition_tracking = secondary_condition_tracking
-			primary_name = condition.effect_name
 		_clear_ally_slot(false)
-	set_condition(condition_label, primary_name)
 	_record_current_conditions()
+	_refresh_condition_names(active_ally)
 	_sync_vhm_debuff(ally, _active_conditions())
 	_show_condition_icons()
 	_update_condition_portrait()
@@ -1861,7 +1998,7 @@ func enemy_turn(chosen_enemy: Dictionary = {}):
 	_select_enemy(next_enemy)
 	# A condition that deals damage (CONFLAGRANT, EMPOISONED, ERODING) hurts the enemy at the start of its turn,
 	# and may defeat it before it attacks.
-	if _deals_condition_damage(enemy_condition):
+	if _enemy_has_condition_damage():
 		_apply_enemy_condition_damage()
 		await _play_enemy_animation(&"enemy_damaged")
 		if await _resolve_enemy_defeat():
@@ -2195,9 +2332,7 @@ func _enemy_defeated() -> void:
 	active_enemy["defeated"] = true
 	# Allies' conditions that last until this enemy is Unalive (>t*) end now.
 	_end_conditions_on_unalive_targets()
-	enemy_condition = null
-	enemy_condition_turns_remaining = 0
-	enemy_condition_icon.hide()
+	_clear_enemy_conditions()
 	await _play_enemy_animation(&"enemy_dead")
 	await _reposition_after_defeat()
 
@@ -2296,11 +2431,12 @@ func _move_enemies_to_slots(moves: Array) -> void:
 	if tween != null:
 		await tween.finished
 
-# Adds every enemy's droppings ({dropping: quantity}) to what Æ owns, and returns the droppings gained, in
-# the order they were first found. A dropping is either a name (such as "DEBRIS"), counted in
-# State.droppings, or an article resource, whose own quantity goes up (the one the article panels show).
-func _collect_droppings() -> Array:
-	var gained: Array = []
+# Adds every enemy's droppings ({dropping: quantity}) to what Æ owns, and returns a Dictionary of
+# {dropping: quantity_gained_in_this_encounter}, in the order they were first found. A dropping is either a
+# name (such as "DEBRIS"), counted in State.droppings, or an article resource, whose own quantity goes up
+# (the one the article panels show).
+func _collect_droppings() -> Dictionary:
+	var gained: Dictionary = {}
 	for entry: Dictionary in enemies:
 		var enemy_droppings: Variant = entry["resource"].get("droppings")
 		if not enemy_droppings is Dictionary:
@@ -2313,24 +2449,30 @@ func _collect_droppings() -> Array:
 				dropping.quantity += quantity
 			else:
 				State.droppings[dropping] = int(State.droppings.get(dropping, 0)) + quantity
-			if dropping not in gained:
-				gained.append(dropping)
+			gained[dropping] = int(gained.get(dropping, 0)) + quantity
 	return gained
 
-# How many of a dropping Æ owns now, and its name, for the reward box.
-func _dropping_owned(dropping: Variant) -> Array:
+# The display name of a dropping, for the reward box.
+func _dropping_name(dropping: Variant) -> String:
 	if dropping is Resource:
-		return [dropping.quantity, dropping.name]
-	return [State.droppings[dropping], str(dropping)]
+		return dropping.name
+	return str(dropping)
 
-# Once every enemy is defeated, shows what Æ now owns of each dropping gained in the reward box, one row
-# per dropping. Nothing shows if no dropping was gained.
+# Once every enemy is defeated, shows each dropping gained from the current encounter in the reward box,
+# one row per dropping, attributed to a random party member from this encounter. Nothing shows if no
+# dropping was gained.
 func _announce_droppings() -> void:
-	var owner_name: String = State.party[0].name if not State.party.is_empty() else "Æ"
+	var member_names: Array[String] = []
+	for member in party:
+		if member.has("resource") and member["resource"] != null:
+			member_names.append(member["resource"].name)
+	if member_names.is_empty():
+		member_names.append(State.party[0].name if not State.party.is_empty() else "Æ")
+	var gained := _collect_droppings()
 	var lines: Array = []
-	for dropping in _collect_droppings():
-		var owned := _dropping_owned(dropping)
-		lines.append("%s now owns %d %s" % [owner_name, owned[0], owned[1]])
+	for dropping in gained:
+		var seizer_name: String = member_names.pick_random()
+		lines.append("%s seized %d %s." % [seizer_name, gained[dropping], _dropping_name(dropping)])
 	if lines.is_empty():
 		return
 	# The reward box only closes from a key press, so input must be on while it's open, even if something
@@ -2454,7 +2596,7 @@ func _hide_article_panel() -> void:
 	_restore_ally_containers()
 	_refresh_menu_selection()
 
-# Uses the highlighted article. A disabled one (used up this battle) says so in the description panel instead.
+# Uses the highlighted article. A disabled one (none left) says so in the description panel instead.
 # One that can only go on its user is used straight away; otherwise the player first picks who it goes on.
 func _on_article_used(article_name: String) -> void:
 	var article: Resource = ally.articles_list.get(article_name)
@@ -2474,32 +2616,25 @@ func _on_article_used(article_name: String) -> void:
 		return
 	_begin_article_target_selection(article, targets)
 
-# Why an article can't be used, or an empty string if it can. One with a quantity of 0 can't be used, and a
-# disabled one (one that isn't reusable, after its first use) can't be used again until the battle ends.
+# Why an article can't be used, or an empty string if it can: a disabled one (none left) can't be used.
 func _article_unavailable_reason(article: Resource) -> String:
-	if article.quantity <= 0:
+	if _check_article_disabled(article):
 		return "There is no %s left" % article.name
-	if article.disabled:
-		return "%s can't be used again in this battle" % article.name
 	return ""
 
-# Takes one off an article's quantity once it has been used. The quantity is the party's, kept in the
-# article's resource file, so it carries over after the battle. At 0 the article can't be used.
-func _use_up_article(article: Resource) -> void:
-	article.quantity = maxi(0, article.quantity - 1)
-
-# Checks an article's reusable flag once it has been used. One that isn't reusable is disabled until the
-# battle ends (see _enable_articles).
+# Checks an article's reusable flag once it has been used: a reusable article keeps its quantity, and one
+# that isn't loses one. The quantity is the party's, kept in the article's resource file, so it carries over
+# after the battle.
 func _check_article_reusable(article: Resource) -> void:
 	if not article.reusable:
-		article.disabled = true
+		article.quantity = maxi(0, article.quantity - 1)
+	_check_article_disabled(article)
 
-# Makes every party member's articles usable again, when a battle starts and when it ends.
-func _enable_articles() -> void:
-	for ally_resource in State.party:
-		for article in ally_resource.articles_list.values():
-			if article != null:
-				article.disabled = false
+# Checks whether an article is disabled: it is when its quantity is 0, and it can't be used until the party
+# gets more of it. Returns whether it is disabled.
+func _check_article_disabled(article: Resource) -> bool:
+	article.disabled = article.quantity <= 0
+	return article.disabled
 
 # Who an article can be used on, in the order the arrow moves through them: the enemies still standing by
 # index (if it targets_enemy), then the allies still in the fight by index (the user if it targets_self, the
@@ -2604,7 +2739,6 @@ func _use_article(article: Resource, target: Dictionary) -> void:
 	await _remove_article_conditions(article, target)
 	await _apply_article_conditions(article, target, user)
 	_select_ally(user)
-	_use_up_article(article)
 	_check_article_reusable(article)
 	if target.has("enemy") and await _resolve_enemy_defeat():
 		return
@@ -2691,13 +2825,17 @@ func _remove_ally_conditions(member: Dictionary, conditions: Array) -> Array[Sta
 		check_condition()
 	return removed
 
-# Takes the active enemy's condition off if it is one of the given ones, and returns it (or nothing).
+# Takes any of the given conditions off the active enemy, from either slot, and returns the ones it had.
 func _remove_enemy_conditions(conditions: Array) -> Array[StatusEffect]:
 	var removed: Array[StatusEffect] = []
-	if enemy_condition != null and conditions.any(func(c: Variant) -> bool: return c is StatusEffect and _is_same_condition(enemy_condition, c)):
-		removed.append(enemy_condition)
-		enemy_condition = null
-		enemy_condition_turns_remaining = 0
+	# The second slot first, since emptying the main slot moves the second condition up into it.
+	for main in [false, true]:
+		var status_effect: StatusEffect = enemy_condition if main else enemy_secondary_condition
+		var turns: int = enemy_condition_turns_remaining if main else enemy_secondary_condition_turns_remaining
+		if status_effect != null and turns > 0 and conditions.any(func(c: Variant) -> bool: return c is StatusEffect and _is_same_condition(status_effect, c)):
+			removed.append(status_effect)
+			_clear_enemy_slot(main)
+	if not removed.is_empty():
 		_check_enemy_condition()
 	return removed
 

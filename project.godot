@@ -38,10 +38,11 @@ movie_writer/movie_file="C:/Users/LE MINH QUY/Videos/Captures/chicanerymovie.avi
 
 folder_colors={
 "res://assets/": "red",
-"res://scenes/": "orange",
-"res://scripts/": "yellow",
-"res://tilesets/": "green",
-"res://uxui/": "blue"
+"res://docs/": "orange",
+"res://scenes/": "yellow",
+"res://scripts/": "green",
+"res://tilesets/": "blue",
+"res://uxui/": "purple"
 }
 
 [input]

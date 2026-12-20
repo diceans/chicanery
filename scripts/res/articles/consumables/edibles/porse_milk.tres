@@ -1,0 +1,21 @@
+[gd_resource type="Resource" format=3 uid="uid://dgqmjcc3vgroe"]
+
+[ext_resource type="Resource" uid="uid://c1epkld6gejej" path="res://scripts/res/conditions/conflagrant.tres" id="1_cb71s"]
+[ext_resource type="Script" uid="uid://b324cbtxpt73f" path="res://scripts/stats/articles.gd" id="1_ocuhq"]
+
+[resource]
+script = ExtResource("1_ocuhq")
+name = "Porse Milk"
+effect = "Restores 50 Mentality and removes Conflagrant."
+id = "art_porse_milk"
+category = "Edible"
+metric_changes = {
+"MT": 50
+}
+condition_remove = {
+"CONFLAGRANT": ExtResource("1_cb71s")
+}
+targets_self = true
+targets_ally = true
+quantity = 10
+favoured_by = "Wilseffn"

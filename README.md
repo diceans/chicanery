@@ -74,12 +74,15 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
   - **ARTICLE**: opens the article panel, with columns for **Edible** and **Tools** (both scroll). Each article shows its quantity; its `description` and `effect` show in the description panel's two labels.
     - **Targets.** An article goes on its user (`targets_self`), another ally (`targets_ally`) and/or an enemy (`targets_enemy`). One that only targets its user is used straight away. Otherwise an arrow picks the target: over an enemy, or in the top right corner of an ally's panel, with the target's name in the name panel. With `targets_enemy` the arrow starts at the first enemy; `Left` / `Right` go through the enemies, then the allies (both by index), wrapping around. Abducted, unalive and disengaged allies can't be picked.
     - **Effects.** Articles work like exertions, with the opposite sign: their `metric_changes` `WN` and `MT` are given to the target (up to its max) rather than taken. Then `condition_remove` takes conditions off the target and `condition_add` puts them on. Enemies only take the WN part.
-    - **Using them up.** Each use takes 1 off the article's `quantity`, and at 0 it can't be used ("There is no Drake left"). An article that isn't `reusable` is `disabled` after one use until the battle ends ("Drake can't be used again in this battle"). Articles that can't be used are dimmed in the panel.
+    - **Using them up.** A `reusable` article keeps its `quantity` when used; one that isn't loses 1 per use. At 0 an article is `disabled` and can't be used ("There is no Drake left"), and its row is dimmed, until the party gets more of it.
   - **BRACE**: applies *Bracing*.
 - **Floating numbers.** WN lost floats up from an ally's or enemy's `Damage` label, and WN gained (from articles or exertions) from its `Addition` label, as "+N" for what was actually gained. Each rises and fades over a second.
 - **Enemy exertions** are rolled from the enemy's `exertions` list. A name listed more than once is more likely to be picked. Exertions on cooldown or past their usage limit are skipped.
-- **Conditions.** Each ally has two condition slots, a main and a secondary. They are recorded in the ally's `current_condition` and show on the ally's panel as a label and icons. Where an icon goes is set by the condition's `icon_pos`: `side` (next to the portrait), `center` (over it) or `top` (above it). Enemies have one condition slot.
-  - When a condition is put on anyone, its name floats up from their panel's `Condition` label and fades over a second. Two put on at once stack.
+- **Conditions.** Every ally and enemy has two condition slots, a main and a secondary, so two conditions (such as *Conflagrant* and *Empoisoned*) can be on them at once. A new condition takes the main slot, and a different one already there moves to the secondary slot if it's free; with both full, the main one is replaced. The same condition put on again starts over. When the main one ends, the secondary moves up.
+  - An ally's conditions are recorded in its `current_condition` (`{name: resource path}`). Its panel's condition label shows their names in alphabetical order, switching to the next every 1.5 seconds.
+  - Where an ally's icon goes is set by the condition's `icon_pos`: `side` (next to the portrait), `center` (over it) or `top` (above it). An enemy shows its main condition in `ConditionIcon` and its secondary one in `ConditionIcon2`, just below.
+  - Both of an enemy's damage-over-time conditions deal their damage at the start of its turn.
+  - When a condition is put on anyone, its name floats up from their panel's `Condition` label and fades out over 3 seconds. Two put on at once stack.
   - A condition with `is_icon_animated` plays its `animated_icon` (a SpriteFrames, such as *Empoisoned*'s) in the icon slot instead of its static `icon`.
   - A condition with `is_portrait` replaces the ally's portrait while it lasts (*Eroding*, *Disengaged*). Its `portrait_replace` holds one portrait per ally index; the one for the ally goes into the ally's `alt_texture`, and the original portrait comes back when the condition ends.
 
@@ -112,11 +115,11 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
   | Loss (everyone unalive) | Everyone comes back with 1 WN and full MT. |
   | Disengage (everyone left standing uses FORSAKE) | Disengaged allies keep their WN. Unalive allies come back with 1 WN. |
 
-  **Droppings.** A defeated enemy just fades out, with no message. Once every enemy is down, all their `droppings` are added up and shown in the **reward box**, one row per dropping type: "Æ now owns 3 DEBRIS". A dropping key is either:
+  **Droppings.** A defeated enemy just fades out, with no message. Once every enemy is down, all their `droppings` are added up and shown in the **reward box**, one row per dropping type, with how many this encounter dropped, credited to a random member of the party: "Klêtzt seized 3 DEBRIS." A dropping key is either:
   - a name (such as `"DEBRIS"`), counted in `State.droppings`, or
   - an article resource, which adds to that article's `quantity` (the count the article panels show). Its row uses the article's name.
 
-  The reward box sits where the text box does. Its height fits the rows: each row is a copy of its `IndividualMessages` panel, stacked below the last, with the same gap above the first row and below the last. It closes with `Enter` or after 2 seconds. Losing or disengaging gives no droppings.
+  The reward box sits where the text box does. Its height fits the rows: each row is a copy of its `IndividualMessages` panel, stacked below the last, with the same gap above the first row and below the last. It only closes with `Z` or `Enter`. Losing or disengaging gives no droppings.
 
 ## Pause menu (`scenes/test/pause_menu/`)
 
@@ -150,6 +153,7 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
 | `]` | Instant death (every party member unalive) | Combat |
 | `\` | Instant disengagement (every party member disengages) | Combat |
 | `` ` `` | Dev mode on/off. Turning it off brings all 4 party members back. | Anywhere |
+| `R` | Show/hide the dev key list | Anywhere |
 
 - **Test encounter (`Backspace`).** It fights the enemies in `TEST_ENCOUNTER_ENEMIES` at the top of `devtool.gd`. After a win or disengage, Æ returns to the exact tile it started from. It never removes a real overworld enemy.
 - **Restoring WN.** Restoring an unalive ally's WN in combat brings it back into the fight.
