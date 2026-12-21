@@ -16,6 +16,7 @@ metric_changes = {
 "MT": 5
 }
 usage_limit = 9999999
+targets_ally = true
 dialogue = {
 0: {
 {

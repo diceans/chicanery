@@ -13,3 +13,6 @@ metric_changes = {
 "MT": 30
 }
 usage_limit = 9999999
+targets_self = true
+targets_ally = true
+targets_enemy = true

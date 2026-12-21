@@ -13,3 +13,4 @@ metric_changes = {
 "MT": 50
 }
 usage_limit = 1
+targets_enemy = true

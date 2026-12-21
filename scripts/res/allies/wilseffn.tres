@@ -7,6 +7,9 @@
 [ext_resource type="Resource" uid="uid://dlxbumycs04l1" path="res://scripts/res/exertions/allies/foredoom.tres" id="5_eutal"]
 [ext_resource type="Resource" uid="uid://wckgqnf71p5f" path="res://scripts/res/exertions/allies/forsake.tres" id="6_jwjkk"]
 [ext_resource type="Resource" uid="uid://bkdt56g4jp15b" path="res://scripts/res/exertions/allies/pulverise.tres" id="7_4wxpd"]
+[ext_resource type="Resource" uid="uid://b58jrwpqq2cys" path="res://scripts/res/exertions/allies/devolve.tres" id="32_c1tss"]
+[ext_resource type="Resource" uid="uid://bdf8na7js5bi8" path="res://scripts/res/exertions/allies/disenthrall.tres" id="33_dkdun"]
+[ext_resource type="Resource" uid="uid://bpfhclrdd5rub" path="res://scripts/res/exertions/allies/exempt.tres" id="34_bqyeh"]
 [ext_resource type="Resource" uid="uid://bswm0feiw8m0v" path="res://scripts/res/articles/consumables/edibles/banana.tres" id="art_1"]
 [ext_resource type="Resource" uid="uid://dn6w8g78mj866" path="res://scripts/res/articles/consumables/edibles/caulking_paste.tres" id="art_2"]
 [ext_resource type="Resource" uid="uid://dbkfm65g23u7v" path="res://scripts/res/articles/consumables/tools/whistle.tres" id="art_3"]
@@ -48,6 +51,9 @@ VHM = 10.0
 actions = ["ASSAULT", "EXERT", "ARTICLE", "BRACE"]
 exertions_list = {
 "AFFRIGHT": ExtResource("3_b34kb"),
+"DEVOLVE": ExtResource("32_c1tss"),
+"DISENTHRALL": ExtResource("33_dkdun"),
+"EXEMPT": ExtResource("34_bqyeh"),
 "FORBEAR": ExtResource("4_dnij8"),
 "FOREDOOM": ExtResource("5_eutal"),
 "FORSAKE": ExtResource("6_jwjkk"),

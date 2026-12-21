@@ -128,14 +128,15 @@ var selecting_target: bool = false
 var target_index: int = 0
 # What to do once a target is confirmed, such as resolving ASSAULT on it.
 var target_action: Callable
-# Target selection for an article: the arrow shows over the chosen enemy, or in the top right corner of the
-# chosen ally's panel, and the target's name is in EnemyNamePanel. Its targets are the enemies (if it
-# targets_enemy) by index, then the allies (targets_self, targets_ally) by index; left and right move through
-# them all, wrapping from the last enemy to the first ally and from the last ally to the first enemy.
+# Target selection across enemies and allies (used by articles and exertions): the arrow shows over the
+# chosen enemy, or in the top right corner of the chosen ally's panel, and the target's name is in
+# EnemyNamePanel. Its targets are the enemies (if targets_enemy) by index, then the allies (targets_self,
+# targets_ally) by index; left and right move through them all, wrapping around.
 var selecting_article_target: bool = false
 var article_targets: Array[Dictionary] = []
 var article_target_index: int = 0
-var article_in_use: Resource = null
+var article_target_confirm: Callable
+var article_target_cancel: Callable
 # COUNTERING lasts until the start of the ally's next turn. If an enemy hits
 # that ally, the ally takes no damage and hits back for COUNTER_FACTOR of the enemy's damage output.
 const COUNTERING_CONDITION_PATH := "res://scripts/res/conditions/countering.tres"
@@ -2610,7 +2611,7 @@ func _on_article_used(article_name: String) -> void:
 	if not reason.is_empty():
 		$DescriptionPanel/Description.text = reason
 		return
-	var targets := _article_targets(article)
+	var targets := _collect_targets(article)
 	if targets.is_empty():
 		$DescriptionPanel/Description.text = "There is no one to use %s on" % article.name
 		return
@@ -2618,7 +2619,21 @@ func _on_article_used(article_name: String) -> void:
 	if not article.targets_ally and not article.targets_enemy:
 		_use_article(article, targets[0])
 		return
-	_begin_article_target_selection(article, targets)
+	var start_index := 0
+	if not article.targets_enemy:
+		var user := active_ally
+		start_index = maxi(0, targets.find_custom(func(target: Dictionary) -> bool: return is_same(target.get("ally"), user)))
+	_begin_multi_target_selection(
+		targets,
+		start_index,
+		func(target: Dictionary) -> void:
+			_use_article(article, target),
+		func() -> void:
+			_focus_active_ally_container()
+			$ArticlePanel.show()
+			$DescriptionPanel.show()
+			_refresh_menu_selection()
+	)
 
 # Why an article can't be used, or an empty string if it can: a disabled one (none left) can't be used.
 func _article_unavailable_reason(article: Resource) -> String:
@@ -2640,34 +2655,32 @@ func _check_article_disabled(article: Resource) -> bool:
 	article.disabled = article.quantity <= 0
 	return article.disabled
 
-# Who an article can be used on, in the order the arrow moves through them: the enemies still standing by
-# index (if it targets_enemy), then the allies still in the fight by index (the user if it targets_self, the
-# others if it targets_ally). An article with no target flags goes on its user. Each is {"enemy": entry} or
+# Who an article or exertion can be used on, in the order the arrow moves through them: the enemies still
+# standing by index (if targets_enemy), then the targetable allies by index (the user if targets_self, the
+# others if targets_ally). One with no target flags goes on its user. Each is {"enemy": entry} or
 # {"ally": party entry}.
-func _article_targets(article: Resource) -> Array[Dictionary]:
+func _collect_targets(action: Resource) -> Array[Dictionary]:
 	var targets: Array[Dictionary] = []
-	if article.targets_enemy:
+	if action.targets_enemy:
 		for entry in _living_enemies():
 			targets.append({"enemy": entry})
-	var on_self: bool = article.targets_self or not (article.targets_ally or article.targets_enemy)
+	var on_self: bool = action.targets_self or not (action.targets_ally or action.targets_enemy)
 	var user := active_ally
 	var allies := _targetable_allies()
 	allies.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["resource"].index < b["resource"].index)
 	for member in allies:
 		var is_user := is_same(member, user)
-		if (is_user and on_self) or (not is_user and article.targets_ally):
+		if (is_user and on_self) or (not is_user and action.targets_ally):
 			targets.append({"ally": member})
 	return targets
 
-# Starts picking who an article goes on. The arrow starts at the first enemy if the article targets enemies,
-# otherwise at the user (or the first ally, if it can't go on the user). All the allies' panels are shown.
-func _begin_article_target_selection(article: Resource, targets: Array[Dictionary]) -> void:
-	article_in_use = article
+# Starts picking a target from `targets` starting at `start_index`. Calls `on_confirm(target)` on accept
+# and `on_cancel()` on back.
+func _begin_multi_target_selection(targets: Array[Dictionary], start_index: int, on_confirm: Callable, on_cancel: Callable) -> void:
 	article_targets = targets
-	article_target_index = 0
-	if not article.targets_enemy:
-		var user := active_ally
-		article_target_index = maxi(0, targets.find_custom(func(target: Dictionary) -> bool: return is_same(target.get("ally"), user)))
+	article_target_index = start_index
+	article_target_confirm = on_confirm
+	article_target_cancel = on_cancel
 	selecting_article_target = true
 	$EnemyNamePanel.show()
 	_refresh_article_target_selection()
@@ -2714,13 +2727,10 @@ func _article_target_input(event: InputEvent) -> void:
 	elif _is_accept(event):
 		var target: Dictionary = article_targets[article_target_index]
 		_end_article_target_selection()
-		_use_article(article_in_use, target)
+		article_target_confirm.call(target)
 	elif _is_back(event):
 		_end_article_target_selection()
-		_focus_active_ally_container()
-		$ArticlePanel.show()
-		$DescriptionPanel.show()
-		_refresh_menu_selection()
+		article_target_cancel.call()
 	else:
 		return
 	get_viewport().set_input_as_handled()
@@ -2782,15 +2792,19 @@ func _apply_article_metric_changes(article: Resource, target: Dictionary) -> voi
 		display_text("%s regained %s" % [_article_target_resource(target).name, " and ".join(gained)])
 		await textbox_closed
 
-# Takes the conditions in an article's condition_remove off its target, announcing each one that it had.
-func _remove_article_conditions(article: Resource, target: Dictionary) -> void:
-	var to_remove: Array = article.condition_remove.values()
+# Takes the conditions in an article's or exertion's condition_remove off its target, announcing each one that it had.
+func _remove_conditions_from_target(condition_remove: Dictionary, target: Dictionary) -> void:
+	var to_remove: Array = condition_remove.values()
 	if to_remove.is_empty():
 		return
 	var removed: Array[StatusEffect] = _remove_enemy_conditions(to_remove) if target.has("enemy") else _remove_ally_conditions(target["ally"], to_remove)
 	for status_effect in removed:
 		display_text("%s is no longer %s." % [_article_target_resource(target).name, status_effect.effect_name.capitalize()])
 		await textbox_closed
+
+# Takes the conditions in an article's condition_remove off its target, announcing each one that it had.
+func _remove_article_conditions(article: Resource, target: Dictionary) -> void:
+	await _remove_conditions_from_target(article.condition_remove, target)
 
 # Puts the conditions in an article's condition_add on its target, the same way an exertion's are put on
 # (see _apply_exertion_conditions), and announces each. A target the article has just defeated gets none.
@@ -2899,18 +2913,36 @@ func _restore_ally_containers() -> void:
 		container.position = ally_container_layouts[container]["position"]
 		container.visible = ally_container_layouts[container]["visible"]
 
-# Picks an exertion. One that targets an enemy asks which enemy first; the rest resolve straight away.
-# If the active ally can't use it, the description panel says why and another exertion can be picked.
+# Picks an exertion. Self-only ones resolve straight away; otherwise the player picks a target among the
+# allowed enemies and/or allies. If the active ally can't use it or there is no valid target, the
+# description panel says why and another exertion can be picked.
 func _on_exertion_pressed(exertion_name: String) -> void:
 	var exertion: Resource = ally.exertions_list[exertion_name]
 	var reason := _exertion_unavailable_reason(exertion)
 	if not reason.is_empty():
 		$DescriptionPanel/Description.text = reason
 		return
-	if exertion.targets_enemy:
-		_begin_target_selection(_resolve_exertion.bind(exertion))
-	else:
-		_resolve_exertion(exertion)
+	var targets := _collect_targets(exertion)
+	if targets.is_empty():
+		$DescriptionPanel/Description.text = "There is no one to use %s on" % exertion.name
+		return
+	if not exertion.targets_ally and not exertion.targets_enemy:
+		_resolve_exertion(exertion, targets[0])
+		return
+	_hide_exert_panel()
+	_begin_multi_target_selection(
+		targets,
+		0,
+		func(target: Dictionary) -> void:
+			if target.has("enemy"):
+				_select_enemy(target["enemy"])
+			_resolve_exertion(exertion, target),
+		func() -> void:
+			_focus_active_ally_container()
+			$ExertPanel.show()
+			$DescriptionPanel.show()
+			_refresh_menu_selection()
+	)
 
 # Why the active ally can't use an exertion, or an empty string if it can.
 func _exertion_unavailable_reason(exertion: Resource) -> String:
@@ -2923,15 +2955,23 @@ func _exertion_unavailable_reason(exertion: Resource) -> String:
 		return "Not enough MT for %s" % exertion.name
 	return ""
 
-# Resolves any exertion for the active ally from its resource file, on the active enemy if it targets one,
-# and ends the turn, or ends the battle if that was the last enemy or ally standing.
-func _resolve_exertion(exertion: Resource) -> void:
-	_set_cooldown_and_usage(active_ally, exertion)
+# Resolves any exertion for the active ally from its resource file, on the selected target (enemy or ally,
+# defaulting to the user for self-only exertions), and ends the turn, or ends the battle if that was the last
+# enemy or ally standing.
+func _resolve_exertion(exertion: Resource, target: Dictionary = {}) -> void:
+	var user := active_ally
+	var resolved_target := target if not target.is_empty() else {"ally": user}
+	_set_cooldown_and_usage(user, exertion)
 	_hide_exert_panel()
-	display_text("%s exerted %s" % [ally.name, exertion.name])
+	if resolved_target.has("ally") and not is_same(resolved_target["ally"], user):
+		display_text("%s exerted %s on %s" % [ally.name, exertion.name, resolved_target["ally"]["resource"].name])
+	else:
+		display_text("%s exerted %s" % [ally.name, exertion.name])
 	await textbox_closed
 	await _play_exertion_dialogue(exertion)
 	await _apply_metric_changes(exertion, ally)
+	await _remove_conditions_from_target(exertion.condition_remove, resolved_target)
+	_select_ally(user)
 	await _apply_exertion_conditions(exertion, ally)
 	if await _resolve_enemy_defeat():
 		return

@@ -14,3 +14,4 @@ metric_changes = {
 }
 cooldown = 2
 usage_limit = 9999999
+targets_self = true

@@ -13,3 +13,4 @@ metric_changes = {
 "MT": 0
 }
 usage_limit = 9999999
+targets_self = true

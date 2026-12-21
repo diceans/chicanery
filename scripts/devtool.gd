@@ -25,8 +25,8 @@ extends Node
 #   [`]  Dev mode on/off. Turning it off brings all 4 party members back.
 #   [R]  Show/hide the dev key list                                (anywhere)
 #
-# While dev mode is on, these keys are listed on screen (see KEY_LIST), from the moment the game starts.
-# [R] hides the list and shows it again; it stays hidden or shown when dev mode is switched off and on.
+# While dev mode is on, these keys can be listed on screen (see KEY_LIST), hidden when the game starts.
+# [R] shows the list and hides it again; it stays hidden or shown when dev mode is switched off and on.
 #
 # The keys are read by their position on a US keyboard, so they stay in the same place on other layouts.
 # Nothing happens while the game is paused (pause menu) or a blink transition is playing.
@@ -35,11 +35,8 @@ const BATTLE_SCENE := "res://scenes/test/battle/battle.tscn"
 const HOME_1_SCENE := "res://scenes/test/act1/test_scene_player_house_first_floor.tscn"
 const RECEPTIUM_SCENE := "res://scenes/test/act1/test_scene_player_house_outside.tscn"
 
-# The enemies the test encounter (Backspace) fights. Up to 4.
-const TEST_ENCOUNTER_ENEMIES: Array[String] = [
-	"res://scripts/res/enemies/anfugel.tres",
-	"res://scripts/res/enemies/lignolus.tres",
-]
+# Resource holding the enemies the test encounter (Backspace) fights (up to 4). Editable in the Godot Inspector.
+const TEST_ENCOUNTER_PATH := "res://scripts/res/test_encounter.tres"
 const TEST_ENCOUNTER_ID := &"devtool_test_encounter"
 # Winning a battle marks State.active_enemy_tile as defeated. No enemy is placed on this tile, so winning a
 # test encounter can't remove a real enemy (and the entry is erased straight after anyway).
@@ -93,8 +90,8 @@ var _mode_label: Label
 var _toast_label: Label
 var _toast_tween: Tween
 var _key_list_label: Label
-# Whether the key list is wanted on screen ([R] switches it). It only shows while dev mode is on.
-var _key_list_shown: bool = true
+# Whether the key list is wanted on screen ([R] switches it). Starts hidden; only shows while dev mode is on.
+var _key_list_shown: bool = false
 
 
 func _ready() -> void:
@@ -289,19 +286,22 @@ func _lineup_names() -> String:
 
 # --- [Backspace] Test encounter -----------------------------------------------------------------------
 
-# Starts a battle against TEST_ENCOUNTER_ENEMIES. After a win or a disengagement, AE goes back to the scene,
-# tile and facing it had when the encounter started; a loss sends the party home as usual.
+# Starts a battle against the enemies in TEST_ENCOUNTER_PATH. After a win or a disengagement, AE goes back to
+# the scene, tile and facing it had when the encounter started; a loss sends the party home as usual.
 func _start_test_encounter() -> void:
 	var player := _require_overworld()
 	if player == null:
 		return
+	var test_encounter := ResourceLoader.load(TEST_ENCOUNTER_PATH, "", ResourceLoader.CACHE_MODE_IGNORE) as TestEncounter
+	if test_encounter == null:
+		_toast("Could not load %s" % TEST_ENCOUNTER_PATH.get_file())
+		return
 	var lineup: Array[Resource] = []
-	for path in TEST_ENCOUNTER_ENEMIES:
-		var enemy_resource := load(path)
+	for enemy_resource in test_encounter.enemies:
 		if enemy_resource != null:
 			lineup.append(enemy_resource)
 	if lineup.is_empty():
-		_toast("No test encounter enemies could be loaded")
+		_toast("No test encounter enemies set in %s" % TEST_ENCOUNTER_PATH.get_file())
 		return
 	var spot := _player_spot(player)
 	if _change_scene(BATTLE_SCENE) != OK:
@@ -631,8 +631,8 @@ func _build_overlay() -> void:
 	_toast_label.modulate.a = 0.0
 	_toast_layer.add_child(_toast_label)
 
-	# The key list, under the toast, on a dark background so it reads over any scene. It is shown whenever
-	# dev mode is on, so it is already up when the game starts in the editor.
+	# The key list, under the toast, on a dark background so it reads over any scene. Hidden at startup;
+	# press [R] while dev mode is on to show or hide it.
 	_key_list_label = _make_label(Color.WHITE)
 	_key_list_label.add_theme_font_size_override("font_size", 16)
 	var background := StyleBoxFlat.new()

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" format=3 uid="uid://yb07j8tk0uwc"]
+
+[ext_resource type="Resource" uid="uid://bejyanef3f8hh" path="res://scripts/res/conditions/constricted.tres" id="1_5gff0"]
+[ext_resource type="Script" uid="uid://f5fintxjub3a" path="res://scripts/stats/exertions_enemies.gd" id="2_38uc7"]
+
+[resource]
+script = ExtResource("2_38uc7")
+name = "SLAM"
+id = "exe_slam"
+category = "Enemy"
+delivery_type = "Kinetic"
+metric_changes = {
+"EM": 1.5
+}
+condition_add = {
+"CONSTRICTED": ExtResource("1_5gff0")
+}
+usage_limit = 9999999

@@ -10,7 +10,10 @@ extends Resource
 @export var condition_remove: Dictionary = {}
 @export var cooldown: int
 @export var usage_limit: int
-# Whether an enemy is picked before the exertion resolves. If not, it only affects its user.
+# Who the exertion can target: the user (targets_self), other allies (targets_ally), or enemies
+# (targets_enemy). If none are set, it only affects its user and resolves straight away.
+@export var targets_self: bool = false
+@export var targets_ally: bool = false
 @export var targets_enemy: bool = false
 # Whether its damage also lands on the user.
 @export var hits_user: bool = false

@@ -10,8 +10,9 @@
 [ext_resource type="Resource" uid="uid://dlxbumycs04l1" path="res://scripts/res/exertions/allies/foredoom.tres" id="8_yolmg"]
 [ext_resource type="Resource" uid="uid://wckgqnf71p5f" path="res://scripts/res/exertions/allies/forsake.tres" id="9_h8rra"]
 [ext_resource type="Resource" uid="uid://bsewxfjfdprhs" path="res://scripts/res/exertions/allies/poise.tres" id="10_tamcl"]
-[ext_resource type="Texture2D" uid="uid://dw5xkws3cm7w0" path="res://assets/characters/npc/allies/Condition Portraits/kletzt_portrait_disengaged_test.png" id="13_dhs6k"]
-[ext_resource type="Texture2D" uid="uid://b60qfs8s4brgn" path="res://assets/characters/npc/allies/Condition Portraits/kletzt_portrait_eroding_test.png" id="14_wp5h5"]
+[ext_resource type="Resource" uid="uid://b58jrwpqq2cys" path="res://scripts/res/exertions/allies/devolve.tres" id="35_mg7u3"]
+[ext_resource type="Resource" uid="uid://bdf8na7js5bi8" path="res://scripts/res/exertions/allies/disenthrall.tres" id="36_l3y8u"]
+[ext_resource type="Resource" uid="uid://bpfhclrdd5rub" path="res://scripts/res/exertions/allies/exempt.tres" id="37_352o2"]
 [ext_resource type="Resource" uid="uid://bswm0feiw8m0v" path="res://scripts/res/articles/consumables/edibles/banana.tres" id="art_1"]
 [ext_resource type="Resource" uid="uid://dn6w8g78mj866" path="res://scripts/res/articles/consumables/edibles/caulking_paste.tres" id="art_2"]
 [ext_resource type="Resource" uid="uid://dbkfm65g23u7v" path="res://scripts/res/articles/consumables/tools/whistle.tres" id="art_3"]
@@ -45,8 +46,6 @@ name = "Klêtzt"
 id = "player_kletzt"
 index = 2
 texture = ExtResource("2_1vbgj")
-disengaged_texture = ExtResource("13_dhs6k")
-empoisoned_texture = ExtResource("14_wp5h5")
 current_WN = 65.0
 max_WN = 65.0
 current_MT = 80
@@ -58,6 +57,9 @@ exertions_list = {
 "ADUMBRATE": ExtResource("3_n6w46"),
 "AFFRONT": ExtResource("4_3x1n6"),
 "DEFENESTRATE": ExtResource("5_5ye4i"),
+"DEVOLVE": ExtResource("35_mg7u3"),
+"DISENTHRALL": ExtResource("36_l3y8u"),
+"EXEMPT": ExtResource("37_352o2"),
 "FLAIL": ExtResource("6_d2dp7"),
 "FORBEAR": ExtResource("7_4giin"),
 "FOREDOOM": ExtResource("8_yolmg"),

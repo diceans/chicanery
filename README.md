@@ -65,7 +65,7 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
 
 ## Battle (`scenes/test/battle/battle.gd`)
 
-- **Party and enemies.** The party comes from `State.party` (Æ, Elizyka, Klêtzt, Wilseffn), in `index` order. An ally's `index` (0 Æ, 1 Elizyka, 2 Klêtzt, 3 Wilseffn) picks its HUD container and pause-menu panel, breaks turn-order ties and tells which ally an enemy hits. An encounter has up to 4 enemies, set by the overworld enemy's `encounter_enemies`. The enemies so far are Anfugel, Lignolus and the Flying Saucer.
+- **Party and enemies.** The party comes from `State.party` (Æ, Elizyka, Klêtzt, Wilseffn), in `index` order. An ally's `index` (0 Æ, 1 Elizyka, 2 Klêtzt, 3 Wilseffn) picks its HUD container and pause-menu panel, breaks turn-order ties and tells which ally an enemy hits. An encounter has up to 4 enemies, set by the overworld enemy's `encounter_enemies`. The enemies so far are Anfugel, Lignolus, the Flying Saucer and the Roughage Vehicle.
 - **Turn order.** Allies and enemies share one queue ordered by **ERL**, highest first. Only a tie for the highest ERL is broken at random. Once everyone still standing has acted, a new round starts.
 - **Enemy targeting.** Enemies attack the standing ally with the highest **AGR**. Only a tie for the highest AGR is broken at random. A condition with an `"AGR"` flat modifier (such as *Targeted*, AGR 3) changes that ally's AGR while it is active. Abducted allies can't be targeted; if every ally left is abducted, the enemy has no one to attack and its turn passes.
 - **Enemy repositioning.** Enemies with `can_reposition` (Anfugel, the Flying Saucer) move between slots, all sliding at the same time:
@@ -172,7 +172,7 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
 | `` ` `` | Dev mode on/off. Turning it off brings all 4 party members back. | Anywhere |
 | `R` | Show/hide the dev key list | Anywhere |
 
-- **Test encounter (`Backspace`).** It fights the enemies in `TEST_ENCOUNTER_ENEMIES` at the top of `devtool.gd`. After a win or disengage, Æ returns to the exact tile it started from. It never removes a real overworld enemy.
+- **Test encounter (`Backspace`).** It fights the enemies listed in `scripts/res/test_encounter.tres` (a `TestEncounter` resource, up to 4); edit its `enemies` in the inspector to change them. It is reloaded each time, so changes apply without restarting. After a win or disengage, Æ returns to the exact tile it started from. It never removes a real overworld enemy.
 - **Restoring WN.** Restoring an unalive ally's WN in combat brings it back into the fight.
 
 ## Project layout

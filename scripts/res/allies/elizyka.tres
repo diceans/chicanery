@@ -14,10 +14,8 @@
 [ext_resource type="Resource" uid="uid://b2dfaxg23tu5h" path="res://scripts/res/exertions/allies/implode.tres" id="12_0vnn7"]
 [ext_resource type="Resource" uid="uid://cn8apd65om62d" path="res://scripts/res/exertions/allies/irradiate.tres" id="13_pbnxq"]
 [ext_resource type="Resource" uid="uid://b8gicn6aek3kf" path="res://scripts/res/exertions/allies/mistify.tres" id="14_lfkl2"]
-[ext_resource type="Texture2D" uid="uid://bpyycae66xi8w" path="res://assets/characters/npc/allies/Condition Portraits/elizyka_portrait_disengaged_test.png" id="15_4iot4"]
 [ext_resource type="Resource" uid="uid://tmnim3v42vhd" path="res://scripts/res/exertions/allies/peruse.tres" id="15_wghxx"]
 [ext_resource type="Resource" uid="uid://djuarhsc8ddxm" path="res://scripts/res/exertions/allies/vitrify.tres" id="16_h1hyv"]
-[ext_resource type="Texture2D" uid="uid://bam3iyb5tpv7a" path="res://assets/characters/npc/allies/Condition Portraits/elizyka_portrait_eroding_test.png" id="16_uxnmc"]
 [ext_resource type="Texture2D" uid="uid://q77krs3skau6" path="res://assets/characters/ae/AE.png" id="31_ovnjf"]
 [ext_resource type="Resource" uid="uid://bswm0feiw8m0v" path="res://scripts/res/articles/consumables/edibles/banana.tres" id="art_1"]
 [ext_resource type="Resource" uid="uid://dn6w8g78mj866" path="res://scripts/res/articles/consumables/edibles/caulking_paste.tres" id="art_2"]
@@ -51,8 +49,6 @@ script = ExtResource("1_asgq8")
 name = "Elizyka"
 id = "player_elizyka"
 texture = ExtResource("2_5ovra")
-disengaged_texture = ExtResource("15_4iot4")
-empoisoned_texture = ExtResource("16_uxnmc")
 current_WN = 50.0
 max_WN = 50.0
 current_MT = 100

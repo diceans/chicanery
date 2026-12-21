@@ -1,10 +1,10 @@
 [gd_scene format=4 uid="uid://cr6614wrle7oh"]
 
 [ext_resource type="TileSet" uid="uid://dbbsabdpbypi4" path="res://tilesets/limbo_tile_set.tres" id="1_8ci5f"]
-[ext_resource type="PackedScene" uid="uid://q3bwpc78tutt" path="res://scenes/characters/ae/AE_placeholder.tscn" id="2_a2nnp"]
+[ext_resource type="PackedScene" uid="uid://q3bwpc78tutt" path="res://scenes/characters/AE/AE_placeholder.tscn" id="2_a2nnp"]
 [ext_resource type="PackedScene" uid="uid://53bowmrlb2l2" path="res://scenes/test/pause_menu/pause_menu.tscn" id="pause_menu"]
-[ext_resource type="Script" uid="uid://d0p2nypqu2vnn" path="res://scenes/test/transition/transition_node.gd" id="transition_node"]
 [ext_resource type="Script" uid="uid://7reu0jry1teh" path="res://scenes/test/transition/spawn_point.gd" id="spawn_point"]
+[ext_resource type="Script" uid="uid://d0p2nypqu2vnn" path="res://scenes/test/transition/transition_node.gd" id="transition_node"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_door"]
 size = Vector2(100, 100)
@@ -81,12 +81,10 @@ facing = Vector2(1, 0)
 [node name="FromRecyclingRoom" type="Marker2D" parent="SpawnPoints" unique_id=1605229540]
 position = Vector2(-300, 300)
 script = ExtResource("spawn_point")
-facing = Vector2(0, 1)
 
 [node name="FromRevissiaOffice" type="Marker2D" parent="SpawnPoints" unique_id=1198408375]
 position = Vector2(1500, 300)
 script = ExtResource("spawn_point")
-facing = Vector2(0, 1)
 
 [connection signal="body_entered" from="TransitionNodeToTransmissionRoom" to="TransitionNodeToTransmissionRoom" method="_on_body_entered"]
 [connection signal="body_entered" from="TransitionNodeToRecyclingRoom" to="TransitionNodeToRecyclingRoom" method="_on_body_entered"]

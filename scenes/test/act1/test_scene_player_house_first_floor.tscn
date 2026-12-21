@@ -1,10 +1,10 @@
 [gd_scene format=4 uid="uid://dcvmwxrxi3lhp"]
 
 [ext_resource type="TileSet" uid="uid://bmqnxkdodtv0i" path="res://tilesets/firstfloor_tile_set.tres" id="1_ysxcy"]
-[ext_resource type="PackedScene" uid="uid://q3bwpc78tutt" path="res://scenes/characters/ae/AE_placeholder.tscn" id="2_62lrn"]
+[ext_resource type="PackedScene" uid="uid://q3bwpc78tutt" path="res://scenes/characters/AE/AE_placeholder.tscn" id="2_62lrn"]
 [ext_resource type="Script" uid="uid://d0p2nypqu2vnn" path="res://scenes/test/transition/transition_node.gd" id="4_bk60k"]
-[ext_resource type="Script" uid="uid://7reu0jry1teh" path="res://scenes/test/transition/spawn_point.gd" id="sp_spawn"]
 [ext_resource type="PackedScene" uid="uid://53bowmrlb2l2" path="res://scenes/test/pause_menu/pause_menu.tscn" id="5_4oyb5"]
+[ext_resource type="Script" uid="uid://7reu0jry1teh" path="res://scenes/test/transition/spawn_point.gd" id="sp_spawn"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_8qng1"]
 size = Vector2(230, 28)
@@ -75,7 +75,6 @@ layer = 10
 [node name="FromSecondFloor" type="Marker2D" parent="SpawnPoints" unique_id=557548247]
 position = Vector2(300, -60)
 script = ExtResource("sp_spawn")
-facing = Vector2(0, 1)
 
 [node name="FromOutside" type="Marker2D" parent="SpawnPoints" unique_id=1382043630]
 position = Vector2(900, 900)
