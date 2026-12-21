@@ -43,12 +43,25 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
 - **Elizyka's conversations.** Her ally resource's `spawnpoints_dialogues` maps spawn coordinates to conversations. Each time the outside scene loads, she spawns at a random one of those spots and has that spot's conversation. A conversation is a dict of `{ {name: portrait}: message }` lines, in order. Each line shows its speaker's portrait and message in the dialogue box, and `Enter` / `Z` moves to the next line.
 - **Picking up articles.** Stand on an article on the map (a Hellshroom, for example) and press `Z` to pick it up: that article's quantity goes up by one and "Obtained Hellshrooms" shows in the textbox. Walking onto it alone does nothing, and if Æ is also facing an NPC, `Z` talks to them first. Picked-up articles are remembered in `State.collected_articles`, so they stay gone when the scene reloads.
 - **Messages.** Plain messages use the textbox; spoken lines use the dialogue box with a portrait. Æ can't move while either is open, and `Enter` / `Z` closes it.
-- **Scene transitions** (house floors ↔ outside) play a blink animation (`TransitionAnimation` autoload). Doors are triggered by actually touching them, not by tiles.
-- **Arriving through a door.** Æ comes out next to the matching door in the next room, facing into it: below the stairs on the first floor (from the second floor), above them on the second floor, just inside the front door (from outside), and just below the house door outside. Arriving any other way (starting the game, being sent home after a loss, a devtool teleport, coming back from a battle) uses the scene's usual position.
+- **Scene transitions** (house floors ↔ outside, limbo ↔ its rooms) play a blink animation (`TransitionAnimation` autoload). Doors are triggered by actually touching them, not by tiles.
+- **Arriving through a door.** Æ comes out next to the matching door in the next room, facing into it: below the stairs on the first floor (from the second floor), above them on the second floor, just inside the front door (from outside), and just below the house door outside. Arriving any other way (starting the game, being sent to limbo after a loss, a devtool teleport, coming back from a battle) uses the scene's usual position.
+- **Limbo** (`scenes/test/limbo/`). Where the party goes after a loss: a hall with doors to the transmission room, the recycling room and Revissia's office. The maps mark each door with a blue arrow (the tile that sends Æ through) and a red arrow (the tile Æ arrives on when coming back through it). Each door's trigger covers its blue tile, and the spawn point on its red tile faces the way the red arrow points.
+
+  | Door (blue tile) | Leads to | Æ arrives on (red tile), facing |
+  | --- | --- | --- |
+  | limbo (−7, 5) | transmission room | (11, 2), left |
+  | limbo (−3, 1) | recycling room | (8, 8), up |
+  | limbo (12, 1) | Revissia's office | (7, 8), up |
+  | transmission room (12, 2) | limbo | (−6, 5), right |
+  | recycling room (8, 9) | limbo | (−3, 2), down |
+  | Revissia's office (7, 9) | limbo | (12, 2), down |
+
+  Limbo's other arrow pairs (the middle door, where Æ starts, and the exits at the bottom) don't lead anywhere yet.
+- **Map edges.** Every overworld scene's camera (`Camera2D` under `AePlaceholder`) has its limits on the edges of the map's tiles, so it never shows past the map. The limbo scenes also have a `Borders` node: four `StaticBody2D` walls, one tile thick, just outside the map.
 - **After a battle.**
   - Win: the enemy stays gone. It's remembered by its home tile in the `State` autoload, and Æ takes the tile the enemy stood on.
   - Disengage: Æ steps one tile back from the enemy.
-  - Loss: the party is sent home to the first floor.
+  - Loss: the party is sent to limbo, where Æ stands on the tile it is placed on in `limbo.tscn` (just below the middle door).
 
 ## Battle (`scenes/test/battle/battle.gd`)
 
@@ -168,7 +181,7 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
 | --- | --- |
 | `scenes/characters/` | Æ, NPC and enemy scenes and scripts |
 | `scenes/test/act1/` | Overworld test scenes (house first and second floor, outside) |
-| `scenes/test/limbo/` | Limbo maps (limbo, recycling room, Revissia's office, transmission room), tile maps only so far |
+| `scenes/test/limbo/` | Limbo and its rooms (recycling room, Revissia's office, transmission room) |
 | `scenes/test/battle/` | Battle scene and logic |
 | `scenes/test/pause_menu/` | Pause menu |
 | `scenes/test/transition/` | Blink transition, the shared door script (`transition_node.gd`) and spawn points (`spawn_point.gd`) |
@@ -211,7 +224,7 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
 
 ### A new door
 1. Add an `Area2D` with a collision shape and the `transition_node.gd` script, and connect its `body_entered` signal to `_on_body_entered`. Set `target_scene`, and set `target_spawn` to the name of a spawn point in that scene (leave it empty for the scene's usual position).
-2. In the target scene, add a `Marker2D` with the `spawn_point.gd` script and that name (the house scenes keep theirs under `SpawnPoints`). Set `facing`, and place it at least a tile away from any door's trigger so Æ doesn't go straight back through. Æ lands on the tile the marker is on.
+2. In the target scene, add a `Marker2D` with the `spawn_point.gd` script and that name (the house and limbo scenes keep theirs under `SpawnPoints`). Set `facing`, and keep Æ's collision box (60×60, centred on its tile) clear of every door's trigger when Æ stands on the marker's tile, so Æ doesn't go straight back through. A spawn point can sit right next to a door if the trigger stays inside its own tile, as limbo's 100×100 ones do. Æ lands on the tile the marker is on.
 
 ### IDs
 Each resource has a string `id`, named by its kind:

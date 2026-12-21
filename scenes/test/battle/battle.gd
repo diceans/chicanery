@@ -2266,8 +2266,9 @@ func _announce_condition(fighter_name: String, status_effect: StatusEffect) -> v
 		display_text("%s is now %s." % [fighter_name, status_effect.effect_name.capitalize()])
 	await textbox_closed
 
-# Restores the allies after a loss, shows the defeat text, and sends the player back to the first-floor scene.
-# Unalive allies (0 WN) come back with only 1 WN; anyone still standing is restored to full WN.
+# Restores the allies after a loss, shows the defeat text, and sends the player to limbo, where AE stands on
+# the tile it is placed on in limbo.tscn. Unalive allies (0 WN) come back with only 1 WN; anyone still
+# standing is restored to full WN.
 func player_defeated() -> void:
 	display_text("Æ's ensemble failed.")
 	await textbox_closed
@@ -2277,9 +2278,11 @@ func player_defeated() -> void:
 		ally_resource.current_MT = ally_resource.max_MT
 		ally_resource.turns = 0
 	_clear_recorded_conditions()
-	var scene_change_error = TransitionAnimation.change_scene("res://scenes/test/act1/test_scene_player_house_first_floor.tscn")
+	# No spawn point, so AE keeps its position from limbo.tscn.
+	State.next_spawn = &""
+	var scene_change_error = TransitionAnimation.change_scene("res://scenes/test/limbo/limbo.tscn")
 	if scene_change_error != OK:
-		push_error("Failed to load the first-floor scene: %s" % scene_change_error)
+		push_error("Failed to load the limbo scene: %s" % scene_change_error)
 
 # Ends the battle after every ally still standing has disengaged. Disengaged allies keep their WN,
 # while unalive allies (0 WN) are restored to 1 WN so the party leaves with nobody at 0.

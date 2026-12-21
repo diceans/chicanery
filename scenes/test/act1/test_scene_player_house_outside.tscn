@@ -157,10 +157,10 @@ theme_override_font_sizes/font_size = 67
 text = ">"
 
 [node name="Camera2D" type="Camera2D" parent="AePlaceholder" unique_id=1300459940]
-limit_left = -4480
-limit_top = -2385
-limit_right = 5970
-limit_bottom = 2665
+limit_left = -4680
+limit_top = -2520
+limit_right = 6240
+limit_bottom = 2760
 editor_draw_limits = true
 
 [node name="TransitionNodeOto1" type="Area2D" parent="." unique_id=1575585029]

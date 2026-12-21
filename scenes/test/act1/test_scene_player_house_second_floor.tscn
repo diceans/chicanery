@@ -22,10 +22,10 @@ tile_set = ExtResource("1_yd57h")
 position = Vector2(299, 370)
 
 [node name="Camera2D" type="Camera2D" parent="GameTileMap/AePlaceholder" unique_id=625956144]
-limit_left = -121
-limit_top = -204
-limit_right = 2121
-limit_bottom = 1235
+limit_left = -840
+limit_top = -480
+limit_right = 2760
+limit_bottom = 1560
 editor_draw_limits = true
 
 [node name="TransitionNode2to1" type="Area2D" parent="." unique_id=1021333370]
