@@ -1,8 +1,10 @@
 [gd_resource type="Resource" script_class="TestEncounter" format=3 uid="uid://dk4awlk0phcp3"]
 
 [ext_resource type="Script" uid="uid://bx4umhhx4fcji" path="res://scripts/stats/test_encounter.gd" id="1_script"]
+[ext_resource type="Resource" uid="uid://bqluejf3q4d6e" path="res://scripts/res/enemies/roughage_vehicle.tres" id="1_wqm8a"]
+[ext_resource type="Resource" uid="uid://6wchkbuvjdmx" path="res://scripts/res/enemies/anfugel.tres" id="2_anfugel"]
 [ext_resource type="Resource" uid="uid://5vx8f0jngqt" path="res://scripts/res/enemies/uncivilised_porse.tres" id="3_d3ql0"]
 
 [resource]
 script = ExtResource("1_script")
-enemies = Array[Resource]([ExtResource("3_d3ql0")])
+enemies = Array[Resource]([ExtResource("1_wqm8a"), ExtResource("2_anfugel"), ExtResource("3_d3ql0")])

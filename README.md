@@ -175,7 +175,7 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
 | `` ` `` | Dev mode on/off. Turning it off brings all 4 party members back. | Anywhere |
 | `R` | Show/hide the dev key list | Anywhere |
 
-- **Test encounter (`Backspace`).** It fights the enemies listed in `scripts/res/test_encounter.tres` (a `TestEncounter` resource, up to 4; right now just the Uncivilised Porse); edit its `enemies` in the inspector to change them. It is reloaded each time, so changes apply without restarting. After a win or disengage, Æ returns to the exact tile it started from. It never removes a real overworld enemy.
+- **Test encounter (`Backspace`).** It fights the enemies listed in `scripts/res/test_encounter.tres` (a `TestEncounter` resource, up to 4); edit its `enemies` in the inspector to change them. It is reloaded each time, so changes apply without restarting. After a win or disengage, Æ returns to the exact tile it started from. It never removes a real overworld enemy.
 - **Restoring WN.** Restoring an unalive ally's WN in combat brings it back into the fight.
 
 ## Project layout
