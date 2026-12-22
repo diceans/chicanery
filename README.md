@@ -112,7 +112,8 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
   | *Eroding* | Damage over time: 50% of current WN each turn. VHM is also lowered by 20% while it lasts. |
   | *Targeted* | Changes AGR to 3, so enemies go for this ally. |
   | *Abducted* | Put on by the Flying Saucer's ABDUCT. Every other condition is removed. Like Disengaged, the ally is out of the fight (it can't be targeted and its turns are skipped), but it counts down on those turns and lasts 2 of them. When it ends the ally is returned, and a 50/50 roll decides whether it comes back with a random condition from Abducted's `post_abduction_conditions`. |
-  | *Unalive* / *Disengaged* | Out of the battle for good (0 WN, or disengaged by the DISENGAGED condition, such as with the `\` dev key). Disengaged shows the ally's disengaged portrait. |
+  | *Disengaged* | Put on by the Uncivilised Porse's RECALCITRATE (a 50% chance, for 2 turns) or the `\` dev key. Every other condition is removed and the ally keeps its WN, but it is out of the fight: it can't be targeted and its turns are skipped ("Klêtzt is disengaged."). It counts down on those skipped turns, 1 by default, and when it ends the ally rejoins the fight. Shows the ally's disengaged portrait. If every ally still standing is disengaged at once, the battle ends as a disengagement. |
+  | *Unalive* | Out of the battle for good (0 WN). |
 
   **Damage over time.** A condition deals damage if its `stat_multipliers` has either of these:
   - `extra_max_wn_factor`: a share of max WN. If its `custom_properties` has `min_max_edf` `[min, max]`, the damage is kept within that range.

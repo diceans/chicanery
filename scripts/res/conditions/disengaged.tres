@@ -18,7 +18,6 @@ portrait_replace = {
 2: ExtResource("4_yef0i"),
 3: ExtResource("5_4yg66")
 }
-duration_type = "ENCOUNTER"
 flat_modifiers = {
 "AGR": 1
 }

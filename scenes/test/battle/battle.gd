@@ -271,7 +271,7 @@ func _build_party() -> void:
 			# Turns left until each exertion on cooldown is available, and how often each has been used this battle.
 			"cooldowns": {},
 			"uses": {},
-			# Set by DISENGAGED. A disengaged ally keeps its WN but is out of the battle for good.
+			# Set while DISENGAGED lasts. A disengaged ally keeps its WN but is out of the fight until it ends.
 			"disengaged": false,
 		}
 		ally_resource.turns = 0
@@ -499,6 +499,15 @@ func _living_allies() -> Array[Dictionary]:
 			living.append(member)
 	return living
 
+# Returns the allies that still take turns: everyone with WN left, disengaged ones included. A disengaged
+# ally's turns are skipped, but DISENGAGED counts down on them (see _start_ally_turn).
+func _allies_taking_turns() -> Array[Dictionary]:
+	var taking: Array[Dictionary] = []
+	for member in party:
+		if member["resource"].current_WN > 0:
+			taking.append(member)
+	return taking
+
 # Ends the battle once no ally is left in the fight. If anyone disengaged, the party got away;
 # if every ally is unalive, the party is defeated.
 func _party_out_of_battle() -> void:
@@ -535,7 +544,7 @@ func _next_turn() -> void:
 		return
 
 	var candidates: Array[Dictionary] = []
-	for member in _living_allies():
+	for member in _allies_taking_turns():
 		if member["resource"].turns == 0:
 			candidates.append({"side": "ally", "entry": member, "erl": float(member["resource"].ERL)})
 	for enemy_entry in _living_enemies():
@@ -547,7 +556,7 @@ func _next_turn() -> void:
 			member["resource"].turns = 0
 		for enemy_entry in enemies:
 			enemy_entry["turns"] = 0
-		for member in _living_allies():
+		for member in _allies_taking_turns():
 			candidates.append({"side": "ally", "entry": member, "erl": float(member["resource"].ERL)})
 		for enemy_entry in _living_enemies():
 			candidates.append({"side": "enemy", "entry": enemy_entry, "erl": float(enemy_entry["resource"].ERL)})
@@ -588,6 +597,12 @@ func _start_ally_turn(next_ally: Dictionary) -> void:
 		await textbox_closed
 		_end_ally_turn()
 		return
+	# So is a disengaged ally's, and DISENGAGED counts down at its end too.
+	if active_ally["disengaged"]:
+		display_text("%s is disengaged." % ally.name)
+		await textbox_closed
+		_end_ally_turn()
+		return
 	_load_ally_menus()
 	action_index = 0
 	$NamePanel.show()
@@ -602,7 +617,7 @@ func _start_ally_turn(next_ally: Dictionary) -> void:
 func _end_ally_turn() -> void:
 	if not acting_ally.is_empty():
 		_select_ally(acting_ally)
-	if ally.current_WN > 0 and not active_ally["disengaged"]:
+	if ally.current_WN > 0:
 		await _tick_ally_conditions_with_return("TURN_END")
 	_note_turn_completed(ally)
 	acting_ally = {}
@@ -1472,14 +1487,18 @@ func _apply_unalive() -> void:
 	_lock_out_active_ally(UNALIVE_CONDITION_PATH)
 	_end_conditions_on_unalive_targets()
 
-# Marks the active ally as disengaged (the DISENGAGED condition). It keeps its WN, but like unalive it is out of the battle for good.
+# Marks the active ally as disengaged (the DISENGAGED condition). It keeps its WN, and while DISENGAGED lasts it
+# is out of the fight: enemies can't target it and its turns are skipped. DISENGAGED is a TURNS condition, so it
+# counts down on those skipped turns (an exertion's duration can make it last longer, such as RECALCITRATE's 2),
+# and the ally comes back once it ends (see _tick_ally_conditions_with_return). If every ally still standing is
+# disengaged at once, the battle ends as a disengagement.
 func _apply_disengaged() -> void:
 	active_ally["disengaged"] = true
 	_lock_out_active_ally(DISENGAGED_CONDITION_PATH)
 
 # Puts the active ally in ABDUCTED. Like DISENGAGED, the ally is out of the fight while it lasts: enemies can't
-# target it and its turns are skipped. Unlike DISENGAGED, it is a TURNS condition, so it still counts down on
-# those skipped turns, and the ally comes back once it ends (see _return_from_abduction). Every condition the
+# target it and its turns are skipped. It still counts down on those skipped turns, and the ally comes back
+# once it ends (see _return_from_abduction). Every condition the
 # ally had is removed first, so ABDUCTED is its only one. (Applying an empty condition path would keep
 # damage-over-time conditions, BRACING and COUNTERING, so both slots are emptied directly instead.)
 func _apply_abducted(abducted: StatusEffect) -> void:
@@ -1513,13 +1532,17 @@ func _targetable_allies() -> Array[Dictionary]:
 			targetable.append(member)
 	return targetable
 
-# Counts down the active ally's conditions (see _tick_ally_conditions). If that ends its ABDUCTED, the ally
-# is returned to the fight.
+# Counts down the active ally's conditions (see _tick_ally_conditions). If that ends its ABDUCTED or
+# DISENGAGED, the ally is back in the fight.
 func _tick_ally_conditions_with_return(timing: String) -> void:
 	var abduction := _abduction()
+	var was_disengaged: bool = active_ally["disengaged"]
 	_tick_ally_conditions(timing)
 	if abduction != null and _abduction() == null and ally.current_WN > 0:
 		await _return_from_abduction(abduction)
+	if was_disengaged and not active_ally["disengaged"] and ally.current_WN > 0:
+		display_text("%s rejoined the fight." % ally.name)
+		await textbox_closed
 
 # Brings the active ally back once its ABDUCTED ends. A randf roll decides whether it comes back harmed: at
 # 0.5 or over, it gets a random condition (pick_random) from ABDUCTED's "post_abduction_conditions"; under
@@ -1538,7 +1561,7 @@ func _return_from_abduction(abduction: StatusEffect) -> void:
 		await _announce_condition(ally.name, picked)
 
 # Replaces every condition on the active ally with one that keeps it out of the battle, such as unalive
-# or disengaged. The condition never counts down, because allies out of the fight don't take turns.
+# or disengaged. UNALIVE never counts down; DISENGAGED counts down on the ally's skipped turns.
 func _lock_out_active_ally(condition_path: String) -> void:
 	var lock_out := load(condition_path) as StatusEffect
 	if lock_out == null:
@@ -1567,6 +1590,9 @@ func check_condition() -> void:
 			condition_fresh = secondary_condition_fresh
 			condition_tracking = secondary_condition_tracking
 		_clear_ally_slot(false)
+	# Once DISENGAGED has ended, the ally is back in the fight.
+	if not active_ally.is_empty() and active_ally["disengaged"] and not _has_condition("is_disengaged"):
+		active_ally["disengaged"] = false
 	_record_current_conditions()
 	_refresh_condition_names(active_ally)
 	_sync_vhm_debuff(ally, _active_conditions())
@@ -2216,6 +2242,8 @@ func _apply_exertion_conditions(exertion: Resource, user: Resource, attacked_all
 			if status_effect.custom_properties.has("is_abducted"):
 				display_text("%s was abducted." % ally.name)
 				await textbox_closed
+			elif status_effect.custom_properties.has("is_disengaged") and active_ally["disengaged"]:
+				await _announce_condition(ally.name, status_effect)
 		return
 	if exertion.get("conditions_on_party"):
 		await _apply_party_conditions(landed)
@@ -2299,7 +2327,9 @@ func _apply_ally_condition(status_effect: StatusEffect, ally_applied: String, ex
 		# Losing the rest of its WN is what makes an ally unalive.
 		_apply_player_damage(ceili(ally.current_WN))
 	elif properties.has("is_disengaged"):
-		_apply_disengaged()
+		# An ally the hit has just made unalive stays unalive.
+		if ally.current_WN > 0:
+			_apply_disengaged()
 	elif properties.has("is_abducted"):
 		_apply_abducted(status_effect)
 	elif properties.has("is_countering"):

@@ -1,6 +1,7 @@
 [gd_resource type="Resource" format=3 uid="uid://bseojvxwjw8vw"]
 
 [ext_resource type="Script" uid="uid://f5fintxjub3a" path="res://scripts/stats/exertions_enemies.gd" id="1_nts2d"]
+[ext_resource type="Resource" uid="uid://e1lgkj6dvbxs" path="res://scripts/res/conditions/disengaged.tres" id="2_diseg"]
 
 [resource]
 script = ExtResource("1_nts2d")
@@ -11,4 +12,11 @@ delivery_type = "Kinetic"
 metric_changes = {
 "EM": 2
 }
+condition_add = {
+ExtResource("2_diseg"): {
+"chance": 0.5,
+"duration": 2
+}
+}
 cooldown = 1
+usage_limit = 9999999
