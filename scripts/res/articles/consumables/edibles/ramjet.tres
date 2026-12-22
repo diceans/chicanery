@@ -5,7 +5,13 @@
 [resource]
 script = ExtResource("1_apqs5")
 name = "Ramjet™ Energy Drink"
+effect = "Restores 50% or max Mentality."
 id = "art_ramjet"
 category = "Edible"
+metric_changes = {
+"MT_percent": 0.5
+}
+targets_self = true
+targets_ally = true
 quantity = 3
 favoured_by = "Æ, Elizyka"

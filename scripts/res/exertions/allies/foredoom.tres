@@ -7,11 +7,14 @@
 script = ExtResource("2_ccbgl")
 name = "FOREDOOM"
 id = "exe_foredoom"
-descriptions = ["My life is mine to take.", "End your life and return to the Receptium—if all party members are dead."]
+descriptions = ["My life is mine to take.", "End your lives and return to Limbo."]
 category = "Standard"
 delivery_type = "Unavoidable"
 condition_add = {
-"UNALIVE": ExtResource("1_unali")
+ExtResource("1_unali"): {
+"chance": 1.0,
+"duration": null
+}
 }
 usage_limit = 1
 conditions_on_party = true

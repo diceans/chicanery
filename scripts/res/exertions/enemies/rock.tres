@@ -10,7 +10,10 @@ id = "exe_rock"
 category = "Enemy"
 delivery_type = "Unavoidable"
 condition_add = {
-"CONSTRICTED": ExtResource("1_const")
+ExtResource("1_const"): {
+"chance": 1.0,
+"duration": null
+}
 }
 cooldown = 1
 usage_limit = 9999999

@@ -15,7 +15,7 @@ descriptions = ["Consult the wizard about any present fighter to gather informat
 category = "Mechanic"
 delivery_type = "Visual"
 metric_changes = {
-"MT": 10
+"MT": 0
 }
 usage_limit = 9999999
 targets_self = true

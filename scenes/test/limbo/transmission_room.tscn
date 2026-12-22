@@ -2,9 +2,11 @@
 
 [ext_resource type="Texture2D" uid="uid://ct2772q8xjg4i" path="res://assets/background/limbo/are_transmission_room.png" id="1_5yqdm"]
 [ext_resource type="PackedScene" uid="uid://q3bwpc78tutt" path="res://scenes/characters/ae/AE_placeholder.tscn" id="2_7rxxm"]
+[ext_resource type="PackedScene" uid="uid://csfyqwkoocqro" path="res://scenes/test/limbo/transmission_tower_selection.tscn" id="6_cf1q7"]
 [ext_resource type="PackedScene" uid="uid://53bowmrlb2l2" path="res://scenes/test/pause_menu/pause_menu.tscn" id="pause_menu"]
-[ext_resource type="Script" uid="uid://d0p2nypqu2vnn" path="res://scenes/test/transition/transition_node.gd" id="transition_node"]
 [ext_resource type="Script" uid="uid://7reu0jry1teh" path="res://scenes/test/transition/spawn_point.gd" id="spawn_point"]
+[ext_resource type="Script" uid="uid://d0p2nypqu2vnn" path="res://scenes/test/transition/transition_node.gd" id="transition_node"]
+[ext_resource type="Script" uid="uid://c2rxdwk3sax0x" path="res://scenes/test/limbo/transmission_tower.gd" id="transmission_tower"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_7rxxm"]
 texture = ExtResource("1_5yqdm")
@@ -329,6 +331,9 @@ sources/0 = SubResource("TileSetAtlasSource_7rxxm")
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_door"]
 size = Vector2(100, 100)
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_i7okt"]
+size = Vector2(480, 480)
+
 [node name="TransmissionRoom" type="Node2D" unique_id=1914836919]
 
 [node name="GameTileMap" type="Node2D" parent="." unique_id=1271506351]
@@ -367,5 +372,18 @@ shape = SubResource("RectangleShape2D_door")
 position = Vector2(1380, 300)
 script = ExtResource("spawn_point")
 facing = Vector2(-1, 0)
+
+[node name="TransmissionTower" type="Area2D" parent="." unique_id=1019383773 node_paths=PackedStringArray("selection")]
+script = ExtResource("transmission_tower")
+selection = NodePath("../TransmissionTowerLayer/TransmissionTowerSelection")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="TransmissionTower" unique_id=576530891]
+position = Vector2(960, 1200)
+shape = SubResource("RectangleShape2D_i7okt")
+
+[node name="TransmissionTowerLayer" type="CanvasLayer" parent="." unique_id=1754830291]
+layer = 10
+
+[node name="TransmissionTowerSelection" parent="TransmissionTowerLayer" unique_id=2128874540 instance=ExtResource("6_cf1q7")]
 
 [connection signal="body_entered" from="TransitionNodeToLimbo" to="TransitionNodeToLimbo" method="_on_body_entered"]

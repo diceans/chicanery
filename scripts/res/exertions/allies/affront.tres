@@ -6,10 +6,10 @@
 script = ExtResource("1_ctsug")
 name = "AFFRONT"
 id = "exe_affront"
-descriptions = ["Berate someone’s entire lineage and treat them like dregs.", "Inflicts the target either with Mortified or Wroth."]
+descriptions = ["Roast someone and treat them like dregs.", "Inflicts the target either with Mortified or Wroth. Friendlies are unaffected."]
 category = "Mechanic"
 delivery_type = "Acoustic"
 metric_changes = {
-"MT": 5
+"MT": 0
 }
 usage_limit = 9999999

@@ -10,6 +10,6 @@ descriptions = ["Grab those gold horns.", "Every present fighter becomes Mortifi
 category = "Mechanic"
 delivery_type = "Unavoidable"
 metric_changes = {
-"MT": 15
+"MT": 0
 }
 usage_limit = 9999999

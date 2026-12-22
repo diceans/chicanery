@@ -14,7 +14,10 @@ metric_changes = {
 "MT": 20
 }
 condition_add = {
-"COUNTERING": ExtResource("1_cwpgm")
+ExtResource("1_cwpgm"): {
+"chance": 1.0,
+"duration": 1
+}
 }
 cooldown = 2
 usage_limit = 9999999

@@ -12,10 +12,13 @@ category = "Imagery"
 delivery_type = "Unavoidable"
 metric_changes = {
 "EM": 1.25,
-"MT": 25
+"MT": 30
 }
 condition_add = {
-"CONFLAGRANT": ExtResource("1_gpkkv")
+ExtResource("1_gpkkv"): {
+"chance": 1.0,
+"duration": 2
+}
 }
 usage_limit = 9999999
 targets_enemy = true

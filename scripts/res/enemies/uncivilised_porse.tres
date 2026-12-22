@@ -1,0 +1,24 @@
+[gd_resource type="Resource" format=3 uid="uid://5vx8f0jngqt"]
+
+[ext_resource type="Resource" uid="uid://dgqmjcc3vgroe" path="res://scripts/res/articles/consumables/edibles/porse_milk.tres" id="1_hm7lx"]
+[ext_resource type="Resource" uid="uid://bseojvxwjw8vw" path="res://scripts/res/exertions/enemies/recalcitrate.tres" id="2_bx1xb"]
+[ext_resource type="Script" uid="uid://fmpfei7rq57s" path="res://scripts/stats/base_enemy.gd" id="3_wucqh"]
+[ext_resource type="Texture2D" uid="uid://dtxciql7hpjb6" path="res://assets/characters/npc/enemies/porse.png" id="4_n22f6"]
+
+[resource]
+script = ExtResource("3_wucqh")
+name = "Uncivilised Porse"
+id = "enemy_uncivilised_porse"
+texture = ExtResource("4_n22f6")
+WN = 100.0
+VHM = 25.0
+ERL = 15.0
+can_reposition = true
+exertions = ["RECALCITRATE"]
+exertions_list = {
+"RECALCITRATE": ExtResource("2_bx1xb")
+}
+droppings = {
+"DEBRIS": 2,
+ExtResource("1_hm7lx"): 1
+}

@@ -8,4 +8,6 @@ name = "Prosy Prose Prose"
 description = "An excerpt so prosy it clears your mind of lunacy."
 id = "art_prose"
 category = "Tool"
+targets_self = true
+targets_ally = true
 quantity = 1

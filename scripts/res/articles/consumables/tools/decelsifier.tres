@@ -7,4 +7,6 @@ script = ExtResource("1_r0xgx")
 name = "Decelsifier"
 id = "art_decelsifier"
 category = "Tool"
+targets_self = true
+targets_ally = true
 quantity = 3

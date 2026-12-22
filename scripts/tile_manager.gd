@@ -80,13 +80,35 @@ func register(node: Node2D, kind: Kind, snap := false) -> void:
 		_occupants[tile] = node
 	_owned[node] = [tile]
 	_kinds[node] = kind
-	# Frees its tiles when it leaves the scene (defeated, or the scene changes). Connected only once per node.
-	if not node.has_meta(&"tile_manager_watched"):
-		node.set_meta(&"tile_manager_watched", true)
-		node.tree_exiting.connect(unregister.bind(node))
+	_watch(node)
 	# A new player means a new overworld scene, so any earlier encounter is over.
 	if kind == Kind.PLAYER:
 		encounter_started = false
+
+# Gives something that never moves and covers several tiles (such as the transmission tower) ownership of
+# all of them: nobody can step onto any of them, and facing any of them counts as facing it, for interact.
+# Only for things that stay put: the step functions treat a node owning more than one tile as mid-step.
+func register_tiles(node: Node2D, kind: Kind, tiles: Array[Vector2i]) -> void:
+	if not is_instance_valid(node) or not node.is_inside_tree() or node.is_queued_for_deletion() or tiles.is_empty():
+		return
+	unregister(node)
+	var owned: Array = []
+	for tile in tiles:
+		var current: Node2D = occupant(tile)
+		if current != null:
+			push_warning("%s and %s are both on tile %s; %s keeps it" % [node.name, current.name, tile, current.name])
+			continue
+		_occupants[tile] = node
+		owned.append(tile)
+	_owned[node] = owned
+	_kinds[node] = kind
+	_watch(node)
+
+# Frees a node's tiles when it leaves the scene (defeated, or the scene changes). Connected only once per node.
+func _watch(node: Node2D) -> void:
+	if not node.has_meta(&"tile_manager_watched"):
+		node.set_meta(&"tile_manager_watched", true)
+		node.tree_exiting.connect(unregister.bind(node))
 
 # Releases every tile a node owns, e.g. when it leaves the scene.
 func unregister(node: Node2D) -> void:

@@ -13,7 +13,10 @@ metric_changes = {
 "EM": 0.8
 }
 condition_add = {
-"TARGETED": ExtResource("1_f6oyx")
+ExtResource("1_f6oyx"): {
+"chance": 1.0,
+"duration": 1
+}
 }
 cooldown = 1
 usage_limit = 9999999

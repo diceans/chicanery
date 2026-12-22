@@ -10,7 +10,10 @@ id = "exe_abduct"
 category = "Enemy"
 delivery_type = "Unavoidable"
 condition_add = {
-"ABDUCTED": ExtResource("1_pqclw")
+ExtResource("1_pqclw"): {
+"chance": 1.0,
+"duration": 2
+}
 }
 cooldown = 5
 usage_limit = 9999999

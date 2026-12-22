@@ -1,11 +1,22 @@
 [gd_resource type="Resource" format=3 uid="uid://g873vcjmjfqy"]
 
 [ext_resource type="Script" uid="uid://b324cbtxpt73f" path="res://scripts/stats/articles.gd" id="1_04lkd"]
+[ext_resource type="Resource" uid="uid://d0pycvvgsfwk1" path="res://scripts/res/conditions/bracing.tres" id="1_t2ds6"]
 
 [resource]
 script = ExtResource("1_04lkd")
 name = "Scrambled Eggs"
 description = "The real fast food."
+effect = "Restores 50% of Wholeness and grants Bracing."
+id = "art_scrambled_eggs"
 category = "Edible"
+metric_changes = {
+"WN_percent": 0.5
+}
+condition_add = {
+"BRACING": ExtResource("1_t2ds6")
+}
+targets_self = true
+targets_ally = true
 quantity = 2
 favoured_by = "Æ, Wilseffn"

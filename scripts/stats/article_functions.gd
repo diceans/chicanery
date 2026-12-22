@@ -6,14 +6,19 @@ extends RefCounted
 # The category of each 2nd-level array made by sort_articles, in order: Edible articles, then Tools.
 const CATEGORIES := ["Edible", "Tool"]
 
-# The party's inventory: every article any of the given allies has (their articles_list), listed once, in
-# alphabetical order, as name -> resource file. The inventory is shared and always the same for every party
-# member, so it doesn't matter which ally is using it. (favoured_by doesn't decide who has an article; it is
-# kept for later, for extra gains when an ally who favours an article uses it.)
-static func party_inventory(allies: Array) -> Dictionary:
+# The party's shared inventory resource, edited in one place in the Godot Inspector.
+const PARTY_INVENTORY_PATH := "res://scripts/res/party_inventory.tres"
+
+# The party's inventory: reads from PARTY_INVENTORY_PATH (falling back to merging the given allies'
+# articles_list if missing), listed once in alphabetical order, as name -> resource file.
+static func party_inventory(allies: Array = []) -> Dictionary:
 	var merged := {}
-	for ally_resource in allies:
-		merged.merge(ally_resource.articles_list)
+	var master := ResourceLoader.load(PARTY_INVENTORY_PATH, "", ResourceLoader.CACHE_MODE_IGNORE) as PartyInventory
+	if master != null:
+		merged = master.articles.duplicate()
+	else:
+		for ally_resource in allies:
+			merged.merge(ally_resource.articles_list)
 	var names := merged.keys()
 	names.sort_custom(func(a: String, b: String) -> bool: return a.naturalnocasecmp_to(b) < 0)
 	var inventory := {}

@@ -13,6 +13,9 @@ metric_changes = {
 "EM": 1.5
 }
 condition_add = {
-"CONSTRICTED": ExtResource("1_5gff0")
+ExtResource("1_5gff0"): {
+"chance": 1.0,
+"duration": null
+}
 }
 usage_limit = 9999999

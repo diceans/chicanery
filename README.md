@@ -57,6 +57,7 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
   | Revissia's office (7, 9) | limbo | (12, 2), down |
 
   Limbo's other arrow pairs (the middle door, where Æ starts, and the exits at the bottom) don't lead anywhere yet.
+- **Transmission tower.** The tower in the transmission room (`transmission_tower.gd`) can't be walked into, like an NPC: its collision box claims every tile it covers (`TileManager.register_tiles`). Face it and press `Z` to open the **transmission tower selection**, a list of places to travel to: Receptium, Fort Kloze, Contested Hill, Frustum, Hexington and the Land of the Big E. `Up` / `Down` move the white highlight (wrapping around), `Z` / `Enter` travel and `X` / `Esc` close it. Each row's scene is in the selection's `destination_scenes`; only the Receptium has one so far (the house's first floor), so the others do nothing.
 - **Map edges.** Every overworld scene's camera (`Camera2D` under `AePlaceholder`) has its limits on the edges of the map's tiles, so it never shows past the map. The limbo scenes also have a `Borders` node: four `StaticBody2D` walls, one tile thick, just outside the map.
 - **After a battle.**
   - Win: the enemy stays gone. It's remembered by its home tile in the `State` autoload, and Æ takes the tile the enemy stood on.
@@ -65,7 +66,7 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
 
 ## Battle (`scenes/test/battle/battle.gd`)
 
-- **Party and enemies.** The party comes from `State.party` (Æ, Elizyka, Klêtzt, Wilseffn), in `index` order. An ally's `index` (0 Æ, 1 Elizyka, 2 Klêtzt, 3 Wilseffn) picks its HUD container and pause-menu panel, breaks turn-order ties and tells which ally an enemy hits. An encounter has up to 4 enemies, set by the overworld enemy's `encounter_enemies`. The enemies so far are Anfugel, Lignolus, the Flying Saucer and the Roughage Vehicle.
+- **Party and enemies.** The party comes from `State.party` (Æ, Elizyka, Klêtzt, Wilseffn), in `index` order. An ally's `index` (0 Æ, 1 Elizyka, 2 Klêtzt, 3 Wilseffn) picks its HUD container and pause-menu panel, breaks turn-order ties and tells which ally an enemy hits. An encounter has up to 4 enemies, set by the overworld enemy's `encounter_enemies`. The enemies so far are Anfugel, Lignolus, the Flying Saucer, the Roughage Vehicle and the Uncivilised Porse.
 - **Turn order.** Allies and enemies share one queue ordered by **ERL**, highest first. Only a tie for the highest ERL is broken at random. Once everyone still standing has acted, a new round starts.
 - **Enemy targeting.** Enemies attack the standing ally with the highest **AGR**. Only a tie for the highest AGR is broken at random. A condition with an `"AGR"` flat modifier (such as *Targeted*, AGR 3) changes that ally's AGR while it is active. Abducted allies can't be targeted; if every ally left is abducted, the enemy has no one to attack and its turn passes.
 - **Enemy repositioning.** Enemies with `can_reposition` (Anfugel, the Flying Saucer) move between slots, all sliding at the same time:
@@ -85,11 +86,12 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
       - **INQUIRE** targets an enemy and plays the conversation keyed by that enemy's resource (Anfugel, Lignolus, the Flying Saucer). An enemy with none gets no dialogue.
       - **JEST** needs no target and plays one of its 10 jokes (keys 0–9) at random.
   - **ARTICLE**: opens the article panel, with columns for **Edible** and **Tools** (both scroll). Each article shows its quantity; its `description` and `effect` show in the description panel's two labels.
-    - **Shared inventory.** The party has one inventory, the same for every member: every article in the party's `articles_list`s, listed once (`party_inventory` in `article_functions.gd`), sorted by type into Edible and Tools and alphabetically within each. `favoured_by` doesn't decide who has an article; it's kept for later, for extra gains when an ally who favours an article uses it.
+    - **Shared inventory.** The party has one inventory, the same for every member: every article in `scripts/res/party_inventory.tres` (a `PartyInventory` resource, edited in the Inspector), listed once (`party_inventory` in `article_functions.gd`; if that file is missing, the allies' `articles_list`s are merged instead), sorted by type into Edible and Tools and alphabetically within each. `favoured_by` doesn't decide who has an article; it's kept for later, for extra gains when an ally who favours an article uses it.
     - **Targets.** An article goes on its user (`targets_self`), another ally (`targets_ally`) and/or an enemy (`targets_enemy`). One that only targets its user is used straight away. Otherwise an arrow picks the target: over an enemy, or in the top right corner of an ally's panel, with the target's name in the name panel. With `targets_enemy` the arrow starts at the first enemy; `Left` / `Right` go through the enemies, then the allies (both by index), wrapping around. Abducted, unalive and disengaged allies can't be picked.
     - **Effects.** Articles work like exertions, with the opposite sign: their `metric_changes` `WN` and `MT` are given to the target (up to its max) rather than taken. Then `condition_remove` takes conditions off the target and `condition_add` puts them on. Enemies only take the WN part.
     - **Using them up.** A `reusable` article keeps its `quantity` when used; one that isn't loses 1 per use. At 0 an article is `disabled` and can't be used ("There is no Drake left"), and its row is dimmed, until the party gets more of it.
   - **BRACE**: applies *Bracing*.
+- **Enemy WN bars.** An enemy's WN bar (and its number) only shows while the enemy is below its max WN, so untouched enemies' WN stays hidden at the start of an encounter. Healed back to full, the bar hides again.
 - **Floating numbers.** WN lost floats up from an ally's or enemy's `Damage` label, and WN gained (from articles or exertions) from its `Addition` label, as "+N" for what was actually gained. Each rises and fades over a second.
 - **Enemy exertions** are rolled from the enemy's `exertions` list. A name listed more than once is more likely to be picked. Exertions on cooldown or past their usage limit are skipped.
 - **Conditions.** Every ally and enemy has two condition slots, a main and a secondary, so two conditions (such as *Conflagrant* and *Empoisoned*) can be on them at once. A new condition takes the main slot, and a different one already there moves to the secondary slot if it's free; with both full, the main one is replaced. The same condition put on again starts over. When the main one ends, the secondary moves up.
@@ -103,14 +105,14 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
   | Condition | Effect |
   | --- | --- |
   | *Bracing* | The next Kinetic hit deals half damage. Ends on that hit or when the ally's next turn starts. |
-  | *Countering* | Blocks the next Kinetic hit and strikes back. Ends like Bracing. |
+  | *Countering* | Blocks the next Kinetic hit and strikes back for half the damage it would have dealt. Ends like Bracing. |
   | *Constricted* | The ally loses its turns until everyone still in the battle has had a turn since it was applied. |
   | *Conflagrant* | Damage over time: 10% of max WN each turn. |
   | *Empoisoned* | Damage over time: a share of max WN each turn, at least 5 and at most 17. |
   | *Eroding* | Damage over time: 50% of current WN each turn. VHM is also lowered by 20% while it lasts. |
   | *Targeted* | Changes AGR to 3, so enemies go for this ally. |
   | *Abducted* | Put on by the Flying Saucer's ABDUCT. Every other condition is removed. Like Disengaged, the ally is out of the fight (it can't be targeted and its turns are skipped), but it counts down on those turns and lasts 2 of them. When it ends the ally is returned, and a 50/50 roll decides whether it comes back with a random condition from Abducted's `post_abduction_conditions`. |
-  | *Unalive* / *Disengaged* | Out of the battle for good (0 WN, or left with FORSAKE). Disengaged shows the ally's disengaged portrait. |
+  | *Unalive* / *Disengaged* | Out of the battle for good (0 WN, or disengaged by the DISENGAGED condition, such as with the `\` dev key). Disengaged shows the ally's disengaged portrait. |
 
   **Damage over time.** A condition deals damage if its `stat_multipliers` has either of these:
   - `extra_max_wn_factor`: a share of max WN. If its `custom_properties` has `min_max_edf` `[min, max]`, the damage is kept within that range.
@@ -127,7 +129,7 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
   | --- | --- |
   | Win | Unalive allies come back with 1 WN. The enemies' droppings are collected (see below). |
   | Loss (everyone unalive) | Everyone comes back with 1 WN and full MT. |
-  | Disengage (everyone left standing uses FORSAKE) | Disengaged allies keep their WN. Unalive allies come back with 1 WN. |
+  | Disengage (everyone left standing is disengaged) | Disengaged allies keep their WN. Unalive allies come back with 1 WN. |
 
   **Droppings.** A defeated enemy just fades out, with no message. Once every enemy is down, all their `droppings` are added up and shown in the **reward box**, one row per dropping type, with how many this encounter dropped, credited to a random member of the party: "Klêtzt seized 3 DEBRIS." A dropping key is either:
   - a name (such as `"DEBRIS"`), counted in `State.droppings`, or
@@ -194,6 +196,7 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
 | `scripts/res/exertions/` | Exertion resources (`allies/`, `enemies/`) |
 | `scripts/res/articles/consumables/` | Article resources (`edibles/`, `tools/`), each with a `quantity` |
 | `scripts/res/conditions/` | Condition resources |
+| `scripts/res/party_inventory.tres` | The party's shared inventory (article name → article `.tres`) |
 | `scripts/node_state_machine/` | Generic node-based state machine (idle / walk states) |
 | `tilesets/` | Tile sets for the overworld maps (house floors, outside, limbo rooms) |
 | `assets/background/` | Map and battle backgrounds: `house/` (the floors), `outdoors/`, `limbo/`, `battle/` |
@@ -215,11 +218,12 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
 2. Add it to an ally's `exertions_list` as `"NAME": <the .tres>`.
 3. Set its `usage_limit` (use a large number such as `9999999` for no real limit). Without one it is 0, and the exertion can never be used. Enemy exertions (`exertions_enemies.gd`, in `scripts/res/exertions/enemies/`) need one too.
 4. Optional flags: `targets_enemy`, `hits_user`, `conditions_on_user`, and `conditions_on_party` (its conditions go to every ally still in the fight).
+5. Its conditions go in `condition_add` as `<condition .tres>: {"chance": 1.0, "duration": 2}`. Each condition is rolled on its own with `randf()`: it lands if the roll is below `chance` (1 always lands, 0.5 half the time, 0 never). `duration` is the number of the affected's turns the condition lasts, overriding the condition's own `duration_turns` (`null` keeps the condition's own). It only changes `TURNS` conditions, so leave it `null` for an exertion that doesn't override, and for other kinds of condition (such as CONSTRICTED or UNALIVE).
 
 ### A new article
 1. Create a resource in `scripts/res/articles/consumables/edibles/` or `tools/` with the `articles.gd` script. Its `category` is `Edible` or `Tool`, and `quantity` is how many the party starts with. The file is named after its id without `art_`.
-2. Add it to every ally's `articles_list` as `"Name": <the .tres>` (all four lists hold every article, so the inventory is the same whoever is in the party).
-3. Set what it does: `metric_changes` (`"WN"` / `"MT"` given to the target), `condition_add`, `condition_remove`, who it can go on (`targets_self`, `targets_ally`, `targets_enemy`) and whether it's `reusable` in a battle. Write a `description` (flavour) and an `effect` (what it does) for the description panel.
+2. Add it to `articles` in `scripts/res/party_inventory.tres` as `"Name": <the .tres>`. That one list is the inventory for the whole party.
+3. Set what it does: `metric_changes` (`"WN"` / `"MT"` given to the target, plus `"WN_percent"` / `"MT_percent"` for a share of the target's max, such as `0.25`), `condition_add`, `condition_remove`, who it can go on (`targets_self`, `targets_ally`, `targets_enemy`) and whether it's `reusable` in a battle. Write a `description` (flavour) and an `effect` (what it does) for the description panel.
 4. To place it on the map, make a scene like `scenes/items/articles/hellshroom.tscn` (a sprite with an `Area2D`) whose script preloads the resource. It's picked up with `Z` while Æ is inside the `Area2D`.
 
 ### A new door

@@ -1,0 +1,205 @@
+[gd_scene format=3 uid="uid://csfyqwkoocqro"]
+
+[ext_resource type="FontFile" uid="uid://t86kcugym3ie" path="res://uxui/font/Special Elite/SpecialElite-Regular.ttf" id="1_eosyt"]
+[ext_resource type="Script" path="res://scenes/test/limbo/transmission_tower_selection.gd" id="2_script"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_i7okt"]
+bg_color = Color(0, 0, 0, 0.8235294)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0, 0, 0, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_8qng1"]
+content_margin_left = 24.0
+bg_color = Color(0, 0, 0, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_eosyt"]
+bg_color = Color(0.6, 0.6, 0.6, 0)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_00g8t"]
+bg_color = Color(1, 1, 1, 0.23529412)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ntfdy"]
+bg_color = Color(1, 1, 1, 0.23529412)
+
+[node name="TransmissionTowerSelection" type="Control" unique_id=2128874540]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("2_script")
+
+[node name="SelectionPanel" type="Panel" parent="." unique_id=586698469]
+layout_mode = 1
+anchors_preset = 6
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = -824.0
+offset_top = -339.0
+offset_right = -106.0
+offset_bottom = 339.0
+grow_horizontal = 0
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_i7okt")
+
+[node name="Panel" type="Label" parent="SelectionPanel" unique_id=1153174642]
+layout_mode = 0
+offset_left = 4.0
+offset_top = 4.0
+offset_right = 714.0
+offset_bottom = 146.0
+theme_override_fonts/font = ExtResource("1_eosyt")
+theme_override_font_sizes/font_size = 64
+theme_override_styles/normal = SubResource("StyleBoxFlat_8qng1")
+text = "Select destination:"
+vertical_alignment = 1
+
+[node name="EquippableList" type="Panel" parent="SelectionPanel" unique_id=1371316697]
+layout_mode = 0
+offset_left = 4.0
+offset_top = 146.0
+offset_right = 714.0
+offset_bottom = 674.0
+
+[node name="1" type="Button" parent="SelectionPanel/EquippableList" unique_id=597544323]
+layout_mode = 0
+offset_right = 710.0
+offset_bottom = 88.0
+theme_override_styles/normal = SubResource("StyleBoxFlat_eosyt")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_00g8t")
+theme_override_styles/hover = SubResource("StyleBoxFlat_ntfdy")
+
+[node name="Name" type="Label" parent="SelectionPanel/EquippableList/1" unique_id=1648030239]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+offset_right = 662.0
+grow_vertical = 2
+offset_transform_enabled = true
+offset_transform_position = Vector2(24, 0)
+theme_override_fonts/font = ExtResource("1_eosyt")
+theme_override_font_sizes/font_size = 48
+text = "Receptium"
+vertical_alignment = 1
+clip_text = true
+
+[node name="2" type="Button" parent="SelectionPanel/EquippableList" unique_id=1622080230]
+layout_mode = 0
+offset_top = 88.0
+offset_right = 710.0
+offset_bottom = 176.0
+theme_override_styles/normal = SubResource("StyleBoxFlat_eosyt")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_00g8t")
+theme_override_styles/hover = SubResource("StyleBoxFlat_ntfdy")
+
+[node name="Name" type="Label" parent="SelectionPanel/EquippableList/2" unique_id=538100728]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+offset_right = 662.0
+grow_vertical = 2
+offset_transform_enabled = true
+offset_transform_position = Vector2(24, 0)
+theme_override_fonts/font = ExtResource("1_eosyt")
+theme_override_font_sizes/font_size = 48
+text = "Fort Kloze"
+vertical_alignment = 1
+clip_text = true
+
+[node name="3" type="Button" parent="SelectionPanel/EquippableList" unique_id=556603228]
+layout_mode = 0
+offset_top = 176.0
+offset_right = 710.0
+offset_bottom = 264.0
+theme_override_styles/normal = SubResource("StyleBoxFlat_eosyt")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_00g8t")
+theme_override_styles/hover = SubResource("StyleBoxFlat_ntfdy")
+
+[node name="Name" type="Label" parent="SelectionPanel/EquippableList/3" unique_id=2021361076]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+offset_right = 662.0
+grow_vertical = 2
+offset_transform_enabled = true
+offset_transform_position = Vector2(24, 0)
+theme_override_fonts/font = ExtResource("1_eosyt")
+theme_override_font_sizes/font_size = 48
+text = "Contested Hill"
+vertical_alignment = 1
+clip_text = true
+
+[node name="4" type="Button" parent="SelectionPanel/EquippableList" unique_id=1832333277]
+layout_mode = 0
+offset_top = 264.0
+offset_right = 710.0
+offset_bottom = 352.0
+theme_override_styles/normal = SubResource("StyleBoxFlat_eosyt")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_00g8t")
+theme_override_styles/hover = SubResource("StyleBoxFlat_ntfdy")
+
+[node name="Name" type="Label" parent="SelectionPanel/EquippableList/4" unique_id=629299234]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+offset_right = 662.0
+grow_vertical = 2
+offset_transform_enabled = true
+offset_transform_position = Vector2(24, 0)
+theme_override_fonts/font = ExtResource("1_eosyt")
+theme_override_font_sizes/font_size = 48
+text = "Frustum"
+vertical_alignment = 1
+clip_text = true
+
+[node name="5" type="Button" parent="SelectionPanel/EquippableList" unique_id=1005998948]
+layout_mode = 0
+offset_top = 352.0
+offset_right = 710.0
+offset_bottom = 440.0
+theme_override_styles/normal = SubResource("StyleBoxFlat_eosyt")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_00g8t")
+theme_override_styles/hover = SubResource("StyleBoxFlat_ntfdy")
+
+[node name="Name" type="Label" parent="SelectionPanel/EquippableList/5" unique_id=758344798]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+offset_right = 662.0
+grow_vertical = 2
+offset_transform_enabled = true
+offset_transform_position = Vector2(24, 0)
+theme_override_fonts/font = ExtResource("1_eosyt")
+theme_override_font_sizes/font_size = 48
+text = "Hexington"
+vertical_alignment = 1
+clip_text = true
+
+[node name="6" type="Button" parent="SelectionPanel/EquippableList" unique_id=1619271761]
+layout_mode = 0
+offset_top = 440.0
+offset_right = 710.0
+offset_bottom = 528.0
+theme_override_styles/normal = SubResource("StyleBoxFlat_eosyt")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_00g8t")
+theme_override_styles/hover = SubResource("StyleBoxFlat_ntfdy")
+
+[node name="Name" type="Label" parent="SelectionPanel/EquippableList/6" unique_id=1978281040]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+offset_right = 662.0
+grow_vertical = 2
+offset_transform_enabled = true
+offset_transform_position = Vector2(24, 0)
+theme_override_fonts/font = ExtResource("1_eosyt")
+theme_override_font_sizes/font_size = 48
+text = "Land of the Big E"
+vertical_alignment = 1
+clip_text = true

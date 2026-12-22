@@ -7,7 +7,6 @@
 script = ExtResource("1_ntlr5")
 effect_name = "CONFLAGRANT"
 id = "con_conflagrant"
-is_icon = true
 icon = ExtResource("1_312kq")
 icon_pos = "side"
 duration_turns = 2

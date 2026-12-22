@@ -13,7 +13,10 @@ metric_changes = {
 "EM": 1.25
 }
 condition_add = {
-"CONFLAGRANT": ExtResource("1_4pixk")
+ExtResource("1_4pixk"): {
+"chance": 1.0,
+"duration": 2
+}
 }
 cooldown = 2
 usage_limit = 9999999

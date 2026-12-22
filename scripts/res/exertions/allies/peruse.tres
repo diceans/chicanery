@@ -10,7 +10,7 @@ descriptions = ["Recall available information on any present fighter.", "Gather 
 category = "Mechanic"
 delivery_type = "Inoffensive"
 metric_changes = {
-"MT": 20
+"MT": 0
 }
 usage_limit = 9999999
 targets_self = true

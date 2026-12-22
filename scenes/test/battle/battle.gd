@@ -140,7 +140,7 @@ var article_target_cancel: Callable
 # COUNTERING lasts until the start of the ally's next turn. If an enemy hits
 # that ally, the ally takes no damage and hits back for COUNTER_FACTOR of the enemy's damage output.
 const COUNTERING_CONDITION_PATH := "res://scripts/res/conditions/countering.tres"
-const COUNTER_FACTOR := 0.75
+const COUNTER_FACTOR := 0.5
 # The combat dialogue holds longer lines than the textbox, so it stays up longer before closing itself.
 const DIALOGUE_AUTO_CLOSE_SECONDS := 4.0
 
@@ -835,9 +835,12 @@ func _update_article_description(selected_index: int) -> void:
 	$DescriptionPanel/Description.text = article.effect if article != null else ""
 
 # Updates an enemy progress bar and its numeric label, hiding the label once the enemy is defeated.
+# The bar only shows while the enemy is below its max WN, so an untouched enemy's WN stays hidden at the
+# start of an encounter, and the bar hides again if it is healed back to full.
 func set_WN(progress_bar, WN, max_WN):
 	progress_bar.value = WN
 	progress_bar.max_value = max_WN
+	progress_bar.visible = WN < max_WN
 	var wn_label: Label = progress_bar.get_node("Label")
 	if WN <= 0:
 		wn_label.hide()
@@ -1469,7 +1472,7 @@ func _apply_unalive() -> void:
 	_lock_out_active_ally(UNALIVE_CONDITION_PATH)
 	_end_conditions_on_unalive_targets()
 
-# Marks the active ally as disengaged after FORSAKE. It keeps its WN, but like unalive it is out of the battle for good.
+# Marks the active ally as disengaged (the DISENGAGED condition). It keeps its WN, but like unalive it is out of the battle for good.
 func _apply_disengaged() -> void:
 	active_ally["disengaged"] = true
 	_lock_out_active_ally(DISENGAGED_CONDITION_PATH)
@@ -2196,24 +2199,29 @@ func _damage_active_ally(exertion: Resource) -> void:
 	if enemy_DI > 0:
 		_apply_player_damage(enemy_DI)
 
-# Applies every condition in an exertion's condition_add. An enemy's go to the ally it is attacking
-# (attacked_ally, that ally's resource file). An ally's go to the chosen enemy, or to the ally itself if
-# the exertion has no target or sets conditions_on_user.
+# Applies the conditions in an exertion's condition_add that pass their chance roll (see _roll_condition_chances).
+# An enemy's go to the ally it is attacking (attacked_ally, that ally's resource file). An ally's go to the
+# chosen enemy, or to the ally itself if the exertion has no target or sets conditions_on_user.
+# condition_add is condition file: {"chance": 0 to 1, "duration": turns, or null to keep the condition's own}.
 func _apply_exertion_conditions(exertion: Resource, user: Resource, attacked_ally: String = "") -> void:
+	var landed := _roll_condition_chances(exertion.condition_add)
 	if user == enemy:
+		# An enemy exertion without conditions clears the ally's main condition (see _apply_condition). One whose
+		# conditions all missed their roll leaves the ally's conditions alone.
 		if exertion.condition_add.is_empty():
 			_apply_condition("", attacked_ally)
-		for status_effect: StatusEffect in exertion.condition_add.values():
+		for status_effect: StatusEffect in landed:
 			_apply_ally_condition(status_effect, attacked_ally, ally)
+			_override_condition_duration(status_effect, landed[status_effect], false)
 			if status_effect.custom_properties.has("is_abducted"):
 				display_text("%s was abducted." % ally.name)
 				await textbox_closed
 		return
 	if exertion.get("conditions_on_party"):
-		await _apply_party_conditions(exertion)
+		await _apply_party_conditions(landed)
 		return
 	var on_enemy: bool = exertion.targets_enemy and not exertion.conditions_on_user
-	for status_effect: StatusEffect in exertion.condition_add.values():
+	for status_effect: StatusEffect in landed:
 		# A fighter the exertion has just defeated doesn't receive its conditions.
 		if (current_enemy_WN if on_enemy else ally.current_WN) <= 0:
 			return
@@ -2221,19 +2229,61 @@ func _apply_exertion_conditions(exertion: Resource, user: Resource, attacked_all
 			_apply_enemy_condition(status_effect.resource_path)
 		else:
 			_apply_ally_condition(status_effect, ally.resource_path, enemy if exertion.targets_enemy else ally)
+		_override_condition_duration(status_effect, landed[status_effect], on_enemy)
 		await _announce_condition(enemy.name if on_enemy else ally.name, status_effect)
 
-# Gives an exertion's conditions to every ally still in the fight, the user included (conditions_on_party,
-# such as FOREDOOM's UNALIVE). The user is the active ally again afterwards.
-func _apply_party_conditions(exertion: Resource) -> void:
+# Rolls each condition in an exertion's condition_add against its "chance" and returns the ones that land, as
+# condition: duration. Each roll is randf(), between 0 and 1: the condition lands if the roll is below its chance,
+# and isn't applied otherwise. So a chance of 1 always lands, 0.5 lands half the time and 0 never does.
+func _roll_condition_chances(condition_add: Dictionary) -> Dictionary:
+	var landed := {}
+	for status_effect in condition_add:
+		if not status_effect is StatusEffect:
+			push_error("condition_add keys must be condition files, not %s" % status_effect)
+			continue
+		var entry: Dictionary = condition_add[status_effect]
+		var chance := float(entry.get("chance", 1.0))
+		if chance >= 1.0 or randf() < chance:
+			landed[status_effect] = entry.get("duration")
+	return landed
+
+# Makes a condition that was just put on last `duration` of the affected's turns instead of its own duration_turns,
+# so an exertion can give a condition a different duration from the one in its resource file. A null duration keeps
+# the condition's own. on_enemy says whether it went on the active enemy or the active ally. Only TURNS conditions
+# count down, so other kinds (such as CONSTRICTED's ROUND or UNALIVE's ENCOUNTER) keep their own way of ending and
+# their duration should be null.
+func _override_condition_duration(status_effect: StatusEffect, duration: Variant, on_enemy: bool) -> void:
+	if duration == null:
+		return
+	if status_effect.duration_type != "TURNS":
+		push_warning("%s's duration can't be overridden: it is a %s condition, not TURNS" % [status_effect.effect_name, status_effect.duration_type])
+		return
+	var turns := int(duration)
+	if on_enemy:
+		if _is_same_condition(enemy_condition, status_effect):
+			enemy_condition_turns_remaining = turns
+		elif _is_same_condition(enemy_secondary_condition, status_effect):
+			enemy_secondary_condition_turns_remaining = turns
+		_check_enemy_condition()
+	else:
+		if _is_same_condition(condition, status_effect):
+			condition_turns_remaining = turns
+		elif _is_same_condition(secondary_condition, status_effect):
+			secondary_condition_turns_remaining = turns
+		check_condition()
+
+# Gives the conditions that landed (condition: duration, from _roll_condition_chances) to every ally still in the
+# fight, the user included (conditions_on_party, such as FOREDOOM's UNALIVE). The user is the active ally again afterwards.
+func _apply_party_conditions(landed: Dictionary) -> void:
 	var user := active_ally
 	# Taken before any condition lands, since an ally made unalive drops out of _living_allies().
 	var members := _living_allies()
-	for status_effect: StatusEffect in exertion.condition_add.values():
+	for status_effect: StatusEffect in landed:
 		for member in members:
 			if member["resource"].current_WN <= 0 or member["disengaged"]:
 				continue
 			_apply_ally_condition(status_effect, member["resource"].resource_path, user["resource"])
+			_override_condition_duration(status_effect, landed[status_effect], false)
 			await _announce_condition(member["resource"].name, status_effect)
 	_select_ally(user)
 
@@ -2768,8 +2818,11 @@ func _apply_article_metric_changes(article: Resource, target: Dictionary) -> voi
 	var changes: Dictionary = article.metric_changes
 	var wn_change := float(changes.get("WN", 0))
 	var mt_change := int(changes.get("MT", 0))
+	var wn_percent := float(changes.get("WN_percent", 0))
+	var mt_percent := float(changes.get("MT_percent", 0))
 	var gained: Array[String] = []
 	if target.has("enemy"):
+		wn_change += enemy.WN * wn_percent
 		if wn_change > 0:
 			gained.append("%d WN" % _restore_enemy_wn(wn_change))
 		elif wn_change < 0:
@@ -2777,6 +2830,8 @@ func _apply_article_metric_changes(article: Resource, target: Dictionary) -> voi
 	else:
 		var member: Dictionary = target["ally"]
 		var target_resource: Resource = member["resource"]
+		wn_change += target_resource.max_WN * wn_percent
+		mt_change += roundi(target_resource.max_MT * mt_percent)
 		if wn_change > 0:
 			gained.append("%d WN" % _restore_ally_wn(member, wn_change))
 		elif wn_change < 0:

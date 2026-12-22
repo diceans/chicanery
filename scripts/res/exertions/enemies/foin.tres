@@ -13,6 +13,9 @@ metric_changes = {
 "EM": 0.5
 }
 condition_add = {
-"ERODING": ExtResource("1_g8ghm")
+ExtResource("1_g8ghm"): {
+"chance": 1.0,
+"duration": 2
+}
 }
 usage_limit = 9999999

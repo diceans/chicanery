@@ -6,6 +6,8 @@ extends Resource
 @export var category: String
 @export var delivery_type: String
 @export var metric_changes: Dictionary = {}
+# The conditions it puts on, as condition file: {"chance": 0 to 1, "duration": turns or null}. Each lands only if
+# its chance roll passes. A duration (in the affected's turns) overrides the condition's own duration_turns.
 @export var condition_add: Dictionary = {}
 @export var condition_remove: Dictionary = {}
 @export var cooldown: int

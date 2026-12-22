@@ -8,9 +8,9 @@
 [ext_resource type="Resource" uid="uid://bpfhclrdd5rub" path="res://scripts/res/exertions/allies/exempt.tres" id="6_gptbw"]
 [ext_resource type="Resource" uid="uid://bx6x3jno2g1yd" path="res://scripts/res/exertions/allies/forbear.tres" id="7_c0fth"]
 [ext_resource type="Resource" uid="uid://dlxbumycs04l1" path="res://scripts/res/exertions/allies/foredoom.tres" id="8_l1sna"]
-[ext_resource type="Resource" uid="uid://wckgqnf71p5f" path="res://scripts/res/exertions/allies/forsake.tres" id="9_w3xdw"]
 [ext_resource type="Resource" uid="uid://d4f01so6bybmf" path="res://scripts/res/exertions/allies/inquire.tres" id="10_3qdr7"]
 [ext_resource type="Resource" uid="uid://cwoovfgk5cpvb" path="res://scripts/res/exertions/allies/jest.tres" id="11_peqhq"]
+[ext_resource type="Resource" uid="uid://dho14745lags5" path="res://scripts/res/articles/consumables/edibles/plasticware.tres" id="26_k8nva"]
 [ext_resource type="Resource" uid="uid://bswm0feiw8m0v" path="res://scripts/res/articles/consumables/edibles/banana.tres" id="art_1"]
 [ext_resource type="Resource" uid="uid://dn6w8g78mj866" path="res://scripts/res/articles/consumables/edibles/caulking_paste.tres" id="art_2"]
 [ext_resource type="Resource" uid="uid://dbkfm65g23u7v" path="res://scripts/res/articles/consumables/tools/whistle.tres" id="art_3"]
@@ -24,7 +24,6 @@
 [ext_resource type="Resource" uid="uid://m4gr2txhyn6u" path="res://scripts/res/articles/consumables/tools/macefruit.tres" id="art_11"]
 [ext_resource type="Resource" uid="uid://c2vhetbxxpd8f" path="res://scripts/res/articles/consumables/edibles/mead.tres" id="art_12"]
 [ext_resource type="Resource" uid="uid://b678t3k7e6pmg" path="res://scripts/res/articles/consumables/edibles/bread.tres" id="art_13"]
-[ext_resource type="Resource" uid="uid://dho14745lags5" path="res://scripts/res/articles/consumables/edibles/tupperware.tres" id="art_14"]
 [ext_resource type="Resource" uid="uid://dmpkgsnkyqjgy" path="res://scripts/res/articles/consumables/edibles/nightmare_juice.tres" id="art_15"]
 [ext_resource type="Resource" uid="uid://dtq1oqg55ms0" path="res://scripts/res/articles/consumables/edibles/pasteroom.tres" id="art_16"]
 [ext_resource type="Resource" uid="uid://ie36jd41xwtn" path="res://scripts/res/articles/consumables/tools/seasoning.tres" id="art_17"]
@@ -58,7 +57,6 @@ exertions_list = {
 "EXEMPT": ExtResource("6_gptbw"),
 "FORBEAR": ExtResource("7_c0fth"),
 "FOREDOOM": ExtResource("8_l1sna"),
-"FORSAKE": ExtResource("9_w3xdw"),
 "INQUIRE": ExtResource("10_3qdr7"),
 "JEST": ExtResource("11_peqhq")
 }
@@ -76,7 +74,7 @@ articles_list = {
 "Macefruit": ExtResource("art_11"),
 "Mead": ExtResource("art_12"),
 "Mouldy Bread": ExtResource("art_13"),
-"Mystery Tupperware": ExtResource("art_14"),
+"Mystery Plasticware": ExtResource("26_k8nva"),
 "Nightmare Juice": ExtResource("art_15"),
 "Pasteroom": ExtResource("art_16"),
 "Pocket Seasoning": ExtResource("art_17"),
