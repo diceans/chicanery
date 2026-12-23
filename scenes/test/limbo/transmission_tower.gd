@@ -5,7 +5,7 @@ extends Area2D
 # the destination list (transmission_tower_selection.tscn). This runs as unhandled input, so Z still goes to
 # closing an open textbox first.
 
-# The tile manager's script, for its static grid maths (tile_at, tile_center).
+# The tile manager's script, for its static grid maths (tiles_covered_by).
 const TileGrid := preload("res://scripts/tile_manager.gd")
 
 @export var selection: Control
@@ -16,24 +16,7 @@ func _ready() -> void:
 	monitorable = false
 	TileManager.interaction_triggered.connect(_on_interaction_triggered)
 	# Deferred, like Elizyka's, so the tiles are claimed once the scene is fully in place.
-	TileManager.register_tiles.call_deferred(self, TileManager.Kind.INTERACTABLE, _covered_tiles())
-
-# The tiles whose centres are inside the tower's collision box.
-func _covered_tiles() -> Array[Vector2i]:
-	var tiles: Array[Vector2i] = []
-	var shape_node := $CollisionShape2D as CollisionShape2D
-	var box := shape_node.shape as RectangleShape2D
-	if box == null:
-		return tiles
-	var rect := Rect2(shape_node.global_position - box.size / 2, box.size)
-	var first := TileGrid.tile_at(rect.position)
-	var last := TileGrid.tile_at(rect.end)
-	for x in range(first.x, last.x + 1):
-		for y in range(first.y, last.y + 1):
-			var tile := Vector2i(x, y)
-			if rect.has_point(TileGrid.tile_center(tile)):
-				tiles.append(tile)
-	return tiles
+	TileManager.register_tiles.call_deferred(self, TileManager.Kind.INTERACTABLE, TileGrid.tiles_covered_by($CollisionShape2D))
 
 # Z while facing the tower from a neighbouring tile. Nothing else in the room handles interact, so the tower
 # asks the tile manager itself, as the outside scene does for Elizyka.

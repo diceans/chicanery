@@ -83,8 +83,10 @@ func open_menu():
 	update_arrow()
 	get_tree().paused = true
 
-# Reads the party's resource files into the character panels' stats, the exertion panel and the article list.
+# Reads the party's resource files into the character panels' stats, the exertion panel and the article list,
+# and shows how much DEBRIS the party has in the overview's Currency label.
 func _refresh_party():
+	$OverviewPanel/Currency.text = "%d DEBRIS" % State.debris
 	_fill_party_stats()
 	_collect_party_exertions()
 	_collect_party_articles()
@@ -282,6 +284,12 @@ func update_arrow():
 		if selected_pos<shown_pos:
 			shown_pos=selected_pos
 		move()
+		# The highlighted article's description and effect, as in the battle's article panel.
+		var article_name = options[selected_pos].get_node("Name").text if not options.is_empty() else ""
+		Articles.show_descriptions($ArticlePanel/ArticleDescription, inventory.get(article_name))
+	elif current_menu=="players":
+		# While picking who uses it, the chosen article stays described.
+		Articles.show_descriptions($ArticlePanel/ArticleDescription, inventory.get(selected_item))
 
 	if current_menu=="exertion_types":
 		Exertions.show_descriptions($ExertionPanel/ExertionDescription, null)

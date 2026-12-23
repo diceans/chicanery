@@ -3,13 +3,29 @@
 [ext_resource type="TileSet" uid="uid://dxproqqdp3ukn" path="res://tilesets/recycling_room_tile_set.tres" id="1_syndo"]
 [ext_resource type="PackedScene" uid="uid://q3bwpc78tutt" path="res://scenes/characters/ae/AE_placeholder.tscn" id="2_pqhj1"]
 [ext_resource type="PackedScene" uid="uid://53bowmrlb2l2" path="res://scenes/test/pause_menu/pause_menu.tscn" id="pause_menu"]
-[ext_resource type="Script" uid="uid://d0p2nypqu2vnn" path="res://scenes/test/transition/transition_node.gd" id="transition_node"]
 [ext_resource type="Script" uid="uid://7reu0jry1teh" path="res://scenes/test/transition/spawn_point.gd" id="spawn_point"]
+[ext_resource type="Script" uid="uid://d0p2nypqu2vnn" path="res://scenes/test/transition/transition_node.gd" id="transition_node"]
+[ext_resource type="Script" path="res://scenes/test/limbo/recycling_machine.gd" id="recycling_machine"]
+[ext_resource type="Script" path="res://scenes/test/limbo/recycling_room.gd" id="recycling_room"]
+[ext_resource type="FontFile" uid="uid://daep05kl8e0hm" path="res://uxui/font/Lora/static/Lora-Regular.ttf" id="font_lora"]
+[ext_resource type="FontFile" uid="uid://c6mwkd1n8xig3" path="res://uxui/font/Courier Prime/Courier Prime.ttf" id="font_courier"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_door"]
 size = Vector2(100, 100)
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_i7okt"]
+size = Vector2(240, 240)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_textbox"]
+bg_color = Color(0, 0, 0, 0.6862745)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0, 0, 0, 1)
+
 [node name="RecyclingRoom" type="Node2D" unique_id=570532358]
+script = ExtResource("recycling_room")
 
 [node name="GameTileMap" type="Node2D" parent="." unique_id=15598482]
 
@@ -47,5 +63,42 @@ shape = SubResource("RectangleShape2D_door")
 position = Vector2(1020, 1020)
 script = ExtResource("spawn_point")
 facing = Vector2(0, -1)
+
+[node name="RecyclingMachine" type="Area2D" parent="." unique_id=1891463371]
+script = ExtResource("recycling_machine")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="RecyclingMachine" unique_id=1657025193]
+position = Vector2(960, 480)
+shape = SubResource("RectangleShape2D_i7okt")
+
+[node name="TextboxLayer" type="CanvasLayer" parent="."]
+layer = 5
+
+[node name="Textbox" type="Panel" parent="TextboxLayer"]
+offset_left = 15.0
+offset_top = 17.0
+offset_right = 1906.0
+offset_bottom = 316.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_textbox")
+
+[node name="Message" type="Label" parent="TextboxLayer/Textbox"]
+layout_mode = 0
+offset_left = 34.0
+offset_top = 23.0
+offset_right = 1800.0
+offset_bottom = 200.0
+theme_override_fonts/font = ExtResource("font_lora")
+theme_override_font_sizes/font_size = 67
+autowrap_mode = 3
+
+[node name="Ticker" type="Label" parent="TextboxLayer/Textbox"]
+layout_mode = 0
+offset_left = 1830.0
+offset_top = 206.0
+offset_right = 1870.0
+offset_bottom = 275.0
+theme_override_fonts/font = ExtResource("font_courier")
+theme_override_font_sizes/font_size = 67
+text = ">"
 
 [connection signal="body_entered" from="TransitionNodeToLimbo" to="TransitionNodeToLimbo" method="_on_body_entered"]

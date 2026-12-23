@@ -51,6 +51,23 @@ static func tile_center(tile: Vector2i) -> Vector2:
 static func tile_at(world_position: Vector2) -> Vector2i:
 	return Vector2i((world_position / TILE_SIZE).floor())
 
+# The tiles whose centres are inside a CollisionShape2D's rectangle (for an interactable that is bigger than one
+# tile, such as the transmission tower). Empty if its shape isn't a RectangleShape2D.
+static func tiles_covered_by(shape_node: CollisionShape2D) -> Array[Vector2i]:
+	var tiles: Array[Vector2i] = []
+	var box := shape_node.shape as RectangleShape2D
+	if box == null:
+		return tiles
+	var rect := Rect2(shape_node.global_position - box.size / 2, box.size)
+	var first := tile_at(rect.position)
+	var last := tile_at(rect.end)
+	for x in range(first.x, last.x + 1):
+		for y in range(first.y, last.y + 1):
+			var tile := Vector2i(x, y)
+			if rect.has_point(tile_center(tile)):
+				tiles.append(tile)
+	return tiles
+
 # The tile a node is on, worked out from where its footprint is now.
 func tile_of(node: Node2D) -> Vector2i:
 	return tile_at(node.global_position + _footprint_offset(node))

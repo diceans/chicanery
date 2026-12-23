@@ -845,9 +845,7 @@ func _update_exertion_description(selected_index: int) -> void:
 # and what it does (its effect) in Description, the panel's second label.
 func _update_article_description(selected_index: int) -> void:
 	var article_name: String = article_buttons[selected_index].get_meta("article_name", "")
-	var article: Resource = inventory.get(article_name)
-	$DescriptionPanel/FlavourText.text = article.description if article != null else ""
-	$DescriptionPanel/Description.text = article.effect if article != null else ""
+	Articles.show_descriptions($DescriptionPanel, inventory.get(article_name))
 
 # Updates an enemy progress bar and its numeric label, hiding the label once the enemy is defeated.
 # The bar only shows while the enemy is below its max WN, so an untouched enemy's WN stays hidden at the
@@ -2518,8 +2516,8 @@ func _move_enemies_to_slots(moves: Array) -> void:
 
 # Adds every enemy's droppings ({dropping: quantity}) to what Æ owns, and returns a Dictionary of
 # {dropping: quantity_gained_in_this_encounter}, in the order they were first found. A dropping is either a
-# name (such as "DEBRIS"), counted in State.droppings, or an article resource, whose own quantity goes up
-# (the one the article panels show).
+# name, or an article resource, whose own quantity goes up (the one the article panels show). "DEBRIS" is
+# counted in State.debris and any other name in State.droppings.
 func _collect_droppings() -> Dictionary:
 	var gained: Dictionary = {}
 	for entry: Dictionary in enemies:
@@ -2532,6 +2530,8 @@ func _collect_droppings() -> Dictionary:
 				continue
 			if dropping is Resource:
 				dropping.quantity += quantity
+			elif str(dropping) == "DEBRIS":
+				State.debris += quantity
 			else:
 				State.droppings[dropping] = int(State.droppings.get(dropping, 0)) + quantity
 			gained[dropping] = int(gained.get(dropping, 0)) + quantity

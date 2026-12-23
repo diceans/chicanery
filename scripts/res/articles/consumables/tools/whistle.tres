@@ -13,4 +13,4 @@ reusable = true
 targets_self = true
 targets_ally = true
 targets_enemy = true
-quantity = 8
+quantity = 1

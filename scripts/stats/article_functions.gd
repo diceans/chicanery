@@ -42,3 +42,10 @@ static func sort_articles(articles_list: Dictionary) -> Array:
 			continue
 		sorted[index].append([article_name, article.quantity])
 	return sorted
+
+# Shows an article in a description panel (the battle's DescriptionPanel or the pause menu's ArticleDescription):
+# its description (a flavour line) in the panel's FlavourText, and what it does (its effect) in its Description.
+# With no article, both are emptied.
+static func show_descriptions(panel: Node, article: Resource) -> void:
+	panel.get_node("FlavourText").text = article.description if article != null else ""
+	panel.get_node("Description").text = article.effect if article != null else ""

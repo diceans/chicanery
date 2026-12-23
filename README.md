@@ -57,7 +57,8 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
   | Revissia's office (7, 9) | limbo | (12, 2), down |
 
   Limbo's other arrow pairs (the middle door, where Æ starts, and the exits at the bottom) don't lead anywhere yet.
-- **Transmission tower.** The tower in the transmission room (`transmission_tower.gd`) can't be walked into, like an NPC: its collision box claims every tile it covers (`TileManager.register_tiles`). Face it and press `Z` to open the **transmission tower selection**, a list of places to travel to: Receptium, Fort Kloze, Contested Hill, Frustum, Hexington and the Land of the Big E. `Up` / `Down` move the white highlight (wrapping around), `Z` / `Enter` travel and `X` / `Esc` close it. Each row's scene is in the selection's `destination_scenes`; only the Receptium has one so far (the house's first floor), so the others do nothing.
+- **Transmission tower.** The tower in the transmission room (`transmission_tower.gd`) can't be walked into, like an NPC: its collision box claims every tile it covers (`TileManager.tiles_covered_by` and `register_tiles`). Face it and press `Z` to open the **transmission tower selection**, a list of places to travel to: Receptium, Fort Kloze, Contested Hill, Frustum, Hexington and the Land of the Big E. `Up` / `Down` move the white highlight (wrapping around), `Z` / `Enter` travel and `X` / `Esc` close it. Each row's scene is in the selection's `destination_scenes`; only the Receptium has one so far (the house's first floor), so the others do nothing.
+- **Recycling machine.** The `RecyclingMachine` in the recycling room (`recycling_machine.gd`) can't be walked into either, the same way. Face it and press `Z` to recycle all the party's DEBRIS: every party member's max WN goes up by the amount of DEBRIS (8 DEBRIS gives each member +8 max WN), and the DEBRIS is used up. The room's textbox says what happened ("Recycled 8 DEBRIS. Each party member's max WN rose by 8.", or "There is no DEBRIS to recycle."); `Z` / `Enter` closes it. The textbox (`recycling_room.gd`) works like the outside scene's: Æ can't walk and the pause menu stays shut while it's open. It's on a `CanvasLayer`, so it stays at the top of the screen.
 - **Map edges.** Every overworld scene's camera (`Camera2D` under `AePlaceholder`) has its limits on the edges of the map's tiles, so it never shows past the map. The limbo scenes also have a `Borders` node: four `StaticBody2D` walls, one tile thick, just outside the map.
 - **After a battle.**
   - Win: the enemy stays gone. It's remembered by its home tile in the `State` autoload, and Æ takes the tile the enemy stood on.
@@ -133,14 +134,15 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
   | Disengage (everyone left standing is disengaged) | Disengaged allies keep their WN. Unalive allies come back with 1 WN. |
 
   **Droppings.** A defeated enemy just fades out, with no message. Once every enemy is down, all their `droppings` are added up and shown in the **reward box**, one row per dropping type, with how many this encounter dropped, credited to a random member of the party: "Klêtzt seized 3 DEBRIS." A dropping key is either:
-  - a name (such as `"DEBRIS"`), counted in `State.droppings`, or
+  - a name: `"DEBRIS"` is counted in the global `State.debris` (an int), and any other name in `State.droppings`, or
   - an article resource, which adds to that article's `quantity` (the count the article panels show). Its row uses the article's name.
 
   The reward box sits where the text box does. Its height fits the rows: each row is a copy of its `IndividualMessages` panel, stacked below the last, with the same gap above the first row and below the last. It only closes with `Z` or `Enter`. Losing or disengaging gives no droppings.
 
 ## Pause menu (`scenes/test/pause_menu/`)
 
-- **Articles.** The article panel lists the party's shared inventory (the same one the battle uses), edibles and tools together, alphabetically, with their quantities. Articles with none left aren't listed. Using one lowers its quantity, which the battle's article panel shares.
+- **Debris.** The overview's `Currency` label shows how much DEBRIS the party has (`State.debris`), as "8 DEBRIS". It is read again each time the menu opens.
+- **Articles.** The article panel lists the party's shared inventory (the same one the battle uses), edibles and tools together, alphabetically, with their quantities. Articles with none left aren't listed. Using one lowers its quantity, which the battle's article panel shares. The `ArticleDescription` panel shows the highlighted article the same way the battle's description panel does: its `description` in `FlavourText` (grey italics) and its `effect` in `Description` (`Articles.show_descriptions`, used by both).
 - **Exertions and Equippables.** Both work in two steps: first pick a category (an exertion type, or the Arm/Excessory slot), then a row from its list (exertions, or the equippables). The first category is highlighted as soon as the menu opens, and going back returns to the categories.
   - Exertions: the hovered type has a see-through white background, and pressing Z/Enter turns its text yellow. The hovered exertion gets the same white background.
   - Equippables: the hovered slot and the hovered equippable have yellow text. The chosen slot stays yellow while you browse its equippables.
