@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bvgprfbtxsim8"
-path="res://.godot/imported/conflagrant.png-705a2b1d5488b8e79332b419bff8fdf1.ctex"
+uid="uid://c211c0ywtrm5i"
+path="res://.godot/imported/con_constricted_icon.png-b338c13d3d04decf891788434af4214a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/misc/conditions/conflagrant.png"
-dest_files=["res://.godot/imported/conflagrant.png-705a2b1d5488b8e79332b419bff8fdf1.ctex"]
+source_file="res://assets/misc/conditions/con_constricted_icon.png"
+dest_files=["res://.godot/imported/con_constricted_icon.png-b338c13d3d04decf891788434af4214a.ctex"]
 
 [params]
 

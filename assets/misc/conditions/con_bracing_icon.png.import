@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cmab5l1d85vev"
-path="res://.godot/imported/countering.png-2cfe9274365cd157efc887a4a1ff0260.ctex"
+uid="uid://dgb0241aj8o3c"
+path="res://.godot/imported/con_bracing_icon.png-611224fb4a2a096cc5fb21d79100e241.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/misc/conditions/countering.png"
-dest_files=["res://.godot/imported/countering.png-2cfe9274365cd157efc887a4a1ff0260.ctex"]
+source_file="res://assets/misc/conditions/con_bracing_icon.png"
+dest_files=["res://.godot/imported/con_bracing_icon.png-611224fb4a2a096cc5fb21d79100e241.ctex"]
 
 [params]
 

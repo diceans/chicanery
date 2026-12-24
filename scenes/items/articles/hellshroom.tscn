@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://d2rrwf73h4i7d"]
 
-[ext_resource type="Texture2D" uid="uid://ceots7hpcn6ce" path="res://assets/misc/hellshroom.png" id="1_txnkt"]
+[ext_resource type="Texture2D" uid="uid://ceots7hpcn6ce" path="res://assets/misc/articles/hellshroom.png" id="1_txnkt"]
 [ext_resource type="Script" uid="uid://byx0g2lfbd27i" path="res://scenes/items/articles/hellshroom.gd" id="2_ii286"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_i7okt"]

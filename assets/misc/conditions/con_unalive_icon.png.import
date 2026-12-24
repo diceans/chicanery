@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ceots7hpcn6ce"
-path="res://.godot/imported/hellshroom.png-888a945dd3095e2add0de0d5167f05e6.ctex"
+uid="uid://cr8jpep74fed4"
+path="res://.godot/imported/con_unalive_icon.png-88c40f95d70ee5f9ced565254761879a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/misc/hellshroom.png"
-dest_files=["res://.godot/imported/hellshroom.png-888a945dd3095e2add0de0d5167f05e6.ctex"]
+source_file="res://assets/misc/conditions/con_unalive_icon.png"
+dest_files=["res://.godot/imported/con_unalive_icon.png-88c40f95d70ee5f9ced565254761879a.ctex"]
 
 [params]
 

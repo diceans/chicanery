@@ -107,6 +107,11 @@ expand_margin_left = 12.0
 expand_margin_top = 18.0
 expand_margin_right = 8.0
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_article_text"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+bg_color = Color(0.6, 0.6, 0.6, 0)
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_8347y"]
 bg_color = Color(0, 0, 0, 0.8235294)
 border_width_left = 4
@@ -233,11 +238,6 @@ bg_color = Color(0.6, 0.6, 0.6, 0)
 bg_color = Color(0.6, 0.6, 0.6, 0)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_t7r3o"]
-bg_color = Color(0.6, 0.6, 0.6, 0)
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_article_text"]
-content_margin_left = 4.0
-content_margin_top = 4.0
 bg_color = Color(0.6, 0.6, 0.6, 0)
 
 [node name="PauseMenu" type="Control" unique_id=1347420937]
@@ -1076,7 +1076,7 @@ offset_bottom = -282.0
 grow_vertical = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_0itmv")
 
-[node name="FlavourText" type="Label" parent="ArticlePanel/ArticleDescription"]
+[node name="FlavourText" type="Label" parent="ArticlePanel/ArticleDescription" unique_id=760871022]
 layout_mode = 0
 offset_left = 4.0
 offset_top = 5.0
@@ -1088,7 +1088,7 @@ theme_override_font_sizes/font_size = 24
 theme_override_styles/normal = SubResource("StyleBoxFlat_article_text")
 autowrap_mode = 3
 
-[node name="Description" type="Label" parent="ArticlePanel/ArticleDescription"]
+[node name="Description" type="Label" parent="ArticlePanel/ArticleDescription" unique_id=1202213873]
 layout_mode = 0
 offset_left = 4.0
 offset_top = 143.0
@@ -1737,7 +1737,9 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_xewm4")
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
+offset_left = 4.0
 offset_top = 4.0
+offset_right = -4.0
 offset_bottom = 111.0
 grow_horizontal = 2
 theme_override_styles/normal = SubResource("StyleBoxFlat_epurj")
@@ -1769,7 +1771,9 @@ text = "MALLET"
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
+offset_left = 4.0
 offset_top = 112.0
+offset_right = -4.0
 offset_bottom = 220.0
 grow_horizontal = 2
 theme_override_styles/normal = SubResource("StyleBoxFlat_n7iwp")

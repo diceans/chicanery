@@ -100,23 +100,23 @@ spawnpoints_dialogues = {
 Vector2(-1079, -118): {
 {
 "Elizyka": ExtResource("2_5ovra")
-}: "You're so corny",
+}: "What are we doing here?",
 {
 "Æ": ExtResource("31_ovnjf")
-}: "No you",
+}: "Not sure.",
 {
 "Elizyka ": ExtResource("2_5ovra")
-}: "SYBAU"
+}: "Oki."
 },
 Vector2(2881, 242): {
 {
 "Elizyka": ExtResource("2_5ovra")
-}: "Have you fed Nickel?",
+}: "Look, Nickel's out of corn again",
 {
 "Æ": ExtResource("31_ovnjf")
-}: "Nah",
+}: "Uh oh.",
 {
 "Elizyka ": ExtResource("2_5ovra")
-}: "Oh damn he boutta die"
+}: "Uh oh."
 }
 }

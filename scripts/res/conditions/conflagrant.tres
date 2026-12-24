@@ -1,6 +1,6 @@
 [gd_resource type="Resource" script_class="StatusEffect" format=3 uid="uid://c1epkld6gejej"]
 
-[ext_resource type="Texture2D" uid="uid://bvgprfbtxsim8" path="res://assets/misc/conditions/conflagrant.png" id="1_312kq"]
+[ext_resource type="Texture2D" uid="uid://bvgprfbtxsim8" path="res://assets/misc/conditions/con_conflagrant_icon.png" id="1_312kq"]
 [ext_resource type="Script" uid="uid://ccoh04a0ph3n6" path="res://scripts/stats/status_effect.gd" id="1_ntlr5"]
 
 [resource]

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="StatusEffect" format=3 uid="uid://bybvc6fk38xno"]
+
+[ext_resource type="Script" uid="uid://ccoh04a0ph3n6" path="res://scripts/stats/status_effect.gd" id="1_0jbdn"]
+
+[resource]
+script = ExtResource("1_0jbdn")
+effect_name = "FLEET"
+id = "con_fleet"
+icon_pos = "side"
+duration_type = "ENCOUNTER"
+custom_properties = {
+"extra_turns": 1,
+"is_fleet": false
+}
+metadata/_custom_type_script = "uid://ccoh04a0ph3n6"

@@ -12,8 +12,8 @@ delivery_type = "Unavoidable"
 condition_add = {
 ExtResource("1_pqclw"): {
 "chance": 1.0,
-"duration": 2
+"duration": 3
 }
 }
-cooldown = 5
+cooldown = 3
 usage_limit = 9999999

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" format=3 uid="uid://bi54savpbosow"]
+
+[ext_resource type="Resource" uid="uid://bybvc6fk38xno" path="res://scripts/res/conditions/fleet.tres" id="1_f28gy"]
+[ext_resource type="Script" uid="uid://f5fintxjub3a" path="res://scripts/stats/exertions_enemies.gd" id="2_vcgwm"]
+
+[resource]
+script = ExtResource("2_vcgwm")
+name = "CAREER"
+id = "exe_career"
+category = "Enemy"
+delivery_type = "Inoffensive"
+condition_add = {
+ExtResource("1_f28gy"): {
+"chance": 1.0,
+"duration": null
+}
+}
+conditions_on_user = true
+usage_limit = 1

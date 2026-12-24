@@ -18,5 +18,4 @@ ExtResource("1_4pixk"): {
 "duration": 2
 }
 }
-cooldown = 2
 usage_limit = 9999999

@@ -10,7 +10,7 @@ id = "exe_foin"
 category = "Enemy"
 delivery_type = "Kinetic"
 metric_changes = {
-"EM": 0.5
+"EM": 0.85
 }
 condition_add = {
 ExtResource("1_g8ghm"): {

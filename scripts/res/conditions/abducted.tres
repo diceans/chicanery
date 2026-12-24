@@ -12,10 +12,10 @@
 script = ExtResource("1_fqlsi")
 effect_name = "ABDUCTED"
 id = "con_abducted"
-is_icon = true
 icon = ExtResource("2_clm1q")
 icon_pos = "side"
 duration_turns = 2
+remove_on_applier_unalive = true
 flat_modifiers = {
 "AGR": 1
 }

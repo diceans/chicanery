@@ -1,13 +1,13 @@
 [gd_resource type="Resource" script_class="StatusEffect" format=3 uid="uid://dju8x5nf8rom3"]
 
-[ext_resource type="Texture2D" uid="uid://cmab5l1d85vev" path="res://assets/misc/conditions/countering.png" id="1_acnqk"]
 [ext_resource type="Script" uid="uid://ccoh04a0ph3n6" path="res://scripts/stats/status_effect.gd" id="1_q228i"]
+[ext_resource type="Texture2D" uid="uid://cmab5l1d85vev" path="res://assets/misc/conditions/con_countering_icon.png" id="2_acnqk"]
 
 [resource]
 script = ExtResource("1_q228i")
 effect_name = "COUNTERING"
 id = "con_countering"
-icon = ExtResource("1_acnqk")
+icon = ExtResource("2_acnqk")
 icon_pos = "side"
 tick_timing = "TURN_START"
 custom_properties = {

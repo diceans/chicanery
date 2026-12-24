@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="StatusEffect" format=3 uid="uid://c1mwqxg6wye4p"]
+
+[ext_resource type="Texture2D" uid="uid://7mwa8xovuc7o" path="res://assets/misc/conditions/con_debile_icon.png" id="1_icon"]
+[ext_resource type="Script" uid="uid://ccoh04a0ph3n6" path="res://scripts/stats/status_effect.gd" id="2_script"]
+
+[resource]
+script = ExtResource("2_script")
+effect_name = "DEBILE"
+id = "con_debile"
+icon = ExtResource("1_icon")
+icon_pos = "side"
+duration_type = "ENCOUNTER"
+remove_on_damage = true
+flat_modifiers = {
+"pi_tDIM": 1.5
+}
+custom_properties = {
+"is_debile": false
+}

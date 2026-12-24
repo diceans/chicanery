@@ -25,9 +25,19 @@ class_name StatusEffect
 # Only for TURNS: when it counts down, always on the affected fighter's own turn: "TURN_START" as that turn
 # begins (before the fighter moves), "TURN_END" once that turn is over.
 @export_enum("TURN_START", "TURN_END") var tick_timing: String = "TURN_END"
+# If true, this condition is immediately removed whenever the affected fighter receives damage,
+# regardless of its duration_type (e.g. a TURNS condition that also breaks on damage).
+@export var remove_on_damage: bool = false
+# If true, this condition instance is immediately removed when the specific fighter that applied it
+# becomes Unalive (e.g. ABDUCTED ending early when the Flying Saucer that used ABDUCT is defeated).
+@export var remove_on_applier_unalive: bool = false
 # Conditions this one puts on the same fighter (>e). Give them duration_type LINKED so they end when this one does.
 @export var afflicts: Array[StatusEffect] = []
+# Conditions this one removes from the same fighter when it is applied (e.g. BRACING removing DEBILE).
+@export var removes_on_apply: Array[StatusEffect] = []
+# Conditions this one applies to the same fighter when it is applied (independent of this condition's duration,
+# unlike afflicts which pairs with LINKED).
+@export var applies_on_apply: Array[StatusEffect] = []
 @export var flat_modifiers: Dictionary = {}
 @export var stat_multipliers: Dictionary = {}
 @export var custom_properties: Dictionary = {}
-@export var locked: bool = false

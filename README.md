@@ -69,13 +69,14 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
 
 - **Party and enemies.** The party comes from `State.party` (Æ, Elizyka, Klêtzt, Wilseffn), in `index` order. An ally's `index` (0 Æ, 1 Elizyka, 2 Klêtzt, 3 Wilseffn) picks its HUD container and pause-menu panel, breaks turn-order ties and tells which ally an enemy hits. An encounter has up to 4 enemies, set by the overworld enemy's `encounter_enemies`. The enemies so far are Anfugel, Lignolus, the Flying Saucer, the Roughage Vehicle and the Uncivilised Porse.
 - **Turn order.** Allies and enemies share one queue ordered by **ERL**, highest first. Only a tie for the highest ERL is broken at random. Once everyone still standing has acted, a new round starts.
+- **Extra turns.** A condition with `extra_turns` in its `custom_properties` (*Fleet*: 1) gives an ally or enemy that many extra moves straight after its first one, each turn ("Æ moves again."). Its conditions are processed once per turn, not once per move: they count down and deal damage over time only after the last move, and cooldowns count down then too. `extra_turns` is read after every move, so one gained during the turn counts straight away. A fighter that is unalive, constricted, abducted or disengaged by then, or (an enemy) has nothing left it can use, gets no more moves. See `_end_ally_move` and `enemy_turn`.
 - **Enemy targeting.** Enemies attack the standing ally with the highest **AGR**. Only a tie for the highest AGR is broken at random. A condition with an `"AGR"` flat modifier (such as *Targeted*, AGR 3) changes that ally's AGR while it is active. Abducted allies can't be targeted; if every ally left is abducted, the enemy has no one to attack and its turn passes.
 - **Enemy repositioning.** Enemies with `can_reposition` (Anfugel, the Flying Saucer) move between slots, all sliding at the same time:
   - After each enemy's turn, they are spread at random over the empty slots and the slots they are in, so each may move to an empty slot, swap with another, or stay.
   - After an enemy dies, each moves to a random empty slot (one where no living enemy is).
 
   Only the slots the battle uses count (a 1–2 enemy battle uses the first 3).
-- **Damage.** `DO = (VHM + EB) × EM × pi_ACM × DV`, where DV is a random 0.95–1.05.
+- **Damage.** `DO = (VHM + EB) × EM × pi_ACM × DV`, where DV is a random 0.95–1.05. A Kinetic hit on a fighter with *Debile* is multiplied by its `pi_tDIM` (1.5).
 - **Ally actions**
   - **ASSAULT**: pick an enemy and hit it with a basic attack.
   - **EXERT**: opens the exertion panel, with columns for **Standard**, **Mechanics** and **Imageries**.
@@ -94,7 +95,7 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
   - **BRACE**: applies *Bracing*.
 - **Enemy WN bars.** An enemy's WN bar (and its number) only shows while the enemy is below its max WN, so untouched enemies' WN stays hidden at the start of an encounter. Healed back to full, the bar hides again.
 - **Floating numbers.** WN lost floats up from an ally's or enemy's `Damage` label, and WN gained (from articles or exertions) from its `Addition` label, as "+N" for what was actually gained. Each rises and fades over a second.
-- **Enemy exertions** are rolled from the enemy's `exertions` list. A name listed more than once is more likely to be picked. Exertions on cooldown or past their usage limit are skipped.
+- **Enemy exertions** are rolled from the enemy's `exertions` list. A name listed more than once is more likely to be picked. Exertions on cooldown or past their usage limit are skipped. An enemy exertion's conditions go to the ally it attacks, or to the enemy itself if the exertion has `conditions_on_user` (the Uncivilised Porse's CAREER puts *Fleet* on itself, once a battle: `usage_limit = 1`).
 - **Conditions.** Every ally and enemy has two condition slots, a main and a secondary, so two conditions (such as *Conflagrant* and *Empoisoned*) can be on them at once. A new condition takes the main slot, and a different one already there moves to the secondary slot if it's free; with both full, the main one is replaced. The same condition put on again starts over. When the main one ends, the secondary moves up.
   - An ally's conditions are recorded in its `current_condition` (`{name: resource path}`). Its panel's condition label shows their names in alphabetical order, switching to the next every 1.5 seconds.
   - Where an ally's icon goes is set by the condition's `icon_pos`: `side` (next to the portrait), `center` (over it) or `top` (above it). An enemy shows its main condition in `ConditionIcon` and its secondary one in `ConditionIcon2`, just below.
@@ -105,15 +106,17 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
 
   | Condition | Effect |
   | --- | --- |
-  | *Bracing* | The next Kinetic hit deals half damage. Ends on that hit or when the ally's next turn starts. |
+  | *Bracing* | The next Kinetic hit deals half damage. Ends on that hit or when the ally's next turn starts. Removes *Debile* when put on. |
   | *Countering* | Blocks the next Kinetic hit and strikes back for half the damage it would have dealt. Ends like Bracing. |
   | *Constricted* | The ally loses its turns until everyone still in the battle has had a turn since it was applied. |
   | *Conflagrant* | Damage over time: 10% of max WN each turn. |
   | *Empoisoned* | Damage over time: a share of max WN each turn, at least 5 and at most 17. |
   | *Eroding* | Damage over time: 50% of current WN each turn. VHM is also lowered by 20% while it lasts. |
   | *Targeted* | Changes AGR to 3, so enemies go for this ally. |
+  | *Debile* | Put on by Anfugel's PINK. Kinetic hits on the fighter deal 1.5× damage (`pi_tDIM`). Ends when the fighter is damaged. Since an enemy's conditions land before its damage, PINK's own hit is the one boosted. |
+  | *Fleet* | Put on the Uncivilised Porse by its own CAREER. One extra move per turn (`extra_turns`: 1) for the whole encounter. See Extra turns. |
   | *Abducted* | Put on by the Flying Saucer's ABDUCT. Every other condition is removed. Like Disengaged, the ally is out of the fight (it can't be targeted and its turns are skipped), but it counts down on those turns and lasts 2 of them. When it ends the ally is returned, and a 50/50 roll decides whether it comes back with a random condition from Abducted's `post_abduction_conditions`. |
-  | *Disengaged* | Put on by the Uncivilised Porse's RECALCITRATE (a 50% chance, for 2 turns) or the `\` dev key. Every other condition is removed and the ally keeps its WN, but it is out of the fight: it can't be targeted and its turns are skipped ("Klêtzt is disengaged."). It counts down on those skipped turns, 1 by default, and when it ends the ally rejoins the fight. Shows the ally's disengaged portrait. If every ally still standing is disengaged at once, the battle ends as a disengagement. |
+  | *Disengaged* | Put on by the Uncivilised Porse's RECALCITRATE (a 50% chance, for 2 turns; no cooldown, so with *Fleet* it can be used on both moves) or the `\` dev key. Every other condition is removed and the ally keeps its WN, but it is out of the fight: it can't be targeted and its turns are skipped ("Klêtzt is disengaged."). It counts down on those skipped turns, 1 by default, and when it ends the ally rejoins the fight. Shows the ally's disengaged portrait. If every ally still standing is disengaged at once, the battle ends as a disengagement. |
   | *Unalive* | Out of the battle for good (0 WN). |
 
   **Damage over time.** A condition deals damage if its `stat_multipliers` has either of these:
@@ -145,7 +148,7 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
 - **Articles.** The article panel lists the party's shared inventory (the same one the battle uses), edibles and tools together, alphabetically, with their quantities. Articles with none left aren't listed. Using one lowers its quantity, which the battle's article panel shares. The `ArticleDescription` panel shows the highlighted article the same way the battle's description panel does: its `description` in `FlavourText` (grey italics) and its `effect` in `Description` (`Articles.show_descriptions`, used by both).
 - **Exertions and Equippables.** Both work in two steps: first pick a category (an exertion type, or the Arm/Excessory slot), then a row from its list (exertions, or the equippables). The first category is highlighted as soon as the menu opens, and going back returns to the categories.
   - Exertions: the hovered type has a see-through white background, and pressing Z/Enter turns its text yellow. The hovered exertion gets the same white background.
-  - Equippables: the hovered slot and the hovered equippable have yellow text. The chosen slot stays yellow while you browse its equippables.
+  - Equippables: the hovered slot (Arm, Excessory) has a see-through white background, like the exertion types, and pressing Z/Enter turns its text yellow; it stays yellow while you browse its equippables. The hovered equippable has yellow text.
 
 ## Dev tools (`scripts/devtool.gd`)
 
@@ -205,7 +208,8 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
 | `assets/background/` | Map and battle backgrounds: `house/` (the floors), `outdoors/`, `limbo/`, `battle/` |
 | `uxui/font/` | Fonts |
 | `uxui/misc/` | SpriteFrames for animated condition icons (`empoisoned.tres`) |
-| `assets/misc/conditions/` | Condition icons; `con_empoisoned_icon/` holds Empoisoned's animation frames |
+| `assets/misc/conditions/` | Condition icons, named `con_<name>_icon` (such as `con_bracing_icon.png`); `con_empoisoned_icon/` holds Empoisoned's animation frames |
+| `assets/misc/articles/` | Article sprites (`hellshroom.png`) |
 | `assets/characters/npc/allies/Condition Portraits/` | Portraits that conditions swap in (`portrait_replace`) |
 
 ## Adding content
@@ -220,7 +224,7 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
 1. Create a resource in `scripts/res/exertions/allies/` with the `exertions_allies.gd` script. Its `category` is `Standard`, `Mechanic` or `Imagery`. The file is named after its id without `exe_`.
 2. Add it to an ally's `exertions_list` as `"NAME": <the .tres>`.
 3. Set its `usage_limit` (use a large number such as `9999999` for no real limit). Without one it is 0, and the exertion can never be used. Enemy exertions (`exertions_enemies.gd`, in `scripts/res/exertions/enemies/`) need one too.
-4. Optional flags: `targets_enemy`, `hits_user`, `conditions_on_user`, and `conditions_on_party` (its conditions go to every ally still in the fight).
+4. Optional flags: `targets_enemy`, `hits_user`, `conditions_on_user`, and `conditions_on_party` (its conditions go to every ally still in the fight). Enemy exertions have `conditions_on_user` too, which puts their conditions on the enemy using them instead of the ally it attacks.
 5. Its conditions go in `condition_add` as `<condition .tres>: {"chance": 1.0, "duration": 2}`. Each condition is rolled on its own with `randf()`: it lands if the roll is below `chance` (1 always lands, 0.5 half the time, 0 never). `duration` is the number of the affected's turns the condition lasts, overriding the condition's own `duration_turns` (`null` keeps the condition's own). It only changes `TURNS` conditions, so leave it `null` for an exertion that doesn't override, and for other kinds of condition (such as CONSTRICTED or UNALIVE).
 
 ### A new article
@@ -247,6 +251,6 @@ Each resource has a string `id`, named by its kind:
 Allies also have a numeric `index` (their place in the party), which is what the battle and pause menu use.
 
 ### A new condition
-Create a resource in `scripts/res/conditions/` with the `status_effect.gd` script. Give it an `id` starting with `con_` (such as `con_bracing`). Set its `duration_type`, plus `duration_turns` and `tick_timing` if it lasts a number of turns. Set `icon_pos` to `side`, `center` or `top`. Stat changes go in `flat_modifiers` (for example `"AGR": 3`) or `stat_multipliers` (for example the damage-over-time and VHM factors above), and flags and settings in `custom_properties`.
+Create a resource in `scripts/res/conditions/` with the `status_effect.gd` script. Give it an `id` starting with `con_` (such as `con_bracing`). Set its `duration_type`, plus `duration_turns` and `tick_timing` if it lasts a number of turns. Set `icon_pos` to `side`, `center` or `top`. Stat changes go in `flat_modifiers` (for example `"AGR": 3`) or `stat_multipliers` (for example the damage-over-time and VHM factors above), and flags and settings in `custom_properties` (such as `extra_turns`, see Extra turns). `removes_on_apply` lists conditions it takes off the same fighter when put on (Bracing removes Debile), and `applies_on_apply` lists conditions it puts on along with it, each lasting on its own (unlike `afflicts`, whose conditions are `LINKED` to it).
 
 For its look, give it an `icon`, or tick `is_icon_animated` and set `animated_icon` (a SpriteFrames; the first animation with frames plays). To swap the ally's portrait instead, tick `is_portrait` and fill `portrait_replace` with `{ally index: portrait}` for each ally.

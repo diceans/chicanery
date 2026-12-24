@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://4e4o8nj046h5"
-path="res://.godot/imported/disengaged.png-46ea57bcffeef53ddd0833de0d68c00e.ctex"
+uid="uid://7mwa8xovuc7o"
+path="res://.godot/imported/con_debile_icon.png-019aa93ced7793a87ef66a8316850625.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/misc/conditions/disengaged.png"
-dest_files=["res://.godot/imported/disengaged.png-46ea57bcffeef53ddd0833de0d68c00e.ctex"]
+source_file="res://assets/misc/conditions/con_debile_icon.png"
+dest_files=["res://.godot/imported/con_debile_icon.png-019aa93ced7793a87ef66a8316850625.ctex"]
 
 [params]
 

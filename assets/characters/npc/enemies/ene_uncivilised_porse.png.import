@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dgb0241aj8o3c"
-path="res://.godot/imported/bracing.png-5031303052e3302d0977244cd778d0ad.ctex"
+uid="uid://dovkwfw17qqh4"
+path="res://.godot/imported/ene_uncivilised_porse.png-c044ce69ff3a960501c904deca253280.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/misc/conditions/bracing.png"
-dest_files=["res://.godot/imported/bracing.png-5031303052e3302d0977244cd778d0ad.ctex"]
+source_file="res://assets/characters/npc/enemies/ene_uncivilised_porse.png"
+dest_files=["res://.godot/imported/ene_uncivilised_porse.png-c044ce69ff3a960501c904deca253280.ctex"]
 
 [params]
 

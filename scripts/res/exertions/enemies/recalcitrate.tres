@@ -18,5 +18,4 @@ ExtResource("2_diseg"): {
 "duration": 2
 }
 }
-cooldown = 1
 usage_limit = 9999999

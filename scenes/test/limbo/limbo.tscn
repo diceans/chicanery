@@ -1,7 +1,7 @@
 [gd_scene format=4 uid="uid://cr6614wrle7oh"]
 
 [ext_resource type="TileSet" uid="uid://dbbsabdpbypi4" path="res://tilesets/limbo_tile_set.tres" id="1_8ci5f"]
-[ext_resource type="PackedScene" uid="uid://q3bwpc78tutt" path="res://scenes/characters/ae/AE_placeholder.tscn" id="2_a2nnp"]
+[ext_resource type="PackedScene" uid="uid://q3bwpc78tutt" path="res://scenes/characters/AE/AE_placeholder.tscn" id="2_a2nnp"]
 [ext_resource type="PackedScene" uid="uid://53bowmrlb2l2" path="res://scenes/test/pause_menu/pause_menu.tscn" id="pause_menu"]
 [ext_resource type="Script" uid="uid://7reu0jry1teh" path="res://scenes/test/transition/spawn_point.gd" id="spawn_point"]
 [ext_resource type="Script" uid="uid://d0p2nypqu2vnn" path="res://scenes/test/transition/transition_node.gd" id="transition_node"]

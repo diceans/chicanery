@@ -1,13 +1,12 @@
 [gd_resource type="Resource" script_class="StatusEffect" format=3 uid="uid://ci548khg3eyeo"]
 
-[ext_resource type="Texture2D" uid="uid://cr8jpep74fed4" path="res://assets/misc/conditions/unalive.png" id="1_j57qt"]
+[ext_resource type="Texture2D" uid="uid://cr8jpep74fed4" path="res://assets/misc/conditions/con_unalive_icon.png" id="1_j57qt"]
 [ext_resource type="Script" uid="uid://ccoh04a0ph3n6" path="res://scripts/stats/status_effect.gd" id="1_su8rs"]
 
 [resource]
 script = ExtResource("1_su8rs")
 effect_name = "UNALIVE"
 id = "con_unalive"
-is_icon = true
 icon = ExtResource("1_j57qt")
 icon_pos = "center"
 duration_type = "ENCOUNTER"

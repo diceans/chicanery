@@ -1,16 +1,17 @@
 [gd_resource type="Resource" script_class="StatusEffect" format=3 uid="uid://d0pycvvgsfwk1"]
 
-[ext_resource type="Texture2D" uid="uid://dgb0241aj8o3c" path="res://assets/misc/conditions/bracing.png" id="1_wi5o7"]
+[ext_resource type="Texture2D" uid="uid://dgb0241aj8o3c" path="res://assets/misc/conditions/con_bracing_icon.png" id="1_wi5o7"]
 [ext_resource type="Script" uid="uid://ccoh04a0ph3n6" path="res://scripts/stats/status_effect.gd" id="2_d3yib"]
+[ext_resource type="Resource" uid="uid://c1mwqxg6wye4p" path="res://scripts/res/conditions/debile.tres" id="3_debile"]
 
 [resource]
 script = ExtResource("2_d3yib")
 effect_name = "BRACING"
 id = "con_bracing"
-is_icon = true
 icon = ExtResource("1_wi5o7")
 icon_pos = "side"
 tick_timing = "TURN_START"
+removes_on_apply = Array[ExtResource("2_d3yib")]([ExtResource("3_debile")])
 flat_modifiers = {
 "pi_tDIM": 0.5
 }

@@ -204,12 +204,12 @@ func _control_buttons():
 
 # Highlights the selected entry of a menu:
 # - a character panel shows its grey ColorRect,
-# - an exertion type gets the grey (25% white) background while it is hovered over, with white text, so the
-#   first one is already highlighted when its panel opens; its text turns yellow once it is chosen with
-#   Z/Enter (see _choose_category),
+# - an exertion type and an equipped field (Arm, Excessory) get the grey (25% white) background while they
+#   are hovered over, with white text, so the first one is already highlighted when its panel opens; the
+#   text turns yellow once it is chosen with Z/Enter and stays yellow while its list is browsed
+#   (see _choose_category),
 # - an exertion gets the same grey background, so its purple price keeps its colour,
-# - every other button turns its text yellow. That includes the equipped fields (Arm, Excessory), which stay
-#   yellow once chosen while their equippables are browsed, and the equippables. Article and equippable rows
+# - every other button turns its text yellow, including the equippables. Article and equippable rows
 #   show their text in child labels, so those labels turn yellow too.
 func _set_highlight(node, is_highlighted):
 	if not node is Button:
@@ -219,8 +219,8 @@ func _set_highlight(node, is_highlighted):
 	if parent == $ExertionPanel/ExertionList:
 		_set_grey_highlight(node, is_highlighted)
 		return
-	# Back to white when the type is hovered over again (its list was closed).
-	if parent == $ExertionPanel/ExertionType:
+	# Back to white when the type or field is hovered over again (its list was closed).
+	if parent == $ExertionPanel/ExertionType or parent == $EquippablePanelAe/EquipabblesEquip:
 		_set_grey_highlight(node, is_highlighted)
 		_set_yellow_text(node, false)
 		return

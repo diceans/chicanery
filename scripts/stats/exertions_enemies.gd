@@ -12,3 +12,5 @@ extends Resource
 @export var condition_remove: Dictionary = {}
 @export var cooldown: int
 @export var usage_limit: int
+# Whether its conditions go to the enemy using it instead of the ally it attacks (CAREER: FLEET on itself).
+@export var conditions_on_user: bool = false

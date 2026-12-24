@@ -64,6 +64,8 @@ var condition_tracking: Dictionary = {}
 var secondary_condition_tracking: Dictionary = {}
 # The party entry of the ally whose turn it is, from the start of its turn to the end; empty during enemy turns.
 var acting_ally: Dictionary = {}
+# How many moves the acting ally has made this turn. Conditions with extra_turns (FLEET) give it more than one.
+var moves_made: int = 0
 # The VHM debuff each fighter (ally or enemy resource) has right now, as its extra_vhm_factor (ERODING: 0.2).
 # A fighter has at most one, applied once when the condition starts and removed when it ends.
 var vhm_debuffs: Dictionary = {}
@@ -96,7 +98,7 @@ const SMALL_LINEUP_SIZE := 2
 const SMALL_LINEUP_SLOTS := 3
 # Values that belong to one enemy. They are copied into the variables below while that enemy is active,
 # the same way ALLY_CONDITION_KEYS works for allies.
-const ENEMY_STATE_KEYS := ["current_enemy_WN", "enemy_condition", "enemy_condition_turns_remaining", "enemy_secondary_condition", "enemy_secondary_condition_turns_remaining"]
+const ENEMY_STATE_KEYS := ["current_enemy_WN", "enemy_condition", "enemy_condition_turns_remaining", "enemy_secondary_condition", "enemy_secondary_condition_turns_remaining", "enemy_condition_tracking", "enemy_secondary_condition_tracking"]
 # How long a repositioning enemy takes to slide into an empty slot.
 const ENEMY_REPOSITION_SECONDS := 0.3
 # One entry per enemy slot, holding its resource copy, its nodes, its own values, which slot it is in
@@ -117,6 +119,8 @@ var enemy_condition: StatusEffect = null
 var enemy_condition_turns_remaining: int = 0
 var enemy_secondary_condition: StatusEffect = null
 var enemy_secondary_condition_turns_remaining: int = 0
+var enemy_condition_tracking: Dictionary = {}
+var enemy_secondary_condition_tracking: Dictionary = {}
 # The active enemy's ConditionIcon (main condition) and ConditionIcon2 (second condition). The icons keep the
 # spot and size they have in the editor.
 var enemy_condition_icons: Array[TextureRect] = []
@@ -336,6 +340,8 @@ func _build_enemies(lineup: Array[Resource]) -> void:
 			"enemy_condition_turns_remaining": 0,
 			"enemy_secondary_condition": null,
 			"enemy_secondary_condition_turns_remaining": 0,
+			"enemy_condition_tracking": {},
+			"enemy_secondary_condition_tracking": {},
 			"exertions": Exertions.sort_exertions(enemy_resource.exertions_list, Exertions.ENEMY_CATEGORIES),
 			"cooldowns": {},
 			"uses": {},
@@ -581,13 +587,14 @@ func _next_turn() -> void:
 func _start_ally_turn(next_ally: Dictionary) -> void:
 	_select_ally(next_ally)
 	acting_ally = next_ally
+	moves_made = 0
 	# Conditions put on this ally during its previous turn count down normally from now on.
 	condition_fresh = false
 	secondary_condition_fresh = false
 	await _tick_ally_conditions_with_return("TURN_START")
 	$NamePanel/PlayerName.text = ally.name
 	if _has_condition("is_constricted"):
-		display_text("%s missed the beat." % ally.name)
+		display_text("%s misses the beat." % ally.name)
 		await textbox_closed
 		_end_ally_turn()
 		return
@@ -603,6 +610,10 @@ func _start_ally_turn(next_ally: Dictionary) -> void:
 		await textbox_closed
 		_end_ally_turn()
 		return
+	_begin_ally_move()
+
+# Shows the acting ally's menus so it can make a move.
+func _begin_ally_move() -> void:
 	_load_ally_menus()
 	action_index = 0
 	$NamePanel.show()
@@ -611,6 +622,32 @@ func _start_ally_turn(next_ally: Dictionary) -> void:
 	$ArticlePanel.hide()
 	$DescriptionPanel.hide()
 	_refresh_menu_selection()
+
+# Returns how many extra moves the active ally gets each turn: the extra_turns in its conditions'
+# custom_properties added up (FLEET: 1, so two moves a turn).
+func _extra_turns() -> int:
+	var extra := 0
+	for status_effect in _active_conditions():
+		extra += int(status_effect.custom_properties.get("extra_turns", 0))
+	return extra
+
+# Called when the acting ally finishes a move (ASSAULT, BRACE, an article or an exertion). While it has extra
+# turns left, it moves again straight away; its conditions don't count down or deal damage between these
+# moves, only once after the last one (_end_ally_turn), so a pair of FLEET moves counts as one turn.
+# Extra turns are read after each move, so one gained during the turn counts at once and one lost ends it.
+# An ally that is unalive, constricted, abducted or disengaged by then gets no more moves.
+func _end_ally_move() -> void:
+	if not acting_ally.is_empty():
+		_select_ally(acting_ally)
+	moves_made += 1
+	var can_move: bool = ally.current_WN > 0 and not active_ally["disengaged"] and not _has_condition("is_constricted") \
+		and _abduction() == null and not _living_enemies().is_empty()
+	if can_move and moves_made <= _extra_turns():
+		display_text("%s moves again." % ally.name)
+		await textbox_closed
+		_begin_ally_move()
+		return
+	_end_ally_turn()
 
 # Ends the acting ally's turn: its TURN_END conditions count down (damaging ones such as CONFLAGRANT deal damage as they do), it is
 # marked as having acted, and control passes to the next combatant by ERL.
@@ -876,7 +913,7 @@ func _apply_player_damage(amount: int) -> void:
 	if ally.current_WN <= 0:
 		_apply_unalive()
 	else:
-		_end_ally_conditions_by_duration("UNTIL_DAMAGED")
+		_end_ally_conditions_on_damage()
 	var damage_label: Label = active_ally["damage_label"]
 	var has_active_status := (condition != null and condition_turns_remaining > 0) or (secondary_condition != null and secondary_condition_turns_remaining > 0)
 	if has_active_status and damage_label.visible and damage_label.modulate.a > 0.1:
@@ -1001,12 +1038,12 @@ func _apply_enemy_damage(amount: int) -> void:
 	current_enemy_WN = max(0, current_enemy_WN - amount)
 	set_WN(active_enemy["bar"], current_enemy_WN, enemy.WN)
 	_show_enemy_damage(amount)
-	# An UNTIL_DAMAGED condition (>a#) ends once the enemy is dealt damage, in either slot.
+	# Any UNTIL_DAMAGED (>a#) or remove_on_damage condition ends once the enemy is dealt damage, in either slot.
 	var ended := false
-	if enemy_secondary_condition != null and enemy_secondary_condition.duration_type == "UNTIL_DAMAGED":
+	if _ends_on_damage(enemy_secondary_condition):
 		_clear_enemy_slot(false)
 		ended = true
-	if enemy_condition != null and enemy_condition.duration_type == "UNTIL_DAMAGED":
+	if _ends_on_damage(enemy_condition):
 		_clear_enemy_slot(true)
 		ended = true
 	if ended:
@@ -1017,19 +1054,28 @@ func _apply_enemy_damage(amount: int) -> void:
 # if that is free, so two conditions (such as CONFLAGRANT and EMPOISONED) can be on the enemy together. With
 # both slots full, the main one is replaced. The same condition put on again starts over in the slot it is in.
 # load() hands every caller the same condition resource, so it is only ever read, never changed.
-func _apply_enemy_condition(condition_path: String) -> void:
+func _apply_enemy_condition(condition_path: String, applier: Resource = null) -> void:
 	var status_effect := load(condition_path) as StatusEffect
 	if status_effect == null:
 		push_error("Failed to load status effect: %s" % condition_path)
 		return
 	var floating: Array[StatusEffect] = [status_effect]
+	# Remove any conditions listed in removes_on_apply (e.g. BRACING removing DEBILE).
+	for to_remove in status_effect.removes_on_apply:
+		if to_remove == null:
+			continue
+		if _is_same_condition(enemy_secondary_condition, to_remove):
+			_clear_enemy_slot(false)
+		if _is_same_condition(enemy_condition, to_remove):
+			_clear_enemy_slot(true)
 	if _is_same_condition(enemy_secondary_condition, status_effect) and not _is_same_condition(enemy_condition, status_effect):
-		_put_enemy_condition(status_effect, false)
+		_put_enemy_condition(status_effect, false, _tracking_for(status_effect, null, applier))
 	else:
 		if enemy_condition != null and not _is_same_condition(enemy_condition, status_effect) and enemy_secondary_condition == null and status_effect.afflicts.is_empty():
 			enemy_secondary_condition = enemy_condition
 			enemy_secondary_condition_turns_remaining = enemy_condition_turns_remaining
-		_put_enemy_condition(status_effect, true)
+			enemy_secondary_condition_tracking = enemy_condition_tracking
+		_put_enemy_condition(status_effect, true, _tracking_for(status_effect, null, applier))
 		# Conditions it afflicts (>e) take the second slot and last until it ends.
 		for linked in status_effect.afflicts:
 			if enemy_secondary_condition != null:
@@ -1040,24 +1086,32 @@ func _apply_enemy_condition(condition_path: String) -> void:
 	_check_enemy_condition()
 	for floated in floating:
 		_float_condition_label(active_enemy["condition_float_label"], floated)
+	for extra in status_effect.applies_on_apply:
+		if extra == null or extra.resource_path.is_empty() or _is_same_condition(extra, status_effect):
+			continue
+		_apply_enemy_condition(extra.resource_path, applier)
 
 # Puts a condition in the active enemy's main slot (main = true) or second slot.
-func _put_enemy_condition(status_effect: StatusEffect, main: bool) -> void:
+func _put_enemy_condition(status_effect: StatusEffect, main: bool, tracking: Dictionary = {}) -> void:
 	if main:
 		enemy_condition = status_effect
 		enemy_condition_turns_remaining = _starting_turns(status_effect)
+		enemy_condition_tracking = tracking
 	else:
 		enemy_secondary_condition = status_effect
 		enemy_secondary_condition_turns_remaining = _starting_turns(status_effect)
+		enemy_secondary_condition_tracking = tracking
 
 # Empties the active enemy's main slot (main = true) or second slot. Call _check_enemy_condition afterwards.
 func _clear_enemy_slot(main: bool) -> void:
 	if main:
 		enemy_condition = null
 		enemy_condition_turns_remaining = 0
+		enemy_condition_tracking = {}
 	else:
 		enemy_secondary_condition = null
 		enemy_secondary_condition_turns_remaining = 0
+		enemy_secondary_condition_tracking = {}
 
 # Empties both of the active enemy's condition slots and hides its icons (when it is defeated).
 func _clear_enemy_conditions() -> void:
@@ -1116,6 +1170,7 @@ func _check_enemy_condition() -> void:
 		if enemy_secondary_condition != null:
 			enemy_condition = enemy_secondary_condition
 			enemy_condition_turns_remaining = enemy_secondary_condition_turns_remaining
+			enemy_condition_tracking = enemy_secondary_condition_tracking
 			_clear_enemy_slot(false)
 	_show_enemy_condition_icons()
 	_sync_vhm_debuff(enemy, _active_enemy_conditions())
@@ -1196,7 +1251,7 @@ func _cycle_condition_names() -> void:
 # supplemental effect instead of replacing the active status, so states like CONFLAGRANT can coexist
 # with the defensive bracing modifier. exertion_target is the target of the exertion causing it, which an
 # UNTIL_TARGET_UNALIVE condition (>t*) lasts as long as. The result is recorded in that ally's current_condition.
-func _apply_condition(condition_path: String, ally_applied: String, exertion_target: Resource = null) -> void:
+func _apply_condition(condition_path: String, ally_applied: String, exertion_target: Resource = null, applier: Resource = null) -> void:
 	var member := _party_member_for(ally_applied)
 	if member.is_empty():
 		return
@@ -1207,15 +1262,27 @@ func _apply_condition(condition_path: String, ally_applied: String, exertion_tar
 		if bracing_effect == null:
 			push_error("Failed to load the bracing status effect")
 			return
+		for to_remove in bracing_effect.removes_on_apply:
+			if to_remove == null:
+				continue
+			if _is_same_condition(secondary_condition, to_remove):
+				_clear_ally_slot(false)
+			if _is_same_condition(condition, to_remove):
+				_clear_ally_slot(true)
+		var placed := false
 		if condition != null and not condition.custom_properties.get("is_restricted", false):
-			_put_ally_condition(bracing_effect, false)
+			_put_ally_condition(bracing_effect, false, _tracking_for(bracing_effect, exertion_target, applier))
+			placed = true
+		elif condition == null:
+			_put_ally_condition(bracing_effect, true, _tracking_for(bracing_effect, exertion_target, applier))
+			placed = true
+		if placed:
 			check_condition()
 			_float_condition_label(active_ally["condition_float_label"], bracing_effect)
-			return
-		if condition == null:
-			_put_ally_condition(bracing_effect, true)
-			check_condition()
-			_float_condition_label(active_ally["condition_float_label"], bracing_effect)
+			for extra in bracing_effect.applies_on_apply:
+				if extra == null or extra.resource_path.is_empty() or _is_same_condition(extra, bracing_effect):
+					continue
+				_apply_ally_condition(extra, ally_applied, exertion_target, applier)
 			return
 
 	# An exertion without conditions clears the main condition, except ones that deal damage over time
@@ -1234,9 +1301,17 @@ func _apply_condition(condition_path: String, ally_applied: String, exertion_tar
 		push_error("Failed to load status effect: %s" % condition_path)
 		check_condition()
 		return
+	# Remove any conditions listed in removes_on_apply from either slot.
+	for to_remove in new_condition.removes_on_apply:
+		if to_remove == null:
+			continue
+		if _is_same_condition(secondary_condition, to_remove):
+			_clear_ally_slot(false)
+		if _is_same_condition(condition, to_remove):
+			_clear_ally_slot(true)
 	# The same condition put on again while it is in the second slot starts over there.
 	if _is_same_condition(secondary_condition, new_condition) and not _is_same_condition(condition, new_condition):
-		_put_ally_condition(new_condition, false, _tracking_for(new_condition, exertion_target))
+		_put_ally_condition(new_condition, false, _tracking_for(new_condition, exertion_target, applier))
 		check_condition()
 		_float_condition_label(active_ally["condition_float_label"], new_condition)
 		return
@@ -1248,7 +1323,7 @@ func _apply_condition(condition_path: String, ally_applied: String, exertion_tar
 		secondary_condition_turns_remaining = condition_turns_remaining
 		secondary_condition_fresh = condition_fresh
 		secondary_condition_tracking = condition_tracking
-	_put_ally_condition(new_condition, true, _tracking_for(new_condition, exertion_target))
+	_put_ally_condition(new_condition, true, _tracking_for(new_condition, exertion_target, applier))
 	var floating: Array[StatusEffect] = [new_condition]
 	# Conditions it afflicts (>e) take the second slot and last until it ends.
 	for linked in new_condition.afflicts:
@@ -1260,6 +1335,10 @@ func _apply_condition(condition_path: String, ally_applied: String, exertion_tar
 	check_condition()
 	for status_effect in floating:
 		_float_condition_label(active_ally["condition_float_label"], status_effect)
+	for extra in new_condition.applies_on_apply:
+		if extra == null or extra.resource_path.is_empty() or _is_same_condition(extra, new_condition):
+			continue
+		_apply_ally_condition(extra, ally_applied, exertion_target, applier)
 
 # Finds the party entry of the ally whose resource file is ally_applied.
 func _party_member_for(ally_applied: String) -> Dictionary:
@@ -1301,12 +1380,15 @@ func _starting_turns(status_effect: StatusEffect) -> int:
 	return status_effect.duration_turns if status_effect.duration_type == "TURNS" else 1
 
 # What a newly applied condition needs to track to know when it ends (see condition_tracking).
-func _tracking_for(status_effect: StatusEffect, exertion_target: Resource) -> Dictionary:
+func _tracking_for(status_effect: StatusEffect, exertion_target: Resource, applier: Resource = null) -> Dictionary:
+	var tracking: Dictionary = {}
 	if status_effect.duration_type == "UNTIL_TARGET_UNALIVE":
-		return {"target": exertion_target if exertion_target != null else ally}
-	if status_effect.duration_type == "ROUND":
-		return {"acted": {}}
-	return {}
+		tracking["target"] = exertion_target if exertion_target != null else ally
+	elif status_effect.duration_type == "ROUND":
+		tracking["acted"] = {}
+	if status_effect.remove_on_applier_unalive and applier != null:
+		tracking["applier"] = applier
+	return tracking
 
 # Whether a condition lasts until a kinetic hit uses it up or the affected's next turn starts: BRACING and COUNTERING.
 func _lasts_until_used(status_effect: StatusEffect) -> bool:
@@ -1368,6 +1450,22 @@ func _remove_ally_condition(property_name: String) -> void:
 		_clear_ally_slot(true)
 	check_condition()
 
+# Whether a condition ends immediately when its fighter receives damage.
+func _ends_on_damage(status_effect: StatusEffect) -> bool:
+	return status_effect != null and (status_effect.duration_type == "UNTIL_DAMAGED" or status_effect.remove_on_damage)
+
+# Ends the active ally's conditions that break on damage (UNTIL_DAMAGED or remove_on_damage), in either slot.
+func _end_ally_conditions_on_damage() -> void:
+	var ended := false
+	if _ends_on_damage(secondary_condition):
+		_clear_ally_slot(false)
+		ended = true
+	if _ends_on_damage(condition):
+		_clear_ally_slot(true)
+		ended = true
+	if ended:
+		check_condition()
+
 # Ends the active ally's conditions with the given duration_type, in either slot.
 func _end_ally_conditions_by_duration(duration_type: String) -> void:
 	var ended := false
@@ -1426,7 +1524,9 @@ func _is_fighter_unalive(fighter: Resource) -> bool:
 			return enemy_entry["defeated"]
 	return true
 
-# Ends every ally's UNTIL_TARGET_UNALIVE conditions (>t*) whose exertion target is now Unalive.
+# Ends every ally's and enemy's conditions that depend on a now-Unalive fighter:
+# UNTIL_TARGET_UNALIVE (>t*) when its exertion target is Unalive, and remove_on_applier_unalive
+# (such as ABDUCTED) when the specific fighter instance that applied it is Unalive.
 func _end_conditions_on_unalive_targets() -> void:
 	var previous_ally := active_ally
 	for member in party:
@@ -1434,16 +1534,35 @@ func _end_conditions_on_unalive_targets() -> void:
 		var ended := false
 		for main in [true, false]:
 			var status_effect: StatusEffect = condition if main else secondary_condition
-			if status_effect == null or status_effect.duration_type != "UNTIL_TARGET_UNALIVE":
+			if status_effect == null:
 				continue
 			var tracking: Dictionary = condition_tracking if main else secondary_condition_tracking
-			if _is_fighter_unalive(tracking.get("target")):
+			var target_dead: bool = status_effect.duration_type == "UNTIL_TARGET_UNALIVE" and _is_fighter_unalive(tracking.get("target"))
+			var applier_dead: bool = status_effect.remove_on_applier_unalive and tracking.has("applier") and _is_fighter_unalive(tracking.get("applier"))
+			if target_dead or applier_dead:
 				_clear_ally_slot(main)
 				ended = true
 		if ended:
 			check_condition()
 	if not previous_ally.is_empty():
 		_select_ally(previous_ally)
+
+	var previous_enemy := active_enemy
+	for entry in _living_enemies():
+		_select_enemy(entry)
+		var ended := false
+		for main in [true, false]:
+			var status_effect: StatusEffect = enemy_condition if main else enemy_secondary_condition
+			if status_effect == null or not status_effect.remove_on_applier_unalive:
+				continue
+			var tracking: Dictionary = enemy_condition_tracking if main else enemy_secondary_condition_tracking
+			if tracking.has("applier") and _is_fighter_unalive(tracking.get("applier")):
+				_clear_enemy_slot(main)
+				ended = true
+		if ended:
+			_check_enemy_condition()
+	if not previous_enemy.is_empty():
+		_select_enemy(previous_enemy)
 
 # Puts the active ally in COUNTERING. Like bracing, it sits beside a condition the ally already has
 # (such as CONFLAGRANT) as the second icon, or takes the main slot if the ally has none.
@@ -1471,12 +1590,12 @@ func _clear_countering() -> void:
 # COUNTERING is used up, so the other enemies' kinetic attacks land as normal.
 func _counter_enemy() -> void:
 	player_damage = roundi(COUNTER_FACTOR * enemy_DO)
-	display_text("%s countered" % ally.name)
+	display_text("%s counters the blow." % ally.name)
 	await textbox_closed
 	_clear_countering()
 	_apply_enemy_damage(player_damage)
 	await _play_enemy_animation(&"enemy_damaged")
-	display_text("%s dealt %d damage" % [ally.name, player_damage])
+	display_text("%s deals %d damage." % [ally.name, player_damage])
 	await textbox_closed
 
 # Marks the active ally as unalive once its WN reaches 0. Other allies' conditions that last until this
@@ -1499,10 +1618,10 @@ func _apply_disengaged() -> void:
 # once it ends (see _return_from_abduction). Every condition the
 # ally had is removed first, so ABDUCTED is its only one. (Applying an empty condition path would keep
 # damage-over-time conditions, BRACING and COUNTERING, so both slots are emptied directly instead.)
-func _apply_abducted(abducted: StatusEffect) -> void:
+func _apply_abducted(abducted: StatusEffect, applier: Resource = null) -> void:
 	_clear_ally_slot(true)
 	_clear_ally_slot(false)
-	_put_ally_condition(abducted, true)
+	_put_ally_condition(abducted, true, _tracking_for(abducted, null, applier))
 	check_condition()
 	_float_condition_label(active_ally["condition_float_label"], abducted)
 
@@ -1977,6 +2096,13 @@ func _close_textbox(id: int, timed_out: bool) -> void:
 func _is_exertion_available(entry: Dictionary, exertion: Resource) -> bool:
 	return entry["cooldowns"].get(exertion.name, 0) <= 0 and entry["uses"].get(exertion.name, 0) < exertion.usage_limit
 
+# Whether the enemy (an enemies entry) has any exertion it can use right now.
+func _has_available_exertion(entry: Dictionary) -> bool:
+	for exertion in entry["resource"].exertions_list.values():
+		if exertion != null and _is_exertion_available(entry, exertion):
+			return true
+	return false
+
 # Records that the fighter used an exertion: starts its cooldown and counts towards its usage limit.
 # One extra turn is added to the cooldown because the turn it was used on counts down too, so a
 # cooldown of 1 makes the fighter miss that exertion for its next turn.
@@ -2037,7 +2163,7 @@ func enemy_turn(chosen_enemy: Dictionary = {}):
 			return
 	# With every ally still in the fight abducted, there is nobody to attack, and the turn passes.
 	if _targetable_allies().is_empty():
-		display_text("%s has no one to attack" % enemy.name)
+		display_text("%s finds no valid target." % enemy.name)
 		await textbox_closed
 		_advance_enemy_condition_turn()
 		_advance_cooldowns(active_enemy)
@@ -2045,25 +2171,36 @@ func enemy_turn(chosen_enemy: Dictionary = {}):
 		await _reposition_after_enemy_turn()
 		_next_turn()
 		return
-	# The enemy attacks the standing ally with the highest AGR. Its index says which ally that is, so the exertion's
-	# conditions are applied to (or removed from) that ally's current_condition only, never the others'.
-	var attacked_index: int = _highest_agr_ally()["resource"].index
-	var attacked_ally: String = ""
-	if attacked_index == 0:
-		attacked_ally = "res://scripts/res/allies/ae.tres"
-	elif attacked_index == 1:
-		attacked_ally = "res://scripts/res/allies/elizyka.tres"
-	elif attacked_index == 2:
-		attacked_ally = "res://scripts/res/allies/kletzt.tres"
-	elif attacked_index == 3:
-		attacked_ally = "res://scripts/res/allies/wilseffn.tres"
-	else:
-		push_error("An ally has index %d; allies' indexes go from 0 to 3" % attacked_index)
-		_next_turn()
-		return
-	var battle_over: bool = await _enemy_attack(attacked_ally)
-	if battle_over:
-		return
+	# The enemy makes a move, and again while it has extra turns left (FLEET), the same way as an ally (see
+	# _end_ally_move). Its conditions and cooldowns count down only once, after its last move.
+	var moves_made := 0
+	while true:
+		# The enemy attacks the standing ally with the highest AGR. Its index says which ally that is, so the exertion's
+		# conditions are applied to (or removed from) that ally's current_condition only, never the others'.
+		var attacked_index: int = _highest_agr_ally()["resource"].index
+		var attacked_ally: String = ""
+		if attacked_index == 0:
+			attacked_ally = "res://scripts/res/allies/ae.tres"
+		elif attacked_index == 1:
+			attacked_ally = "res://scripts/res/allies/elizyka.tres"
+		elif attacked_index == 2:
+			attacked_ally = "res://scripts/res/allies/kletzt.tres"
+		elif attacked_index == 3:
+			attacked_ally = "res://scripts/res/allies/wilseffn.tres"
+		else:
+			push_error("An ally has index %d; allies' indexes go from 0 to 3" % attacked_index)
+			_next_turn()
+			return
+		var battle_over: bool = await _enemy_attack(attacked_ally)
+		if battle_over:
+			return
+		_select_enemy(next_enemy)
+		moves_made += 1
+		if active_enemy["defeated"] or _living_allies().is_empty() or _targetable_allies().is_empty() \
+				or moves_made > _enemy_extra_turns() or not _has_available_exertion(active_enemy):
+			break
+		display_text("%s moves again." % enemy.name)
+		await textbox_closed
 	if not active_enemy["defeated"]:
 		_advance_enemy_condition_turn()
 		_advance_cooldowns(active_enemy)
@@ -2074,6 +2211,14 @@ func enemy_turn(chosen_enemy: Dictionary = {}):
 	# Every enemy turn ends with the enemies that can reposition swapping places.
 	await _reposition_after_enemy_turn()
 	_next_turn()
+
+# Returns how many extra moves the active enemy gets each turn: the extra_turns in its conditions'
+# custom_properties added up (FLEET: 1), the same as _extra_turns for an ally.
+func _enemy_extra_turns() -> int:
+	var extra := 0
+	for status_effect in _active_enemy_conditions():
+		extra += int(status_effect.custom_properties.get("extra_turns", 0))
+	return extra
 
 # Picks which standing ally the enemy attacks by AGR (aggro), the same way _next_turn picks who acts by ERL:
 # every standing ally's AGR (with its conditions, see _ally_agr) is collected into an array, which is traversed to find the highest AGR. The ally
@@ -2135,7 +2280,7 @@ func _enemy_attack(attacked_ally: String) -> bool:
 		return false
 	var exertion: Resource = pool.pick_random()
 	_set_cooldown_and_usage(active_enemy, exertion)
-	display_text("%s used %s" % [enemy.name, exertion.name])
+	display_text("%s decides to %s" % [enemy.name, exertion.name])
 	await textbox_closed
 	target_was_bracing = _has_condition("is_bracing")
 	# Checked before the exertion's conditions land, since they can push other conditions out.
@@ -2182,7 +2327,7 @@ func _apply_metric_changes(exertion: Resource, user: Resource) -> void:
 		enemy_DO = int(damage_output)
 		_damage_active_ally(exertion)
 		return
-	player_damage = roundi(damage_output)
+	player_damage = roundi(damage_output * (_debile_multiplier(_active_enemy_conditions()) if exertion.delivery_type == "Kinetic" else 1.0))
 	await _damage_active_enemy()
 
 # For an exertion that hits both the chosen enemy and its user (PULVERISE). Both take the same damage:
@@ -2206,17 +2351,27 @@ func _damage_active_enemy() -> void:
 	display_text("%s dealt %d damage" % [ally.name, player_damage])
 	await textbox_closed
 
+# Returns the kinetic DI multiplier from DEBILE if present in `status_effects`, otherwise 1.0.
+func _debile_multiplier(status_effects: Array[StatusEffect]) -> float:
+	for status_effect in status_effects:
+		if status_effect != null and status_effect.custom_properties.has("is_debile"):
+			return float(status_effect.flat_modifiers.get("pi_tDIM", 1.5))
+	return 1.0
+
 # Works out enemy_DI from enemy_DO and deals it to the ally under attack. Bracing only reduces Kinetic
 # exertions, and is used up by the first one that hits; any other delivery type doesn't use it up.
+# DEBILE increases incoming Kinetic damage by its pi_tDIM factor (1.5x).
 func _damage_active_ally(exertion: Resource) -> void:
 	enemy_DI = enemy_DO
+	if exertion.delivery_type == "Kinetic" and enemy_DO > 0:
+		enemy_DI = int(enemy_DI * _debile_multiplier(_active_conditions()))
 	if target_was_bracing and exertion.delivery_type == "Kinetic" and enemy_DO > 0:
 		var bracing_effect := load("res://scripts/res/conditions/bracing.tres") as StatusEffect
 		if bracing_effect == null:
 			push_error("Failed to load the bracing status effect")
 			return
 		# Read only: the bracing resource is shared by every ally, so its values are never changed here.
-		enemy_DI = int(enemy_DO * float(bracing_effect.flat_modifiers.get("pi_tDIM", 0.5)))
+		enemy_DI = int(enemy_DI * float(bracing_effect.flat_modifiers.get("pi_tDIM", 0.5)))
 		_remove_ally_condition("is_bracing")
 	if target_was_countering and enemy_DO > 0 and exertion.delivery_type == "Kinetic":
 		enemy_DI = 0
@@ -2229,13 +2384,22 @@ func _damage_active_ally(exertion: Resource) -> void:
 # condition_add is condition file: {"chance": 0 to 1, "duration": turns, or null to keep the condition's own}.
 func _apply_exertion_conditions(exertion: Resource, user: Resource, attacked_ally: String = "") -> void:
 	var landed := _roll_condition_chances(exertion.condition_add)
+	if user == enemy and exertion.get("conditions_on_user"):
+		# Its conditions go to the enemy itself (CAREER: FLEET).
+		for status_effect: StatusEffect in landed:
+			if current_enemy_WN <= 0:
+				return
+			_apply_enemy_condition(status_effect.resource_path, enemy)
+			_override_condition_duration(status_effect, landed[status_effect], true)
+			await _announce_condition(enemy.name, status_effect)
+		return
 	if user == enemy:
 		# An enemy exertion without conditions clears the ally's main condition (see _apply_condition). One whose
 		# conditions all missed their roll leaves the ally's conditions alone.
 		if exertion.condition_add.is_empty():
 			_apply_condition("", attacked_ally)
 		for status_effect: StatusEffect in landed:
-			_apply_ally_condition(status_effect, attacked_ally, ally)
+			_apply_ally_condition(status_effect, attacked_ally, ally, enemy)
 			_override_condition_duration(status_effect, landed[status_effect], false)
 			if status_effect.custom_properties.has("is_abducted"):
 				display_text("%s was abducted." % ally.name)
@@ -2252,9 +2416,9 @@ func _apply_exertion_conditions(exertion: Resource, user: Resource, attacked_all
 		if (current_enemy_WN if on_enemy else ally.current_WN) <= 0:
 			return
 		if on_enemy:
-			_apply_enemy_condition(status_effect.resource_path)
+			_apply_enemy_condition(status_effect.resource_path, ally)
 		else:
-			_apply_ally_condition(status_effect, ally.resource_path, enemy if exertion.targets_enemy else ally)
+			_apply_ally_condition(status_effect, ally.resource_path, enemy if exertion.targets_enemy else ally, ally)
 		_override_condition_duration(status_effect, landed[status_effect], on_enemy)
 		await _announce_condition(enemy.name if on_enemy else ally.name, status_effect)
 
@@ -2308,14 +2472,14 @@ func _apply_party_conditions(landed: Dictionary) -> void:
 		for member in members:
 			if member["resource"].current_WN <= 0 or member["disengaged"]:
 				continue
-			_apply_ally_condition(status_effect, member["resource"].resource_path, user["resource"])
+			_apply_ally_condition(status_effect, member["resource"].resource_path, user["resource"], user["resource"])
 			_override_condition_duration(status_effect, landed[status_effect], false)
 			await _announce_condition(member["resource"].name, status_effect)
 	_select_ally(user)
 
 # Puts a condition on the ally whose resource file is ally_applied, through the process that condition uses.
 # exertion_target is the target of the exertion causing it (see _apply_condition).
-func _apply_ally_condition(status_effect: StatusEffect, ally_applied: String, exertion_target: Resource = null) -> void:
+func _apply_ally_condition(status_effect: StatusEffect, ally_applied: String, exertion_target: Resource = null, applier: Resource = null) -> void:
 	var member := _party_member_for(ally_applied)
 	if member.is_empty():
 		return
@@ -2329,11 +2493,11 @@ func _apply_ally_condition(status_effect: StatusEffect, ally_applied: String, ex
 		if ally.current_WN > 0:
 			_apply_disengaged()
 	elif properties.has("is_abducted"):
-		_apply_abducted(status_effect)
+		_apply_abducted(status_effect, applier)
 	elif properties.has("is_countering"):
 		_apply_countering()
 	else:
-		_apply_condition(status_effect.resource_path, ally_applied, exertion_target)
+		_apply_condition(status_effect.resource_path, ally_applied, exertion_target, applier)
 
 # Announces the condition a fighter just received from an ally's exertion. UNALIVE shows on its own.
 func _announce_condition(fighter_name: String, status_effect: StatusEffect) -> void:
@@ -2349,7 +2513,7 @@ func _announce_condition(fighter_name: String, status_effect: StatusEffect) -> v
 # the tile it is placed on in limbo.tscn. Unalive allies (0 WN) come back with only 1 WN; anyone still
 # standing is restored to full WN.
 func player_defeated() -> void:
-	display_text("Æ's ensemble failed.")
+	display_text("The ensemble has failed.")
 	await textbox_closed
 
 	for ally_resource in State.party:
@@ -2388,16 +2552,16 @@ func _on_assault_pressed() -> void:
 # Resolves the active ally's assault on the chosen enemy (the active enemy), then ends the ally's turn,
 # or ends the battle if that was the last enemy standing.
 func _assault() -> void:
-	display_text("%s ASSAULTs" % ally.name)
+	display_text("%s commits an assault!" % ally.name)
 	await textbox_closed
 
-	player_damage = roundi(_damage_output(ally, ally.EM))
+	player_damage = roundi(_damage_output(ally, ally.EM) * _debile_multiplier(_active_enemy_conditions()))
 	await _damage_active_enemy()
 
 	if await _resolve_enemy_defeat():
 		return
 
-	_end_ally_turn()
+	_end_ally_move()
 
 # If the active enemy has just run out of WN, plays its defeat. Returns true once every enemy is
 # defeated and the battle is being left, so the caller stops instead of carrying on with the turn.
@@ -2624,10 +2788,10 @@ func _win_battle() -> void:
 
 # Uses the brace action to apply the bracing condition and end the active ally's turn.
 func _on_brace_pressed() -> void:
-	display_text("%s braced" % ally.name)
+	display_text("%s braces for impact." % ally.name)
 	await textbox_closed
 	_apply_condition("res://scripts/res/conditions/bracing.tres", ally.resource_path)
-	_end_ally_turn()
+	_end_ally_move()
 
 
 # Opens the exertion menu so the player can choose a strategic action instead of a basic attack.
@@ -2839,7 +3003,7 @@ func _use_article(article: Resource, target: Dictionary) -> void:
 	if _living_allies().is_empty():
 		await _party_out_of_battle()
 		return
-	_end_ally_turn()
+	_end_ally_move()
 
 # Applies an article's metric_changes to its target. They work like an exertion's (see _apply_metric_changes)
 # with the opposite sign: an exertion's MT is taken from its user, while an article's WN and MT are given to
@@ -2898,13 +3062,13 @@ func _apply_article_conditions(article: Resource, target: Dictionary, user: Dict
 		if target.has("enemy"):
 			if current_enemy_WN <= 0:
 				return
-			_apply_enemy_condition(status_effect.resource_path)
+			_apply_enemy_condition(status_effect.resource_path, user["resource"])
 			await _announce_condition(enemy.name, status_effect)
 		else:
 			var target_resource: Resource = target["ally"]["resource"]
 			if target_resource.current_WN <= 0:
 				return
-			_apply_ally_condition(status_effect, target_resource.resource_path, user["resource"])
+			_apply_ally_condition(status_effect, target_resource.resource_path, user["resource"], user["resource"])
 			await _announce_condition(target_resource.name, status_effect)
 
 # Whether two conditions are the same one: the same resource, or the same id.
@@ -3048,10 +3212,7 @@ func _resolve_exertion(exertion: Resource, target: Dictionary = {}) -> void:
 	var resolved_target := target if not target.is_empty() else {"ally": user}
 	_set_cooldown_and_usage(user, exertion)
 	_hide_exert_panel()
-	if resolved_target.has("ally") and not is_same(resolved_target["ally"], user):
-		display_text("%s exerted %s on %s" % [ally.name, exertion.name, resolved_target["ally"]["resource"].name])
-	else:
-		display_text("%s exerted %s" % [ally.name, exertion.name])
+	display_text("%s decides to %s." % [ally.name, exertion.name])
 	await textbox_closed
 	await _play_exertion_dialogue(exertion)
 	await _apply_metric_changes(exertion, ally)
@@ -3063,4 +3224,4 @@ func _resolve_exertion(exertion: Resource, target: Dictionary = {}) -> void:
 	if _living_allies().is_empty():
 		await _party_out_of_battle()
 		return
-	_end_ally_turn()
+	_end_ally_move()

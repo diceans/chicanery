@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cr8jpep74fed4"
-path="res://.godot/imported/unalive.png-cf65500995a2fbc8d61cbd2ed9e1df68.ctex"
+uid="uid://4e4o8nj046h5"
+path="res://.godot/imported/con_disengaged_icon.png-be342c84a035ded041b9177f743e1d54.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/misc/conditions/unalive.png"
-dest_files=["res://.godot/imported/unalive.png-cf65500995a2fbc8d61cbd2ed9e1df68.ctex"]
+source_file="res://assets/misc/conditions/con_disengaged_icon.png"
+dest_files=["res://.godot/imported/con_disengaged_icon.png-be342c84a035ded041b9177f743e1d54.ctex"]
 
 [params]
 

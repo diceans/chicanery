@@ -7,7 +7,6 @@
 script = ExtResource("1_ac661")
 effect_name = "EMPOISONED"
 id = "con_empoisoned"
-is_icon = true
 is_icon_animated = true
 animated_icon = ExtResource("2_hlm0a")
 icon_pos = "side"
