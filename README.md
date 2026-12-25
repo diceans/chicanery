@@ -69,7 +69,7 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
 
 - **Party and enemies.** The party comes from `State.party` (Æ, Elizyka, Klêtzt, Wilseffn), in `index` order. An ally's `index` (0 Æ, 1 Elizyka, 2 Klêtzt, 3 Wilseffn) picks its HUD container and pause-menu panel, breaks turn-order ties and tells which ally an enemy hits. An encounter has up to 4 enemies, set by the overworld enemy's `encounter_enemies`. The enemies so far are Anfugel, Lignolus, the Flying Saucer, the Roughage Vehicle, the Uncivilised Porse and the Dummy, which only uses IDLE.
 - **Turn order.** Allies and enemies share one queue ordered by **ERL**, highest first. Only a tie for the highest ERL is broken at random. Once everyone still standing has acted, a new round starts.
-- **Extra turns.** A condition with `extra_turns` in its `custom_properties` (*Fleet*: 1) gives an ally or enemy that many extra moves straight after its first one, each turn ("Æ moves again."). Its conditions are processed once per turn, not once per move: they count down and deal damage over time only after the last move, and cooldowns count down then too. `extra_turns` is read after every move, so one gained during the turn counts straight away. A fighter that is unalive, constricted, abducted or disengaged by then, or (an enemy) has nothing left it can use, gets no more moves. See `_end_ally_move` and `enemy_turn`.
+- **Extra turns.** A condition with `extra_turns` in its `custom_properties` (*Fleet*: 1) gives an ally or enemy that many extra moves straight after its first one, each turn ("Æ moves again."). Its conditions are processed once per turn, not once per move: those that count down at the start of the turn (`tick_timing`) do so before the first move, the others after the last one, and cooldowns count down then too. `extra_turns` is read after every move, so one gained during the turn counts straight away. A fighter that is unalive, constricted, abducted or disengaged by then, or (an enemy) has nothing left it can use, gets no more moves. See `_end_ally_move` and `enemy_turn`.
 - **Enemy targeting.** Enemies attack the standing ally with the highest **AGR**. Only a tie for the highest AGR is broken at random. A condition with an `"AGR"` flat modifier (such as *Targeted*, AGR 3) changes that ally's AGR while it is active. Abducted allies can't be targeted; if every ally left is abducted, the enemy has no one to attack and its turn passes.
 - **Enemy repositioning.** Enemies with `can_reposition` (Anfugel, the Flying Saucer) move between slots, all sliding at the same time:
   - After each enemy's turn, they are spread at random over the empty slots and the slots they are in, so each may move to an empty slot, swap with another, or stay.
@@ -108,14 +108,14 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
   | --- | --- |
   | *Bracing* | The next Kinetic hit deals half damage. Ends on that hit or when the ally's next turn starts. Removes *Debile* when put on. |
   | *Countering* | Blocks the next Kinetic hit and strikes back for half the damage it would have dealt. Ends like Bracing. |
-  | *Constricted* | The ally loses its turns until everyone still in the battle has had a turn since it was applied. |
-  | *Conflagrant* | Damage over time: 10% of max WN each turn. *Debile* can't be put on while it lasts. |
-  | *Empoisoned* | Damage over time: a share of max WN each turn, at least 5 and at most 17. |
-  | *Eroding* | Damage over time: 50% of current WN each turn. VHM is also lowered by 20% while it lasts. |
-  | *Targeted* | Changes AGR to 3, so enemies go for this ally. |
+  | *Constricted* | An ally loses its turns while it lasts: 1 turn by default. It can be put on enemies too (the Flying Saucer's ABDUCT puts it on the Saucer for 3 turns), but they don't lose their turns to it yet. |
+  | *Conflagrant* | Damage over time: 10% of max WN each turn, at least 8 and at most 25, for 2 turns. *Debile* can't be put on while it lasts. |
+  | *Empoisoned* | Damage over time: 7.5% of max WN each turn, at least 5 and at most 17, for 6 turns. |
+  | *Eroding* | Damage over time: 50% of current WN each turn, for 3 turns. VHM is also lowered by 15% while it lasts. |
+  | *Targeted* | Changes AGR to 3, so enemies go for this ally. Lasts until everyone still in the battle has had a turn since it was applied. |
   | *Debile* | Put on by Elizyka's IRRADIATE (on its user too) or PLACEHOLDER 2. Kinetic hits on the fighter deal 1.5× damage (`pi_tDIM`). Ends when the fighter takes any damage, so the Kinetic hit that gets the 1.5× also ends it. |
   | *Fleet* | Put on the Uncivilised Porse by its own CAREER. One extra move per turn (`extra_turns`: 1) for the whole encounter. See Extra turns. |
-  | *Abducted* | Put on by the Flying Saucer's ABDUCT. Every other condition is removed. Like Disengaged, the ally is out of the fight (it can't be targeted and its turns are skipped), but it counts down on those turns and lasts 2 of them. When it ends the ally is returned, and a 50/50 roll decides whether it comes back with a random condition from Abducted's `post_abduction_conditions`. |
+  | *Abducted* | Put on by the Flying Saucer's ABDUCT. Every other condition is removed. Like Disengaged, the ally is out of the fight (it can't be targeted and its turns are skipped), and it counts down at the start of those turns. It lasts 4 of them: the ally misses 3, then is returned at the start of the 4th, and a 50/50 roll decides whether it comes back with a random condition from Abducted's `post_abduction_conditions` (*Conflagrant*, *Empoisoned*, *Eroding*, *Constricted* or *Debile*). |
   | *Disengaged* | Put on by the Uncivilised Porse's RECALCITRATE (a 50% chance, for 2 turns; no cooldown, so with *Fleet* it can be used on both moves) or the `\` dev key. Every other condition is removed and the ally keeps its WN, but it is out of the fight: it can't be targeted and its turns are skipped ("Klêtzt is disengaged."). It counts down on those skipped turns, 1 by default, and when it ends the ally rejoins the fight. Shows the ally's disengaged portrait. If every ally still standing is disengaged at once, the battle ends as a disengagement. |
   | *Unalive* | Out of the battle for good (0 WN). |
 
@@ -123,7 +123,7 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
   - `extra_max_wn_factor`: a share of max WN. If its `custom_properties` has `min_max_edf` `[min, max]`, the damage is kept within that range.
   - `extra_current_wn_factor`: a share of current WN. At 30/50 WN, 0.5 deals 15.
 
-  Allies take the damage each time the condition counts down on their turn. Enemies take it at the start of their turn.
+  Allies take the damage each time the condition counts down on their turn, which for *Conflagrant*, *Empoisoned* and *Eroding* is at its start. An ally it leaves unalive then doesn't get to move, and if it was the last one standing the battle is lost. Enemies take the damage at the start of their turn.
 
   **VHM debuff.** `extra_vhm_factor` (in `stat_multipliers`) lowers VHM once, as `VHM × (1 − factor)`, and restores it as `VHM ÷ (1 − factor)` when the condition ends or the battle does.
 
@@ -238,7 +238,7 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
    - `target_metric_changes`: `EM` deals damage (see Damage). `WN`, `MT`, `WN_percent` and `MT_percent` change the target directly: here a positive number gives, and a negative one takes away.
    - `user_condition_add` / `target_condition_add` and `user_condition_remove` / `target_condition_remove`: the conditions it puts on and takes off. An enemy's conditions go on before its damage, and an ally's after. So an enemy exertion that puts on a condition with `remove_on_damage` (such as Debile) shouldn't deal damage too, or its own hit ends it.
 5. An ally exertion also has `targets_self`, `targets_ally` and `targets_enemy` (with none set, it only affects its user), `hits_user` (its damage also lands on the user) and `conditions_on_party` (its target conditions go to every ally still in the fight).
-6. Each condition to put on is written `<condition .tres>: {"chance": 1.0, "duration": 2}`. Each is rolled on its own with `randf()`: it lands if the roll is below `chance` (1 always lands, 0.5 half the time, 0 never; left out, it always lands). `duration` is the number of the affected's turns the condition lasts, overriding the condition's own `duration_turns` (`null`, or left out, keeps the condition's own). It only changes `TURNS` conditions, so leave it `null` for an exertion that doesn't override, and for other kinds of condition (such as CONSTRICTED or UNALIVE).
+6. Each condition to put on is written `<condition .tres>: {"chance": 1.0, "duration": 2}`. Each is rolled on its own with `randf()`: it lands if the roll is below `chance` (1 always lands, 0.5 half the time, 0 never; left out, it always lands). `duration` is the number of the affected's turns the condition lasts, overriding the condition's own `duration_turns` (`null`, or left out, keeps the condition's own). It only changes `TURNS` conditions, so leave it `null` for an exertion that doesn't override, and for other kinds of condition (such as TARGETED or UNALIVE).
 
 ### A new article
 1. Create a resource in `scripts/res/articles/consumables/edibles/` or `tools/` with the `articles.gd` script. Its `category` is `Edible` or `Tool`. The file is named after its id without `art_`.

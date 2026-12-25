@@ -1,6 +1,6 @@
 extends Sprite2D
 
-var stats = preload("res://scripts/res/articles/consumables/tools/hellshroom.tres")
+var stats = preload("uid://baanyrsh3oq7b")
 
 # Identifies this hellshroom across scene reloads (the scene and its place in it), so one that was
 # picked up stays gone after a battle or after leaving and coming back.

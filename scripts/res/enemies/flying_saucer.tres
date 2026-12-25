@@ -9,7 +9,7 @@
 [resource]
 script = ExtResource("3_j7ck5")
 name = "Flying Saucer"
-id = "ene_flying_saucer"
+id = "ene_saucer"
 texture = ExtResource("4_ojw0x")
 WN = 32.0
 VHM = 10.0

@@ -30,7 +30,7 @@ targets_enemy = true
 [resource]
 script = ExtResource("3_wucqh")
 name = "Uncivilised Porse"
-id = "ene_uncivilised_porse"
+id = "ene_porse"
 texture = ExtResource("4_hm7lx")
 WN = 100.0
 VHM = 30.0

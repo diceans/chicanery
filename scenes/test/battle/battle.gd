@@ -75,8 +75,9 @@ const ENEMY_DAMAGE_OFFSET := Vector2(0, 0)
 # Where a WN gain floats over an enemy, from the centre of its sprite: below and right of the damage numbers,
 # the way AE's Addition label sits below and right of its Damage label.
 const ENEMY_ADDITION_OFFSET := Vector2(23, 40)
-const UNALIVE_CONDITION_PATH := "res://scripts/res/conditions/unalive.tres"
-const DISENGAGED_CONDITION_PATH := "res://scripts/res/conditions/disengaged.tres"
+const UNALIVE_CONDITION_PATH := "uid://ci548khg3eyeo"
+const DISENGAGED_CONDITION_PATH := "uid://e1lgkj6dvbxs"
+const BRACING_CONDITION_PATH := "uid://d0pycvvgsfwk1"
 const DISENGAGED_ANNOUNCEMENTS: Array[String] = [
 	"%s flees.",
 	"%s is now Disengaged.",
@@ -143,7 +144,7 @@ var article_target_confirm: Callable
 var article_target_cancel: Callable
 # COUNTERING lasts until the start of the ally's next turn. If an enemy hits
 # that ally, the ally takes no damage and hits back for COUNTER_FACTOR of the enemy's damage output.
-const COUNTERING_CONDITION_PATH := "res://scripts/res/conditions/countering.tres"
+const COUNTERING_CONDITION_PATH := "uid://dju8x5nf8rom3"
 const COUNTER_FACTOR := 0.5
 # The combat dialogue holds longer lines than the textbox, so it stays up longer before closing itself.
 const DIALOGUE_AUTO_CLOSE_SECONDS := 4.0
@@ -592,6 +593,12 @@ func _start_ally_turn(next_ally: Dictionary) -> void:
 	condition_fresh = false
 	secondary_condition_fresh = false
 	await _tick_ally_conditions_with_return("TURN_START")
+	if ally.current_WN <= 0:
+		if _living_allies().is_empty():
+			await _party_out_of_battle()
+		else:
+			_end_ally_turn()
+		return
 	$NamePanel/PlayerName.text = ally.name
 	if _has_condition("is_constricted"):
 		display_text("%s misses the beat." % ally.name)
@@ -1267,11 +1274,9 @@ func _apply_condition(condition_path: String, ally_applied: String, exertion_tar
 		return
 	_select_ally(member)
 
-	if condition_path == "res://scripts/res/conditions/bracing.tres":
-		var bracing_effect := load(condition_path) as StatusEffect
-		if bracing_effect == null:
-			push_error("Failed to load the bracing status effect")
-			return
+	var loaded_effect := load(condition_path) as StatusEffect if not condition_path.is_empty() else null
+	if loaded_effect != null and loaded_effect.custom_properties.has("is_bracing"):
+		var bracing_effect := loaded_effect
 		if _is_condition_prevented_for_ally(bracing_effect):
 			return
 		for to_remove in bracing_effect.removes_on_apply:
@@ -2239,22 +2244,9 @@ func enemy_turn(chosen_enemy: Dictionary = {}):
 	# _end_ally_move). Its conditions and cooldowns count down only once, after its last move.
 	var enemy_moves_made := 0
 	while true:
-		# The enemy attacks the standing ally with the highest AGR. Its index says which ally that is, so the exertion's
-		# conditions are applied to (or removed from) that ally's current_condition only, never the others'.
-		var attacked_index: int = _highest_agr_ally()["resource"].index
-		var attacked_ally: String = ""
-		if attacked_index == 0:
-			attacked_ally = "res://scripts/res/allies/ae.tres"
-		elif attacked_index == 1:
-			attacked_ally = "res://scripts/res/allies/elizyka.tres"
-		elif attacked_index == 2:
-			attacked_ally = "res://scripts/res/allies/kletzt.tres"
-		elif attacked_index == 3:
-			attacked_ally = "res://scripts/res/allies/wilseffn.tres"
-		else:
-			push_error("An ally has index %d; allies' indexes go from 0 to 3" % attacked_index)
-			_next_turn()
-			return
+		# The enemy attacks the standing ally with the highest AGR. Its resource_path identifies that ally so the
+		# exertion's conditions are applied to (or removed from) that ally's current_condition only, never the others'.
+		var attacked_ally: String = _highest_agr_ally()["resource"].resource_path
 		var battle_over: bool = await _enemy_attack(attacked_ally)
 		if battle_over:
 			return
@@ -2484,7 +2476,7 @@ func _damage_active_ally(exertion: Resource) -> void:
 	if exertion.delivery_type == "Kinetic" and enemy_DO > 0:
 		enemy_DI = int(enemy_DI * _debile_multiplier(_active_conditions()))
 	if target_was_bracing and exertion.delivery_type == "Kinetic" and enemy_DO > 0:
-		var bracing_effect := load("res://scripts/res/conditions/bracing.tres") as StatusEffect
+		var bracing_effect := load(BRACING_CONDITION_PATH) as StatusEffect
 		if bracing_effect == null:
 			push_error("Failed to load the bracing status effect")
 			return
@@ -2962,7 +2954,7 @@ func _win_battle() -> void:
 func _on_brace_pressed() -> void:
 	display_text("%s braces for impact." % ally.name)
 	await textbox_closed
-	_apply_condition("res://scripts/res/conditions/bracing.tres", ally.resource_path)
+	_apply_condition(BRACING_CONDITION_PATH, ally.resource_path)
 	_end_ally_move()
 
 

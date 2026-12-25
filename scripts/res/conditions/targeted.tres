@@ -9,6 +9,7 @@ effect_name = "TARGETED"
 id = "con_targeted"
 icon = ExtResource("2_0r8tu")
 icon_pos = "center"
+duration_type = "ROUND"
 flat_modifiers = {
 "AGR": 3
 }

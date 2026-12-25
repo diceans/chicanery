@@ -11,11 +11,13 @@ id = "con_conflagrant"
 icon = ExtResource("1_312kq")
 icon_pos = "side"
 duration_turns = 2
+tick_timing = "TURN_START"
 prevents_conditions = Array[ExtResource("1_ntlr5")]([ExtResource("3_d7kt8")])
 stat_multipliers = {
 "extra_max_wn_factor": 0.1
 }
 custom_properties = {
-"is_conflagrant": false
+"is_conflagrant": false,
+"min_max_edf": PackedInt64Array(8, 25)
 }
 metadata/_custom_type_script = "uid://ccoh04a0ph3n6"

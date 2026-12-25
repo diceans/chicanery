@@ -17,8 +17,7 @@ ExtResource("3_k3iwx"): {
 }
 target_condition_add = {
 ExtResource("1_pqclw"): {
-"chance": 1.0,
-"duration": 3
+"chance": 1.0
 }
 }
 cooldown = 4

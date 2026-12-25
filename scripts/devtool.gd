@@ -36,7 +36,7 @@ const HOME_1_SCENE := "res://scenes/test/act1/test_scene_player_house_first_floo
 const RECEPTIUM_SCENE := "res://scenes/test/act1/test_scene_player_house_outside.tscn"
 
 # Resource holding the enemies the test encounter (Backspace) fights (up to 4). Editable in the Godot Inspector.
-const TEST_ENCOUNTER_PATH := "res://scripts/res/test_encounter.tres"
+const TEST_ENCOUNTER_PATH := "uid://dk4awlk0phcp3"
 const TEST_ENCOUNTER_ID := &"devtool_test_encounter"
 # Winning a battle marks State.active_enemy_tile as defeated. No enemy is placed on this tile, so winning a
 # test encounter can't remove a real enemy (and the entry is erased straight after anyway).

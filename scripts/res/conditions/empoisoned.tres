@@ -10,9 +10,10 @@ id = "con_empoisoned"
 is_icon_animated = true
 animated_icon = ExtResource("2_hlm0a")
 icon_pos = "side"
-duration_turns = 5
+duration_turns = 6
+tick_timing = "TURN_START"
 stat_multipliers = {
-"extra_max_wn_factor": 0.072
+"extra_max_wn_factor": 0.075
 }
 custom_properties = {
 "is_empoisoned": false,

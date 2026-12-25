@@ -6,7 +6,7 @@
 [ext_resource type="Resource" uid="uid://c8bcsj5qh0ea7" path="res://scripts/res/conditions/empoisoned.tres" id="4_post"]
 [ext_resource type="Resource" uid="uid://kib6xx2wcf41" path="res://scripts/res/conditions/eroding.tres" id="5_post"]
 [ext_resource type="Resource" uid="uid://bejyanef3f8hh" path="res://scripts/res/conditions/constricted.tres" id="6_post"]
-[ext_resource type="Resource" uid="uid://vmgjpr7fheks" path="res://scripts/res/conditions/targeted.tres" id="7_post"]
+[ext_resource type="Resource" uid="uid://c1mwqxg6wye4p" path="res://scripts/res/conditions/debile.tres" id="6_wag3c"]
 
 [resource]
 script = ExtResource("1_fqlsi")
@@ -14,13 +14,15 @@ effect_name = "ABDUCTED"
 id = "con_abducted"
 icon = ExtResource("2_clm1q")
 icon_pos = "side"
-duration_turns = 2
+duration_turns = 4
+tick_timing = "TURN_START"
 remove_on_applier_unalive = true
+removes_on_apply = Array[ExtResource("1_fqlsi")]([null])
 flat_modifiers = {
 "AGR": 1
 }
 custom_properties = {
 "is_abducted": false,
-"post_abduction_conditions": [ExtResource("3_post"), ExtResource("4_post"), ExtResource("5_post"), ExtResource("6_post"), ExtResource("7_post")]
+"post_abduction_conditions": [ExtResource("3_post"), ExtResource("4_post"), ExtResource("5_post"), ExtResource("6_post"), ExtResource("6_wag3c")]
 }
 metadata/_custom_type_script = "uid://ccoh04a0ph3n6"

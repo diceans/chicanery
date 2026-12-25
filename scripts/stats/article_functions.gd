@@ -7,7 +7,7 @@ extends RefCounted
 const CATEGORIES := ["Edible", "Tool"]
 
 # The party's shared inventory resource, edited in one place in the Godot Inspector.
-const PARTY_INVENTORY_PATH := "res://scripts/res/party_inventory.tres"
+const PARTY_INVENTORY_PATH := "uid://blcvws7lh0p4"
 # Tracks which article resources have already had their starting quantity applied this run, so using,
 # dropping, or picking up articles isn't overwritten the next time party_inventory() is called.
 static var _seeded_quantities: Dictionary = {}

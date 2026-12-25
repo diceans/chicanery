@@ -3,10 +3,10 @@ extends Node
 # The allies in the party, in index order. Holding the resource files here keeps each ally's current WN
 # between battles, since a resource nothing references is unloaded and would reload at full WN.
 var party: Array[Resource] = [
-	preload("res://scripts/res/allies/ae.tres"),
-	preload("res://scripts/res/allies/elizyka.tres"),
-	preload("res://scripts/res/allies/kletzt.tres"),
-	preload("res://scripts/res/allies/wilseffn.tres"),
+	preload("uid://8lowfpg14anh"), # Æ
+	preload("uid://oi1t5i1w1js0"), # Elizyka
+	preload("uid://dsvv055wb0vsq"), # Klêtzt
+	preload("uid://dkvv0kbdmpvjs"), # Wilseffn
 ]
 var return_player_to_enemy = false
 var active_enemy_id: StringName = &""

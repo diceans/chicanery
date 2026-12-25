@@ -18,10 +18,11 @@ portrait_replace = {
 2: ExtResource("4_by1il"),
 3: ExtResource("5_4y4xs")
 }
-duration_turns = 2
+duration_turns = 3
+tick_timing = "TURN_START"
 stat_multipliers = {
 "extra_current_wn_factor": 0.5,
-"extra_vhm_factor": 0.2
+"extra_vhm_factor": 0.15
 }
 custom_properties = {
 "is_eroding": false
