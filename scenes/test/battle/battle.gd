@@ -1080,14 +1080,17 @@ func _apply_enemy_condition(condition_path: String, applier: Resource = null) ->
 			_clear_enemy_slot(false)
 		if _is_same_condition(enemy_condition, to_remove):
 			_clear_enemy_slot(true)
+	var tracking := _tracking_for(status_effect, null, applier)
+	if status_effect.duration_type == "ROUND" and applier == enemy:
+		tracking["fresh"] = true
 	if _is_same_condition(enemy_secondary_condition, status_effect) and not _is_same_condition(enemy_condition, status_effect):
-		_put_enemy_condition(status_effect, false, _tracking_for(status_effect, null, applier))
+		_put_enemy_condition(status_effect, false, tracking)
 	else:
 		if enemy_condition != null and not _is_same_condition(enemy_condition, status_effect) and enemy_secondary_condition == null and status_effect.afflicts.is_empty():
 			enemy_secondary_condition = enemy_condition
 			enemy_secondary_condition_turns_remaining = enemy_condition_turns_remaining
 			enemy_secondary_condition_tracking = enemy_condition_tracking
-		_put_enemy_condition(status_effect, true, _tracking_for(status_effect, null, applier))
+		_put_enemy_condition(status_effect, true, tracking)
 		# Conditions it afflicts (>e) take the second slot and last until it ends.
 		for linked in status_effect.afflicts:
 			if enemy_secondary_condition != null:
@@ -1201,6 +1204,10 @@ func _show_enemy_condition_icons() -> void:
 		else:
 			_stop_animated_condition_icon(icon_slot)
 			icon_slot.hide()
+
+# Whether any of the active enemy's conditions has the given custom property (e.g. "is_constricted").
+func _enemy_has_condition(property_name: String) -> bool:
+	return _active_enemy_conditions().any(func(status_effect: StatusEffect) -> bool: return status_effect.custom_properties.has(property_name))
 
 # Whether any of the active enemy's conditions deals damage over time.
 func _enemy_has_condition_damage() -> bool:
@@ -1558,8 +1565,8 @@ func _end_ally_conditions_by_duration(duration_type: String) -> void:
 		check_condition()
 
 # Called when a fighter (ally or enemy, by its resource) completes a turn, skipped turns included. Every ally's
-# ROUND condition (CONSTRICTED) records it, and ends once every fighter still in the battle has completed a turn
-# since it was applied. The affected's own turn that it was applied in doesn't count, so it always misses one turn.
+# and enemy's ROUND condition (CONSTRICTED) records it, and counts down once every fighter still in the battle
+# has completed a turn since it was applied. The affected's own turn that it was applied in doesn't count.
 func _note_turn_completed(fighter: Resource) -> void:
 	var previous_ally := active_ally
 	for member in party:
@@ -1576,13 +1583,62 @@ func _note_turn_completed(fighter: Resource) -> void:
 			var acted: Dictionary = tracking.get_or_add("acted", {})
 			acted[fighter] = true
 			if _everyone_has_acted(acted):
-				expired.append(status_effect)
-				_clear_ally_slot(main)
+				if main:
+					condition_turns_remaining = max(0, condition_turns_remaining - 1)
+					if condition_turns_remaining <= 0:
+						expired.append(status_effect)
+						_clear_ally_slot(true)
+					else:
+						tracking["acted"] = {}
+				else:
+					secondary_condition_turns_remaining = max(0, secondary_condition_turns_remaining - 1)
+					if secondary_condition_turns_remaining <= 0:
+						expired.append(status_effect)
+						_clear_ally_slot(false)
+					else:
+						tracking["acted"] = {}
 		if not expired.is_empty():
 			check_condition()
 			_apply_expired_ally_conditions(expired)
 	if not previous_ally.is_empty():
 		_select_ally(previous_ally)
+
+	var previous_enemy := active_enemy
+	for enemy_entry in enemies:
+		if enemy_entry["defeated"]:
+			continue
+		_select_enemy(enemy_entry)
+		var expired: Array[StatusEffect] = []
+		for main in [true, false]:
+			var status_effect: StatusEffect = enemy_condition if main else enemy_secondary_condition
+			if status_effect == null or status_effect.duration_type != "ROUND":
+				continue
+			var tracking: Dictionary = enemy_condition_tracking if main else enemy_secondary_condition_tracking
+			if fighter == enemy and tracking.get("fresh", false):
+				tracking["fresh"] = false
+				continue
+			var acted: Dictionary = tracking.get_or_add("acted", {})
+			acted[fighter] = true
+			if _everyone_has_acted(acted):
+				if main:
+					enemy_condition_turns_remaining = max(0, enemy_condition_turns_remaining - 1)
+					if enemy_condition_turns_remaining <= 0:
+						expired.append(status_effect)
+						_clear_enemy_slot(true)
+					else:
+						tracking["acted"] = {}
+				else:
+					enemy_secondary_condition_turns_remaining = max(0, enemy_secondary_condition_turns_remaining - 1)
+					if enemy_secondary_condition_turns_remaining <= 0:
+						expired.append(status_effect)
+						_clear_enemy_slot(false)
+					else:
+						tracking["acted"] = {}
+		if not expired.is_empty():
+			_check_enemy_condition()
+			_apply_expired_enemy_conditions(expired)
+	if not previous_enemy.is_empty():
+		_select_enemy(previous_enemy)
 
 # Whether every fighter still in the battle (standing allies and enemies) is in `acted`.
 func _everyone_has_acted(acted: Dictionary) -> bool:
@@ -2614,8 +2670,8 @@ func _roll_condition_chances(condition_add: Dictionary) -> Dictionary:
 func _override_condition_duration(status_effect: StatusEffect, duration: Variant, on_enemy: bool) -> void:
 	if duration == null:
 		return
-	if status_effect.duration_type != "TURNS":
-		push_warning("%s's duration can't be overridden: it is a %s condition, not TURNS" % [status_effect.effect_name, status_effect.duration_type])
+	if status_effect.duration_type != "TURNS" and status_effect.duration_type != "ROUND":
+		push_warning("%s's duration can't be overridden: it is a %s condition, not TURNS or ROUND" % [status_effect.effect_name, status_effect.duration_type])
 		return
 	var turns := int(duration)
 	if on_enemy:
@@ -2766,11 +2822,20 @@ func _enemy_defeated() -> void:
 	await _play_enemy_animation(&"enemy_dead")
 	await _reposition_after_defeat()
 
-# The living enemies that can reposition (can_reposition), in random order.
+# Whether an enemy entry currently has a condition with the given custom property (e.g. "is_constricted").
+func _enemy_entry_has_condition(entry: Dictionary, property_name: String) -> bool:
+	for slot in [["enemy_condition", "enemy_condition_turns_remaining"], ["enemy_secondary_condition", "enemy_secondary_condition_turns_remaining"]]:
+		var status_effect: StatusEffect = entry[slot[0]]
+		if status_effect != null and entry[slot[1]] > 0 and status_effect.custom_properties.has(property_name):
+			return true
+	return false
+
+# The living enemies that can reposition (can_reposition and not constricted), in random order.
 func _repositioning_enemies() -> Array[Dictionary]:
+	_store_active_enemy()
 	var repositioning_enemy: Array[Dictionary] = []
 	for entry in _living_enemies():
-		if entry["resource"].get("can_reposition"):
+		if entry["resource"].get("can_reposition") and not _enemy_entry_has_condition(entry, "is_constricted"):
 			repositioning_enemy.append(entry)
 	repositioning_enemy.shuffle()
 	return repositioning_enemy

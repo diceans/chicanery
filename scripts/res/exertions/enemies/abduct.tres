@@ -12,7 +12,7 @@ category = "Enemy"
 delivery_type = "Unavoidable"
 user_condition_add = {
 ExtResource("3_k3iwx"): {
-"duration": 3
+"duration": 4
 }
 }
 target_condition_add = {
