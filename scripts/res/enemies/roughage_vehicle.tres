@@ -3,13 +3,13 @@
 [ext_resource type="Resource" uid="uid://dxf84drjj5sfk" path="res://scripts/res/articles/consumables/edibles/weaux_tschiass.tres" id="1_y6fnn"]
 [ext_resource type="Resource" uid="uid://yb07j8tk0uwc" path="res://scripts/res/exertions/enemies/slam.tres" id="2_a5m8a"]
 [ext_resource type="Resource" uid="uid://c6ttc25q2ofd0" path="res://scripts/res/exertions/enemies/idle.tres" id="3_idle"]
-[ext_resource type="Texture2D" uid="uid://27m3o55hn2ke" path="res://assets/characters/npc/enemies/enemy_roughage_vehicle.png" id="4_60dab"]
+[ext_resource type="Texture2D" uid="uid://27m3o55hn2ke" path="res://assets/characters/npc/enemies/ene_roughage_vehicle.png" id="4_60dab"]
 [ext_resource type="Script" uid="uid://fmpfei7rq57s" path="res://scripts/stats/base_enemy.gd" id="5_ceqnn"]
 
 [resource]
 script = ExtResource("5_ceqnn")
 name = "Roughage Vehicle"
-id = "enemy_roughage_vehicle"
+id = "ene_roughage_vehicle"
 texture = ExtResource("4_60dab")
 WN = 500.0
 VHM = 30.0

@@ -9,11 +9,10 @@ name = "CAREER"
 id = "exe_career"
 category = "Enemy"
 delivery_type = "Inoffensive"
-condition_add = {
+user_condition_add = {
 ExtResource("1_f28gy"): {
 "chance": 1.0,
 "duration": null
 }
 }
-conditions_on_user = true
 usage_limit = 1

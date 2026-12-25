@@ -9,10 +9,10 @@ name = "RECALCITRATE"
 id = "exe_recalcitrate"
 category = "Enemy"
 delivery_type = "Kinetic"
-metric_changes = {
+target_metric_changes = {
 "EM": 2
 }
-condition_add = {
+target_condition_add = {
 ExtResource("2_diseg"): {
 "chance": 0.5,
 "duration": 2

@@ -12,11 +12,12 @@ id = "exe_jest"
 descriptions = ["Utter a series of words to an ally to lift the mood.", "There is a 50% chance that the user and the target both become Mortified. The user and the target also receive a Sanity increase."]
 category = "Mechanic"
 delivery_type = "Acoustic"
-metric_changes = {
+user_metric_changes = {
 "MT": 5
 }
 usage_limit = 9999999
 targets_self = true
+targets_ally = true
 dialogue = {
 0: {
 {

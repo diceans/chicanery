@@ -9,7 +9,7 @@
 [resource]
 script = ExtResource("1_tqit0")
 name = "Lignolus"
-id = "enemy_lignolus"
+id = "ene_lignolus"
 texture = ExtResource("2_tqit0")
 WN = 45.0
 VHM = 13.0

@@ -33,7 +33,7 @@ size = Vector2(120, 120)
 
 [node name="Anfugel" type="CharacterBody2D" unique_id=1558658514]
 script = ExtResource("1_pvcxy")
-enemy_id = &"enemy_anfugel"
+enemy_id = &"ene_anfugel"
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=1912445074]
 scale = Vector2(1.5, 1.5)

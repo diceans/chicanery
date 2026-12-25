@@ -9,7 +9,7 @@ id = "exe_peruse"
 descriptions = ["Recall available information on any present fighter.", "Gather available information on any fighter in the battle. Only available if Elizyka is not Insane or Bisson."]
 category = "Mechanic"
 delivery_type = "Inoffensive"
-metric_changes = {
+user_metric_changes = {
 "MT": 0
 }
 usage_limit = 9999999

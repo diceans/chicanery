@@ -38,6 +38,10 @@ class_name StatusEffect
 # Conditions this one applies to the same fighter when it is applied (independent of this condition's duration,
 # unlike afflicts which pairs with LINKED).
 @export var applies_on_apply: Array[StatusEffect] = []
+# Conditions this one applies to the same fighter when this condition expires.
+@export var applies_on_expire: Array[StatusEffect] = []
+# Conditions this one prevents from being applied to the same fighter for as long as it is in effect.
+@export var prevents_conditions: Array[StatusEffect] = []
 @export var flat_modifiers: Dictionary = {}
 @export var stat_multipliers: Dictionary = {}
 @export var custom_properties: Dictionary = {}

@@ -10,7 +10,7 @@ id = "exe_foredoom"
 descriptions = ["My life is mine to take.", "End your lives and return to Limbo."]
 category = "Standard"
 delivery_type = "Unavoidable"
-condition_add = {
+target_condition_add = {
 ExtResource("1_unali"): {
 "chance": 1.0,
 "duration": null

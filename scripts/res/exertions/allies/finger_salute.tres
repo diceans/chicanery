@@ -9,7 +9,7 @@ id = "exe_finger_salute"
 descriptions = ["Flash an exquisite gesture of friendship to someone.", "Flip another fighter off—they might be irritated."]
 category = "Mechanic"
 delivery_type = "Visual"
-metric_changes = {
+user_metric_changes = {
 "MT": 0
 }
 usage_limit = 9999999

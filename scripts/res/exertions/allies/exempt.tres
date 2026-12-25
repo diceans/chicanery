@@ -9,7 +9,7 @@ id = "exe_exempt"
 descriptions = ["Shield yourself from both boons and banes.", "Inflicts the target with Exempted for 3 turns, blocking positive and negative conditions from being inflicted on them. Certain conditions are not affected."]
 category = "Imagery"
 delivery_type = "Unavoidable"
-metric_changes = {
+user_metric_changes = {
 "MT": 50
 }
 usage_limit = 9999999

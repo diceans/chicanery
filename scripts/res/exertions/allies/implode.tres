@@ -10,11 +10,13 @@ id = "exe_implode"
 descriptions = ["Because outward is too conventional.", "Deals base damage equal to the user’s Vehemence. There is a 36% chance for the target to become Constricted for 1 turn."]
 category = "Imagery"
 delivery_type = "Unavoidable"
-metric_changes = {
-"EM": 0.5,
+user_metric_changes = {
 "MT": 30
 }
-condition_add = {
+target_metric_changes = {
+"EM": 0.5
+}
+target_condition_add = {
 ExtResource("1_msxm7"): {
 "chance": 0.36,
 "duration": null

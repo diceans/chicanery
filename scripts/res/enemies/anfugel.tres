@@ -10,7 +10,7 @@
 [resource]
 script = ExtResource("1_ebvco")
 name = "Anfugel"
-id = "enemy_anfugel"
+id = "ene_anfugel"
 texture = ExtResource("2_pkpdq")
 WN = 25.0
 VHM = 8.0

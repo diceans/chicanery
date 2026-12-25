@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://27m3o55hn2ke"
-path="res://.godot/imported/enemy_roughage_vehicle.png-b1d5504d4db0a0a59a56ed185f8f5075.ctex"
+uid="uid://c7dbg3ggrbrcw"
+path="res://.godot/imported/ene_saucer_combat_sprite.png-c70af68eee04d9fd2e99ee817d73f936.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/characters/npc/enemies/enemy_roughage_vehicle.png"
-dest_files=["res://.godot/imported/enemy_roughage_vehicle.png-b1d5504d4db0a0a59a56ed185f8f5075.ctex"]
+source_file="res://assets/characters/npc/enemies/ene_saucer_combat_sprite.png"
+dest_files=["res://.godot/imported/ene_saucer_combat_sprite.png-c70af68eee04d9fd2e99ee817d73f936.ctex"]
 
 [params]
 

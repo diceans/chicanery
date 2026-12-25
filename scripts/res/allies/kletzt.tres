@@ -5,7 +5,6 @@
 [ext_resource type="Resource" uid="uid://cyb5yjmncjqqi" path="res://scripts/res/exertions/allies/adumbrate.tres" id="3_n6w46"]
 [ext_resource type="Resource" uid="uid://ckjfnwf3c4g3r" path="res://scripts/res/exertions/allies/affront.tres" id="4_3x1n6"]
 [ext_resource type="Resource" uid="uid://c8466ob1xick4" path="res://scripts/res/exertions/allies/defenestrate.tres" id="5_5ye4i"]
-[ext_resource type="Resource" uid="uid://d4dp2wu5wy2os" path="res://scripts/res/exertions/allies/flail.tres" id="6_d2dp7"]
 [ext_resource type="Resource" uid="uid://bx6x3jno2g1yd" path="res://scripts/res/exertions/allies/forbear.tres" id="7_4giin"]
 [ext_resource type="Resource" uid="uid://dlxbumycs04l1" path="res://scripts/res/exertions/allies/foredoom.tres" id="8_yolmg"]
 [ext_resource type="Resource" uid="uid://bsewxfjfdprhs" path="res://scripts/res/exertions/allies/poise.tres" id="10_tamcl"]
@@ -59,7 +58,6 @@ exertions_list = {
 "DEVOLVE": ExtResource("35_mg7u3"),
 "DISENTHRALL": ExtResource("36_l3y8u"),
 "EXEMPT": ExtResource("37_352o2"),
-"FLAIL": ExtResource("6_d2dp7"),
 "FORBEAR": ExtResource("7_4giin"),
 "FOREDOOM": ExtResource("8_yolmg"),
 "POISE": ExtResource("10_tamcl")

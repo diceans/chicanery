@@ -9,8 +9,8 @@ id = "exe_adumbrate"
 descriptions = ["Cause someone to hallucinate for a while.", "Inflicts the target with Benighted for 2 turns."]
 category = "Imagery"
 delivery_type = "Unavoidable"
-metric_changes = {
-"MT": 10
+user_metric_changes = {
+"MT": 35
 }
 cooldown = 3
 usage_limit = 9999999

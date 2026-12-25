@@ -2,6 +2,7 @@
 
 [ext_resource type="Resource" uid="uid://dhlsx2alr3fcg" path="res://scripts/res/conditions/abducted.tres" id="1_pqclw"]
 [ext_resource type="Script" uid="uid://f5fintxjub3a" path="res://scripts/stats/exertions_enemies.gd" id="2_k3iwx"]
+[ext_resource type="Resource" uid="uid://bejyanef3f8hh" path="res://scripts/res/conditions/constricted.tres" id="3_k3iwx"]
 
 [resource]
 script = ExtResource("2_k3iwx")
@@ -9,11 +10,16 @@ name = "ABDUCT"
 id = "exe_abduct"
 category = "Enemy"
 delivery_type = "Unavoidable"
-condition_add = {
+user_condition_add = {
+ExtResource("3_k3iwx"): {
+"duration": 3
+}
+}
+target_condition_add = {
 ExtResource("1_pqclw"): {
 "chance": 1.0,
 "duration": 3
 }
 }
-cooldown = 3
+cooldown = 4
 usage_limit = 9999999

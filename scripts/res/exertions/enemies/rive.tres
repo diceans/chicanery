@@ -8,7 +8,7 @@ name = "RIVE"
 id = "exe_rive"
 category = "Enemy"
 delivery_type = "Kinetic"
-metric_changes = {
+target_metric_changes = {
 "EM": 1.0
 }
 usage_limit = 9999999

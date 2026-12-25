@@ -9,7 +9,7 @@ id = "exe_devolve"
 descriptions = ["Share your boons and banes with your adversaries.", "Inflicts both the user’s positive and negative conditions on all enemies. Certain conditions are not affected."]
 category = "Imagery"
 delivery_type = "Unavoidable"
-metric_changes = {
+user_metric_changes = {
 "MT": 60
 }
 usage_limit = 9999999

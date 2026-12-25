@@ -9,10 +9,10 @@ name = "PROJECT"
 id = "exe_project"
 category = "Enemy"
 delivery_type = "Kinetic"
-metric_changes = {
+target_metric_changes = {
 "EM": 0.8
 }
-condition_add = {
+target_condition_add = {
 ExtResource("1_f6oyx"): {
 "chance": 1.0,
 "duration": 1

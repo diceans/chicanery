@@ -1039,15 +1039,16 @@ func _apply_enemy_damage(amount: int) -> void:
 	set_WN(active_enemy["bar"], current_enemy_WN, enemy.WN)
 	_show_enemy_damage(amount)
 	# Any UNTIL_DAMAGED (>a#) or remove_on_damage condition ends once the enemy is dealt damage, in either slot.
-	var ended := false
+	var expired: Array[StatusEffect] = []
 	if _ends_on_damage(enemy_secondary_condition):
+		expired.append(enemy_secondary_condition)
 		_clear_enemy_slot(false)
-		ended = true
 	if _ends_on_damage(enemy_condition):
+		expired.append(enemy_condition)
 		_clear_enemy_slot(true)
-		ended = true
-	if ended:
+	if not expired.is_empty():
 		_check_enemy_condition()
+		_apply_expired_enemy_conditions(expired)
 
 # Puts a status effect on the active enemy for its full duration, the same way an ally's go on (see
 # _apply_condition): it takes the main slot, and a different condition already there moves to the second slot
@@ -1058,6 +1059,8 @@ func _apply_enemy_condition(condition_path: String, applier: Resource = null) ->
 	var status_effect := load(condition_path) as StatusEffect
 	if status_effect == null:
 		push_error("Failed to load status effect: %s" % condition_path)
+		return
+	if _is_condition_prevented_for_enemy(status_effect):
 		return
 	var floating: Array[StatusEffect] = [status_effect]
 	# Remove any conditions listed in removes_on_apply (e.g. BRACING removing DEBILE).
@@ -1200,11 +1203,18 @@ func _apply_enemy_condition_damage() -> void:
 
 # Counts the enemy's conditions down by one turn at the end of the enemy's turn. Only TURNS conditions count down.
 func _advance_enemy_condition_turn() -> void:
+	var expired: Array[StatusEffect] = []
 	if enemy_condition != null and enemy_condition.duration_type == "TURNS":
 		enemy_condition_turns_remaining = max(0, enemy_condition_turns_remaining - 1)
+		if enemy_condition_turns_remaining <= 0:
+			expired.append(enemy_condition)
 	if enemy_secondary_condition != null and enemy_secondary_condition.duration_type == "TURNS":
 		enemy_secondary_condition_turns_remaining = max(0, enemy_secondary_condition_turns_remaining - 1)
+		if enemy_secondary_condition_turns_remaining <= 0:
+			expired.append(enemy_secondary_condition)
 	_check_enemy_condition()
+	if not expired.is_empty():
+		_apply_expired_enemy_conditions(expired)
 
 # The names of an ally's conditions, taken from its current_condition ({condition name: resource path}) and
 # sorted alphabetically: {"EMPOISONED": ..., "CONFLAGRANT": ...} gives ["CONFLAGRANT", "EMPOISONED"].
@@ -1262,6 +1272,8 @@ func _apply_condition(condition_path: String, ally_applied: String, exertion_tar
 		if bracing_effect == null:
 			push_error("Failed to load the bracing status effect")
 			return
+		if _is_condition_prevented_for_ally(bracing_effect):
+			return
 		for to_remove in bracing_effect.removes_on_apply:
 			if to_remove == null:
 				continue
@@ -1300,6 +1312,8 @@ func _apply_condition(condition_path: String, ally_applied: String, exertion_tar
 	if new_condition == null:
 		push_error("Failed to load status effect: %s" % condition_path)
 		check_condition()
+		return
+	if _is_condition_prevented_for_ally(new_condition):
 		return
 	# Remove any conditions listed in removes_on_apply from either slot.
 	for to_remove in new_condition.removes_on_apply:
@@ -1390,6 +1404,57 @@ func _tracking_for(status_effect: StatusEffect, exertion_target: Resource, appli
 		tracking["applier"] = applier
 	return tracking
 
+# Whether `incoming` is in the prevents_conditions of any active condition in `slots` (each [StatusEffect, turns]).
+# It stays blocked for as long as the condition preventing it lasts. UNALIVE can't be prevented.
+func _is_condition_prevented(incoming: StatusEffect, slots: Array) -> bool:
+	if incoming == null or incoming.custom_properties.has("is_unalive"):
+		return false
+	for slot in slots:
+		var active_effect: StatusEffect = slot[0]
+		var turns: int = slot[1]
+		if active_effect == null or turns <= 0:
+			continue
+		for prevented in active_effect.prevents_conditions:
+			if prevented != null and _is_same_condition(prevented, incoming):
+				return true
+	return false
+
+func _is_condition_prevented_for_ally(incoming: StatusEffect) -> bool:
+	return _is_condition_prevented(incoming, [
+		[condition, condition_turns_remaining],
+		[secondary_condition, secondary_condition_turns_remaining],
+	])
+
+func _is_condition_prevented_for_enemy(incoming: StatusEffect) -> bool:
+	return _is_condition_prevented(incoming, [
+		[enemy_condition, enemy_condition_turns_remaining],
+		[enemy_secondary_condition, enemy_secondary_condition_turns_remaining],
+	])
+
+# Applies each expired condition's `applies_on_expire` list to the active ally (if still in the fight).
+func _apply_expired_ally_conditions(expired: Array[StatusEffect]) -> void:
+	if ally == null or ally.current_WN <= 0 or active_ally.get("disengaged", false):
+		return
+	for expired_effect in expired:
+		if expired_effect == null:
+			continue
+		for next_effect in expired_effect.applies_on_expire:
+			if next_effect == null or next_effect.resource_path.is_empty() or _is_same_condition(next_effect, expired_effect):
+				continue
+			_apply_ally_condition(next_effect, ally.resource_path, ally, ally)
+
+# Applies each expired condition's `applies_on_expire` list to the active enemy (if still standing).
+func _apply_expired_enemy_conditions(expired: Array[StatusEffect]) -> void:
+	if enemy == null or current_enemy_WN <= 0 or active_enemy.get("defeated", false):
+		return
+	for expired_effect in expired:
+		if expired_effect == null:
+			continue
+		for next_effect in expired_effect.applies_on_expire:
+			if next_effect == null or next_effect.resource_path.is_empty() or _is_same_condition(next_effect, expired_effect):
+				continue
+			_apply_enemy_condition(next_effect.resource_path, enemy)
+
 # Whether a condition lasts until a kinetic hit uses it up or the affected's next turn starts: BRACING and COUNTERING.
 func _lasts_until_used(status_effect: StatusEffect) -> bool:
 	return status_effect.custom_properties.has("is_bracing") or status_effect.custom_properties.has("is_countering")
@@ -1424,10 +1489,13 @@ func _clear_ally_slot(main: bool) -> void:
 # on that ally's own turn. Conditions put on the ally earlier in this same turn are skipped, so they last
 # until its next turn. A condition that deals damage (CONFLAGRANT, EMPOISONED, ERODING) does so each time it counts down.
 func _tick_ally_conditions(timing: String) -> void:
+	var expired: Array[StatusEffect] = []
 	for main in [true, false]:
 		var status_effect: StatusEffect = condition if main else secondary_condition
 		var fresh: bool = condition_fresh if main else secondary_condition_fresh
-		if status_effect == null or status_effect.duration_type != "TURNS" or status_effect.tick_timing != timing or fresh:
+		if status_effect == null or fresh:
+			continue
+		if status_effect.duration_type != "TURNS" or status_effect.tick_timing != timing:
 			continue
 		if _deals_condition_damage(status_effect):
 			_apply_condition_damage(status_effect)
@@ -1436,11 +1504,16 @@ func _tick_ally_conditions(timing: String) -> void:
 			return
 		if main:
 			condition_turns_remaining = max(0, condition_turns_remaining - 1)
+			if condition_turns_remaining <= 0:
+				expired.append(status_effect)
 		else:
 			secondary_condition_turns_remaining = max(0, secondary_condition_turns_remaining - 1)
 			if secondary_condition_turns_remaining <= 0:
+				expired.append(status_effect)
 				_clear_ally_slot(false)
 	check_condition()
+	if not expired.is_empty():
+		_apply_expired_ally_conditions(expired)
 
 # Ends the active ally's conditions that have the given custom property (such as "is_bracing"), in either slot.
 func _remove_ally_condition(property_name: String) -> void:
@@ -1456,15 +1529,16 @@ func _ends_on_damage(status_effect: StatusEffect) -> bool:
 
 # Ends the active ally's conditions that break on damage (UNTIL_DAMAGED or remove_on_damage), in either slot.
 func _end_ally_conditions_on_damage() -> void:
-	var ended := false
+	var expired: Array[StatusEffect] = []
 	if _ends_on_damage(secondary_condition):
+		expired.append(secondary_condition)
 		_clear_ally_slot(false)
-		ended = true
 	if _ends_on_damage(condition):
+		expired.append(condition)
 		_clear_ally_slot(true)
-		ended = true
-	if ended:
+	if not expired.is_empty():
 		check_condition()
+		_apply_expired_ally_conditions(expired)
 
 # Ends the active ally's conditions with the given duration_type, in either slot.
 func _end_ally_conditions_by_duration(duration_type: String) -> void:
@@ -1485,7 +1559,7 @@ func _note_turn_completed(fighter: Resource) -> void:
 	var previous_ally := active_ally
 	for member in party:
 		_select_ally(member)
-		var ended := false
+		var expired: Array[StatusEffect] = []
 		for main in [true, false]:
 			var status_effect: StatusEffect = condition if main else secondary_condition
 			if status_effect == null or status_effect.duration_type != "ROUND":
@@ -1497,10 +1571,11 @@ func _note_turn_completed(fighter: Resource) -> void:
 			var acted: Dictionary = tracking.get_or_add("acted", {})
 			acted[fighter] = true
 			if _everyone_has_acted(acted):
+				expired.append(status_effect)
 				_clear_ally_slot(main)
-				ended = true
-		if ended:
+		if not expired.is_empty():
 			check_condition()
+			_apply_expired_ally_conditions(expired)
 	if not previous_ally.is_empty():
 		_select_ally(previous_ally)
 
@@ -1531,7 +1606,7 @@ func _end_conditions_on_unalive_targets() -> void:
 	var previous_ally := active_ally
 	for member in party:
 		_select_ally(member)
-		var ended := false
+		var expired: Array[StatusEffect] = []
 		for main in [true, false]:
 			var status_effect: StatusEffect = condition if main else secondary_condition
 			if status_effect == null:
@@ -1540,27 +1615,29 @@ func _end_conditions_on_unalive_targets() -> void:
 			var target_dead: bool = status_effect.duration_type == "UNTIL_TARGET_UNALIVE" and _is_fighter_unalive(tracking.get("target"))
 			var applier_dead: bool = status_effect.remove_on_applier_unalive and tracking.has("applier") and _is_fighter_unalive(tracking.get("applier"))
 			if target_dead or applier_dead:
+				expired.append(status_effect)
 				_clear_ally_slot(main)
-				ended = true
-		if ended:
+		if not expired.is_empty():
 			check_condition()
+			_apply_expired_ally_conditions(expired)
 	if not previous_ally.is_empty():
 		_select_ally(previous_ally)
 
 	var previous_enemy := active_enemy
 	for entry in _living_enemies():
 		_select_enemy(entry)
-		var ended := false
+		var expired: Array[StatusEffect] = []
 		for main in [true, false]:
 			var status_effect: StatusEffect = enemy_condition if main else enemy_secondary_condition
 			if status_effect == null or not status_effect.remove_on_applier_unalive:
 				continue
 			var tracking: Dictionary = enemy_condition_tracking if main else enemy_secondary_condition_tracking
 			if tracking.has("applier") and _is_fighter_unalive(tracking.get("applier")):
+				expired.append(status_effect)
 				_clear_enemy_slot(main)
-				ended = true
-		if ended:
+		if not expired.is_empty():
 			_check_enemy_condition()
+			_apply_expired_enemy_conditions(expired)
 	if not previous_enemy.is_empty():
 		_select_enemy(previous_enemy)
 
@@ -1673,6 +1750,8 @@ func _return_from_abduction(abduction: StatusEffect) -> void:
 	if randf() >= 0.5:
 		var picked: StatusEffect = post_conditions.pick_random()
 		var returned := active_ally
+		if _is_prevented_for(ally.resource_path, picked):
+			return
 		_apply_ally_condition(picked, ally.resource_path, ally)
 		_select_ally(returned)
 		await _announce_condition(ally.name, picked)
@@ -2173,7 +2252,7 @@ func enemy_turn(chosen_enemy: Dictionary = {}):
 		return
 	# The enemy makes a move, and again while it has extra turns left (FLEET), the same way as an ally (see
 	# _end_ally_move). Its conditions and cooldowns count down only once, after its last move.
-	var moves_made := 0
+	var enemy_moves_made := 0
 	while true:
 		# The enemy attacks the standing ally with the highest AGR. Its index says which ally that is, so the exertion's
 		# conditions are applied to (or removed from) that ally's current_condition only, never the others'.
@@ -2195,9 +2274,9 @@ func enemy_turn(chosen_enemy: Dictionary = {}):
 		if battle_over:
 			return
 		_select_enemy(next_enemy)
-		moves_made += 1
+		enemy_moves_made += 1
 		if active_enemy["defeated"] or _living_allies().is_empty() or _targetable_allies().is_empty() \
-				or moves_made > _enemy_extra_turns() or not _has_available_exertion(active_enemy):
+				or enemy_moves_made > _enemy_extra_turns() or not _has_available_exertion(active_enemy):
 			break
 		display_text("%s moves again." % enemy.name)
 		await textbox_closed
@@ -2302,33 +2381,87 @@ func _damage_output(attacker: Resource, exertion_modifier: float) -> float:
 	var DV := randf_range(0.95, 1.05)
 	return (attacker.VHM + attacker.EB) * exertion_modifier * attacker.pi_ACM * DV
 
-# Applies an exertion's metric_changes for its user, the active ally or the active enemy.
-# MT is paid by the ally (or given back, if it is negative). An exertion with EM also deals damage: an
-# ally's to the chosen enemy, and an enemy's to the ally it is attacking.
-func _apply_metric_changes(exertion: Resource, user: Resource) -> void:
-	var changes: Dictionary = exertion.metric_changes
-	if user == ally and changes.has("MT"):
-		ally.current_MT = clampi(ally.current_MT - Exertions.mt_price(exertion), 0, ally.max_MT)
+# Applies an exertion's user_metric_changes and target_metric_changes.
+func _apply_metric_changes(exertion: Resource, user: Resource, target: Dictionary = {}) -> void:
+	var user_changes: Dictionary = exertion.user_metric_changes
+	var target_changes: Dictionary = exertion.target_metric_changes
+	# User MT cost / gain.
+	if user == ally and (user_changes.has("MT") or user_changes.has("MT_percent")):
+		var mt_cost := Exertions.mt_price(exertion)
+		if user_changes.has("MT_percent"):
+			mt_cost += roundi(ally.max_MT * float(user_changes["MT_percent"]))
+		ally.current_MT = clampi(ally.current_MT - mt_cost, 0, ally.max_MT)
 		_update_ally_stats(active_ally)
-	# WN works like MT: it is taken from the user, and a negative WN gives it back, floating the Addition label.
-	if user == ally and changes.has("WN"):
-		var wn_cost := float(changes["WN"])
-		if wn_cost < 0:
-			_restore_ally_wn(active_ally, -wn_cost)
-		elif wn_cost > 0:
-			_apply_player_damage(ceili(wn_cost))
-	if not changes.has("EM"):
+	# User WN cost / gain (positive takes WN, negative restores WN).
+	var user_wn_cost := float(user_changes.get("WN", 0))
+	var user_wn_pct := float(user_changes.get("WN_percent", 0))
+	if user == ally:
+		user_wn_cost += ally.max_WN * user_wn_pct
+		if user_wn_cost < 0:
+			_restore_ally_wn(active_ally, -user_wn_cost)
+		elif user_wn_cost > 0:
+			_apply_player_damage(ceili(user_wn_cost))
+	elif user == enemy:
+		user_wn_cost += enemy.WN * user_wn_pct
+		if user_wn_cost < 0:
+			_restore_enemy_wn(-user_wn_cost)
+		elif user_wn_cost > 0:
+			_apply_enemy_damage(roundi(user_wn_cost))
+	# Target direct metric changes (WN, MT, WN_percent, MT_percent — positive restores, negative damages/drains).
+	var resolved_target := target
+	if resolved_target.is_empty():
+		resolved_target = {"ally": active_ally} if user == enemy else ({"enemy": active_enemy} if exertion.get("targets_enemy") else {"ally": active_ally})
+	if target_changes.has("WN") or target_changes.has("MT") or target_changes.has("WN_percent") or target_changes.has("MT_percent"):
+		var user_entry := active_ally
+		var wn_delta := float(target_changes.get("WN", 0))
+		var mt_delta := int(target_changes.get("MT", 0))
+		var wn_pct := float(target_changes.get("WN_percent", 0))
+		var mt_pct := float(target_changes.get("MT_percent", 0))
+		if resolved_target.has("enemy"):
+			wn_delta += enemy.WN * wn_pct
+			if wn_delta > 0:
+				_restore_enemy_wn(wn_delta)
+			elif wn_delta < 0:
+				_apply_enemy_damage(roundi(-wn_delta))
+		else:
+			var target_member: Dictionary = resolved_target["ally"]
+			var target_res: Resource = target_member["resource"]
+			wn_delta += target_res.max_WN * wn_pct
+			mt_delta += roundi(target_res.max_MT * mt_pct)
+			if wn_delta > 0:
+				_restore_ally_wn(target_member, wn_delta)
+			elif wn_delta < 0:
+				_select_ally(target_member)
+				_apply_player_damage(ceili(-wn_delta))
+			if mt_delta != 0:
+				target_res.current_MT = clampi(target_res.current_MT + mt_delta, 0, target_res.max_MT)
+				_update_ally_stats(target_member)
+			if not user_entry.is_empty():
+				_select_ally(user_entry)
+	# Target EM damage.
+	if not target_changes.has("EM"):
 		return
+	var em := float(target_changes["EM"])
 	if user == ally and exertion.hits_user:
-		await _apply_shared_damage(changes["EM"])
+		await _apply_shared_damage(em)
 		return
-	var damage_output := _damage_output(user, changes["EM"])
+	var damage_output := _damage_output(user, em)
 	if user == enemy:
 		enemy_DO = int(damage_output)
 		_damage_active_ally(exertion)
 		return
-	player_damage = roundi(damage_output * (_debile_multiplier(_active_enemy_conditions()) if exertion.delivery_type == "Kinetic" else 1.0))
-	await _damage_active_enemy()
+	if resolved_target.has("enemy"):
+		player_damage = roundi(damage_output * (_debile_multiplier(_active_enemy_conditions()) if exertion.delivery_type == "Kinetic" else 1.0))
+		await _damage_active_enemy()
+	else:
+		var user_entry := active_ally
+		var target_member: Dictionary = resolved_target["ally"]
+		_select_ally(target_member)
+		var dmg := roundi(damage_output * (_debile_multiplier(_active_conditions()) if exertion.delivery_type == "Kinetic" else 1.0))
+		_apply_player_damage(dmg)
+		display_text("%s took %d damage" % [ally.name, dmg])
+		await textbox_closed
+		_select_ally(user_entry)
 
 # For an exertion that hits both the chosen enemy and its user (PULVERISE). Both take the same damage:
 #   DO = VHM * EM * DV
@@ -2378,27 +2511,60 @@ func _damage_active_ally(exertion: Resource) -> void:
 	if enemy_DI > 0:
 		_apply_player_damage(enemy_DI)
 
-# Applies the conditions in an exertion's condition_add that pass their chance roll (see _roll_condition_chances).
-# An enemy's go to the ally it is attacking (attacked_ally, that ally's resource file). An ally's go to the
-# chosen enemy, or to the ally itself if the exertion has no target or sets conditions_on_user.
-# condition_add is condition file: {"chance": 0 to 1, "duration": turns, or null to keep the condition's own}.
-func _apply_exertion_conditions(exertion: Resource, user: Resource, attacked_ally: String = "") -> void:
-	var landed := _roll_condition_chances(exertion.condition_add)
-	if user == enemy and exertion.get("conditions_on_user"):
-		# Its conditions go to the enemy itself (CAREER: FLEET).
-		for status_effect: StatusEffect in landed:
-			if current_enemy_WN <= 0:
-				return
-			_apply_enemy_condition(status_effect.resource_path, enemy)
-			_override_condition_duration(status_effect, landed[status_effect], true)
-			await _announce_condition(enemy.name, status_effect)
-		return
+# Applies an exertion's User Effects (user_condition_remove, user_condition_add) and Target Effects
+# (target_condition_remove, target_condition_add).
+func _apply_exertion_conditions(exertion: Resource, user: Resource, attacked_ally: String = "", target: Dictionary = {}) -> void:
+	var user_remove: Dictionary = exertion.user_condition_remove
+	var user_add: Dictionary = exertion.user_condition_add
+	var target_remove: Dictionary = exertion.target_condition_remove
+	var target_add: Dictionary = exertion.target_condition_add
+
+	# 1. User condition removals & additions.
+	if not user_remove.is_empty():
+		var user_target := {"enemy": active_enemy} if user == enemy else {"ally": active_ally}
+		await _remove_conditions_from_target(user_remove, user_target)
+	if not user_add.is_empty():
+		var user_landed := _roll_condition_chances(user_add)
+		for status_effect: StatusEffect in user_landed:
+			if user == enemy:
+				if current_enemy_WN <= 0:
+					break
+				if _is_condition_prevented_for_enemy(status_effect):
+					continue
+				_apply_enemy_condition(status_effect.resource_path, enemy)
+				_override_condition_duration(status_effect, user_landed[status_effect], true)
+				await _announce_condition(enemy.name, status_effect)
+			else:
+				if ally.current_WN <= 0:
+					break
+				var target_ref: Resource = enemy if target.has("enemy") else ally
+				if _is_prevented_for(ally.resource_path, status_effect):
+					continue
+				_apply_ally_condition(status_effect, ally.resource_path, target_ref, ally)
+				_override_condition_duration(status_effect, user_landed[status_effect], false)
+				await _announce_condition(ally.name, status_effect)
+
+	# 2. Target condition removals.
+	var resolved_target := target
+	if resolved_target.is_empty():
+		resolved_target = {"ally": _party_member_for(attacked_ally)} if user == enemy else ({"enemy": active_enemy} if exertion.get("targets_enemy") else {"ally": active_ally})
+	if not target_remove.is_empty():
+		var prev_ally := active_ally
+		await _remove_conditions_from_target(target_remove, resolved_target)
+		if user == ally and not prev_ally.is_empty():
+			_select_ally(prev_ally)
+
+	# 3. Target condition additions.
+	var landed := _roll_condition_chances(target_add)
+
 	if user == enemy:
 		# An enemy exertion without conditions clears the ally's main condition (see _apply_condition). One whose
 		# conditions all missed their roll leaves the ally's conditions alone.
-		if exertion.condition_add.is_empty():
+		if target_add.is_empty() and user_add.is_empty():
 			_apply_condition("", attacked_ally)
 		for status_effect: StatusEffect in landed:
+			if _is_prevented_for(attacked_ally, status_effect):
+				continue
 			_apply_ally_condition(status_effect, attacked_ally, ally, enemy)
 			_override_condition_duration(status_effect, landed[status_effect], false)
 			if status_effect.custom_properties.has("is_abducted"):
@@ -2410,17 +2576,28 @@ func _apply_exertion_conditions(exertion: Resource, user: Resource, attacked_all
 	if exertion.get("conditions_on_party"):
 		await _apply_party_conditions(landed)
 		return
-	var on_enemy: bool = exertion.targets_enemy and not exertion.conditions_on_user
+	var user_entry := active_ally
+	var on_enemy: bool = resolved_target.has("enemy")
 	for status_effect: StatusEffect in landed:
-		# A fighter the exertion has just defeated doesn't receive its conditions.
-		if (current_enemy_WN if on_enemy else ally.current_WN) <= 0:
-			return
 		if on_enemy:
-			_apply_enemy_condition(status_effect.resource_path, ally)
+			if current_enemy_WN <= 0:
+				return
+			if _is_condition_prevented_for_enemy(status_effect):
+				continue
+			_apply_enemy_condition(status_effect.resource_path, user_entry["resource"])
+			_override_condition_duration(status_effect, landed[status_effect], true)
+			await _announce_condition(enemy.name, status_effect)
 		else:
-			_apply_ally_condition(status_effect, ally.resource_path, enemy if exertion.targets_enemy else ally, ally)
-		_override_condition_duration(status_effect, landed[status_effect], on_enemy)
-		await _announce_condition(enemy.name if on_enemy else ally.name, status_effect)
+			var dest_member: Dictionary = resolved_target.get("ally", user_entry)
+			var dest_res: Resource = dest_member["resource"]
+			if dest_res.current_WN <= 0:
+				return
+			if _is_prevented_for(dest_res.resource_path, status_effect):
+				continue
+			_apply_ally_condition(status_effect, dest_res.resource_path, enemy if exertion.targets_enemy else dest_res, user_entry["resource"])
+			_override_condition_duration(status_effect, landed[status_effect], false)
+			await _announce_condition(dest_res.name, status_effect)
+	_select_ally(user_entry)
 
 # Rolls each condition in an exertion's condition_add against its "chance" and returns the ones that land, as
 # condition: duration. Each roll is randf(), between 0 and 1: the condition lands if the roll is below its chance,
@@ -2472,10 +2649,22 @@ func _apply_party_conditions(landed: Dictionary) -> void:
 		for member in members:
 			if member["resource"].current_WN <= 0 or member["disengaged"]:
 				continue
+			if _is_prevented_for(member["resource"].resource_path, status_effect):
+				continue
 			_apply_ally_condition(status_effect, member["resource"].resource_path, user["resource"], user["resource"])
 			_override_condition_duration(status_effect, landed[status_effect], false)
 			await _announce_condition(member["resource"].name, status_effect)
 	_select_ally(user)
+
+# Whether a condition on the ally whose resource file is ally_applied blocks status_effect (prevents_conditions).
+# Selects that ally, as _apply_ally_condition does. Checked before a condition is applied and announced, so a
+# blocked one gets no "is now ..." message and its duration override isn't used.
+func _is_prevented_for(ally_applied: String, status_effect: StatusEffect) -> bool:
+	var member := _party_member_for(ally_applied)
+	if member.is_empty():
+		return false
+	_select_ally(member)
+	return _is_condition_prevented_for_ally(status_effect)
 
 # Puts a condition on the ally whose resource file is ally_applied, through the process that condition uses.
 # exertion_target is the target of the exertion causing it (see _apply_condition).
@@ -2484,6 +2673,8 @@ func _apply_ally_condition(status_effect: StatusEffect, ally_applied: String, ex
 	if member.is_empty():
 		return
 	_select_ally(member)
+	if _is_condition_prevented_for_ally(status_effect):
+		return
 	var properties: Dictionary = status_effect.custom_properties
 	if properties.has("is_unalive"):
 		# Losing the rest of its WN is what makes an ally unalive.
@@ -3062,12 +3253,16 @@ func _apply_article_conditions(article: Resource, target: Dictionary, user: Dict
 		if target.has("enemy"):
 			if current_enemy_WN <= 0:
 				return
+			if _is_condition_prevented_for_enemy(status_effect):
+				continue
 			_apply_enemy_condition(status_effect.resource_path, user["resource"])
 			await _announce_condition(enemy.name, status_effect)
 		else:
 			var target_resource: Resource = target["ally"]["resource"]
 			if target_resource.current_WN <= 0:
 				return
+			if _is_prevented_for(target_resource.resource_path, status_effect):
+				continue
 			_apply_ally_condition(status_effect, target_resource.resource_path, user["resource"], user["resource"])
 			await _announce_condition(target_resource.name, status_effect)
 
@@ -3215,10 +3410,9 @@ func _resolve_exertion(exertion: Resource, target: Dictionary = {}) -> void:
 	display_text("%s decides to %s." % [ally.name, exertion.name])
 	await textbox_closed
 	await _play_exertion_dialogue(exertion)
-	await _apply_metric_changes(exertion, ally)
-	await _remove_conditions_from_target(exertion.condition_remove, resolved_target)
+	await _apply_metric_changes(exertion, ally, resolved_target)
 	_select_ally(user)
-	await _apply_exertion_conditions(exertion, ally)
+	await _apply_exertion_conditions(exertion, ally, "", resolved_target)
 	if await _resolve_enemy_defeat():
 		return
 	if _living_allies().is_empty():

@@ -4,12 +4,12 @@
 [ext_resource type="Resource" uid="uid://c7icwy5218bup" path="res://scripts/res/exertions/enemies/enkindle.tres" id="3_55c3m"]
 [ext_resource type="Script" uid="uid://fmpfei7rq57s" path="res://scripts/stats/base_enemy.gd" id="3_j7ck5"]
 [ext_resource type="Resource" uid="uid://c6gerl64num3i" path="res://scripts/res/exertions/enemies/abduct.tres" id="4_j7ck5"]
-[ext_resource type="Texture2D" uid="uid://c7dbg3ggrbrcw" path="res://assets/characters/npc/enemies/enemy_saucer_combat_sprite.png" id="4_ojw0x"]
+[ext_resource type="Texture2D" uid="uid://c7dbg3ggrbrcw" path="res://assets/characters/npc/enemies/ene_saucer_combat_sprite.png" id="4_ojw0x"]
 
 [resource]
 script = ExtResource("3_j7ck5")
 name = "Flying Saucer"
-id = "enemy_flying_saucer"
+id = "ene_flying_saucer"
 texture = ExtResource("4_ojw0x")
 WN = 32.0
 VHM = 10.0

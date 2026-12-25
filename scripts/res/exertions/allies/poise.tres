@@ -9,7 +9,7 @@ id = "exe_poise"
 descriptions = ["Wind down so you don’t blow your brains up.", "Reduces Pressure by 30."]
 category = "Mechanic"
 delivery_type = "Inoffensive"
-metric_changes = {
+user_metric_changes = {
 "MT": 0
 }
 usage_limit = 9999999

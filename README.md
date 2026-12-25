@@ -67,7 +67,7 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
 
 ## Battle (`scenes/test/battle/battle.gd`)
 
-- **Party and enemies.** The party comes from `State.party` (Æ, Elizyka, Klêtzt, Wilseffn), in `index` order. An ally's `index` (0 Æ, 1 Elizyka, 2 Klêtzt, 3 Wilseffn) picks its HUD container and pause-menu panel, breaks turn-order ties and tells which ally an enemy hits. An encounter has up to 4 enemies, set by the overworld enemy's `encounter_enemies`. The enemies so far are Anfugel, Lignolus, the Flying Saucer, the Roughage Vehicle and the Uncivilised Porse.
+- **Party and enemies.** The party comes from `State.party` (Æ, Elizyka, Klêtzt, Wilseffn), in `index` order. An ally's `index` (0 Æ, 1 Elizyka, 2 Klêtzt, 3 Wilseffn) picks its HUD container and pause-menu panel, breaks turn-order ties and tells which ally an enemy hits. An encounter has up to 4 enemies, set by the overworld enemy's `encounter_enemies`. The enemies so far are Anfugel, Lignolus, the Flying Saucer, the Roughage Vehicle, the Uncivilised Porse and the Dummy, which only uses IDLE.
 - **Turn order.** Allies and enemies share one queue ordered by **ERL**, highest first. Only a tie for the highest ERL is broken at random. Once everyone still standing has acted, a new round starts.
 - **Extra turns.** A condition with `extra_turns` in its `custom_properties` (*Fleet*: 1) gives an ally or enemy that many extra moves straight after its first one, each turn ("Æ moves again."). Its conditions are processed once per turn, not once per move: they count down and deal damage over time only after the last move, and cooldowns count down then too. `extra_turns` is read after every move, so one gained during the turn counts straight away. A fighter that is unalive, constricted, abducted or disengaged by then, or (an enemy) has nothing left it can use, gets no more moves. See `_end_ally_move` and `enemy_turn`.
 - **Enemy targeting.** Enemies attack the standing ally with the highest **AGR**. Only a tie for the highest AGR is broken at random. A condition with an `"AGR"` flat modifier (such as *Targeted*, AGR 3) changes that ally's AGR while it is active. Abducted allies can't be targeted; if every ally left is abducted, the enemy has no one to attack and its turn passes.
@@ -80,7 +80,7 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
 - **Ally actions**
   - **ASSAULT**: pick an enemy and hit it with a basic attack.
   - **EXERT**: opens the exertion panel, with columns for **Standard**, **Mechanics** and **Imageries**.
-    - Exertions cost **MT** (a negative price gives MT back) and can have cooldowns and usage limits. A `WN` in `metric_changes` works the same way: it is taken from the user, and a negative one gives WN back.
+    - Exertions cost **MT** (a negative price gives MT back) and can have cooldowns and usage limits. A `WN` in `user_metric_changes` works the same way: it is taken from the user, and a negative one gives WN back.
     - Their descriptions show in the description panel.
     - The Mechanics and Imageries lists scroll.
     - **FOREDOOM** kills the whole party, whoever uses it (its `conditions_on_party` gives its UNALIVE to every ally still in the fight), so the battle is lost.
@@ -88,14 +88,14 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
       - **INQUIRE** targets an enemy and plays the conversation keyed by that enemy's resource (Anfugel, Lignolus, the Flying Saucer). An enemy with none gets no dialogue.
       - **JEST** needs no target and plays one of its 10 jokes (keys 0–9) at random.
   - **ARTICLE**: opens the article panel, with columns for **Edible** and **Tools** (both scroll). Each article shows its quantity; its `description` and `effect` show in the description panel's two labels.
-    - **Shared inventory.** The party has one inventory, the same for every member: every article in `scripts/res/party_inventory.tres` (a `PartyInventory` resource, edited in the Inspector), listed once (`party_inventory` in `article_functions.gd`; if that file is missing, the allies' `articles_list`s are merged instead), sorted by type into Edible and Tools and alphabetically within each. `favoured_by` doesn't decide who has an article; it's kept for later, for extra gains when an ally who favours an article uses it.
+    - **Shared inventory.** The party has one inventory, the same for every member: every article in `scripts/res/party_inventory.tres` (a `PartyInventory` resource, edited in the Inspector as article → starting quantity), listed once (`party_inventory` in `article_functions.gd`; if that file is missing, the allies' `articles_list`s are merged instead), sorted by type into Edible and Tools and alphabetically within each. `favoured_by` doesn't decide who has an article; it's kept for later, for extra gains when an ally who favours an article uses it.
     - **Targets.** An article goes on its user (`targets_self`), another ally (`targets_ally`) and/or an enemy (`targets_enemy`). One that only targets its user is used straight away. Otherwise an arrow picks the target: over an enemy, or in the top right corner of an ally's panel, with the target's name in the name panel. With `targets_enemy` the arrow starts at the first enemy; `Left` / `Right` go through the enemies, then the allies (both by index), wrapping around. Abducted, unalive and disengaged allies can't be picked.
-    - **Effects.** Articles work like exertions, with the opposite sign: their `metric_changes` `WN` and `MT` are given to the target (up to its max) rather than taken. Then `condition_remove` takes conditions off the target and `condition_add` puts them on. Enemies only take the WN part.
+    - **Effects.** An article's `metric_changes` `WN` and `MT` are given to the target (up to its max). Then `condition_remove` takes conditions off the target and `condition_add` puts them on. Enemies only take the WN part.
     - **Using them up.** A `reusable` article keeps its `quantity` when used; one that isn't loses 1 per use. At 0 an article is `disabled` and can't be used ("There is no Drake left"), and its row is dimmed, until the party gets more of it.
   - **BRACE**: applies *Bracing*.
 - **Enemy WN bars.** An enemy's WN bar (and its number) only shows while the enemy is below its max WN, so untouched enemies' WN stays hidden at the start of an encounter. Healed back to full, the bar hides again.
 - **Floating numbers.** WN lost floats up from an ally's or enemy's `Damage` label, and WN gained (from articles or exertions) from its `Addition` label, as "+N" for what was actually gained. Each rises and fades over a second.
-- **Enemy exertions** are rolled from the enemy's `exertions` list. A name listed more than once is more likely to be picked. Exertions on cooldown or past their usage limit are skipped. An enemy exertion's conditions go to the ally it attacks, or to the enemy itself if the exertion has `conditions_on_user` (the Uncivilised Porse's CAREER puts *Fleet* on itself, once a battle: `usage_limit = 1`).
+- **Enemy exertions** are rolled from the enemy's `exertions` list. A name listed more than once is more likely to be picked. Exertions on cooldown or past their usage limit are skipped. An enemy exertion's conditions go to the ally it attacks, (`target_condition_add`), or to the enemy itself (`user_condition_add`: the Uncivilised Porse's CAREER puts *Fleet* on itself, once a battle, as its `usage_limit` is 1).
 - **Conditions.** Every ally and enemy has two condition slots, a main and a secondary, so two conditions (such as *Conflagrant* and *Empoisoned*) can be on them at once. A new condition takes the main slot, and a different one already there moves to the secondary slot if it's free; with both full, the main one is replaced. The same condition put on again starts over. When the main one ends, the secondary moves up.
   - An ally's conditions are recorded in its `current_condition` (`{name: resource path}`). Its panel's condition label shows their names in alphabetical order, switching to the next every 1.5 seconds.
   - Where an ally's icon goes is set by the condition's `icon_pos`: `side` (next to the portrait), `center` (over it) or `top` (above it). An enemy shows its main condition in `ConditionIcon` and its secondary one in `ConditionIcon2`, just below.
@@ -109,11 +109,11 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
   | *Bracing* | The next Kinetic hit deals half damage. Ends on that hit or when the ally's next turn starts. Removes *Debile* when put on. |
   | *Countering* | Blocks the next Kinetic hit and strikes back for half the damage it would have dealt. Ends like Bracing. |
   | *Constricted* | The ally loses its turns until everyone still in the battle has had a turn since it was applied. |
-  | *Conflagrant* | Damage over time: 10% of max WN each turn. |
+  | *Conflagrant* | Damage over time: 10% of max WN each turn. *Debile* can't be put on while it lasts. |
   | *Empoisoned* | Damage over time: a share of max WN each turn, at least 5 and at most 17. |
   | *Eroding* | Damage over time: 50% of current WN each turn. VHM is also lowered by 20% while it lasts. |
   | *Targeted* | Changes AGR to 3, so enemies go for this ally. |
-  | *Debile* | Put on by Anfugel's PINK. Kinetic hits on the fighter deal 1.5× damage (`pi_tDIM`). Ends when the fighter is damaged. Since an enemy's conditions land before its damage, PINK's own hit is the one boosted. |
+  | *Debile* | Put on by Elizyka's IRRADIATE. Kinetic hits on the fighter deal 1.5× damage (`pi_tDIM`). Ends when the fighter is damaged. |
   | *Fleet* | Put on the Uncivilised Porse by its own CAREER. One extra move per turn (`extra_turns`: 1) for the whole encounter. See Extra turns. |
   | *Abducted* | Put on by the Flying Saucer's ABDUCT. Every other condition is removed. Like Disengaged, the ally is out of the fight (it can't be targeted and its turns are skipped), but it counts down on those turns and lasts 2 of them. When it ends the ally is returned, and a 50/50 roll decides whether it comes back with a random condition from Abducted's `post_abduction_conditions`. |
   | *Disengaged* | Put on by the Uncivilised Porse's RECALCITRATE (a 50% chance, for 2 turns; no cooldown, so with *Fleet* it can be used on both moves) or the `\` dev key. Every other condition is removed and the ally keeps its WN, but it is out of the fight: it can't be targeted and its turns are skipped ("Klêtzt is disengaged."). It counts down on those skipped turns, 1 by default, and when it ends the ally rejoins the fight. Shows the ally's disengaged portrait. If every ally still standing is disengaged at once, the battle ends as a disengagement. |
@@ -202,7 +202,7 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
 | `scripts/res/exertions/` | Exertion resources (`allies/`, `enemies/`) |
 | `scripts/res/articles/consumables/` | Article resources (`edibles/`, `tools/`), each with a `quantity` |
 | `scripts/res/conditions/` | Condition resources |
-| `scripts/res/party_inventory.tres` | The party's shared inventory (article name → article `.tres`) |
+| `scripts/res/party_inventory.tres` | The party's shared inventory (article `.tres` → starting quantity) |
 | `scripts/node_state_machine/` | Generic node-based state machine (idle / walk states) |
 | `tilesets/` | Tile sets for the overworld maps (house floors, outside, limbo rooms) |
 | `assets/background/` | Map and battle backgrounds: `house/` (the floors), `outdoors/`, `limbo/`, `battle/` |
@@ -215,7 +215,7 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
 ## Adding content
 
 ### A new enemy
-1. Create an enemy resource in `scripts/res/enemies/` (see `anfugel.tres` / `lignolus.tres`). Give it an `id` starting with `enemy_` (such as `enemy_anfugel`), WN, VHM, ERL, a texture, an `exertions_list` (name → exertion `.tres`) and an `exertions` roll list.
+1. Create an enemy resource in `scripts/res/enemies/` (see `anfugel.tres` / `lignolus.tres`). Give it an `id` starting with `ene_` (such as `ene_anfugel`), WN, VHM, ERL, a texture, an `exertions_list` (name → exertion `.tres`) and an `exertions` roll list.
 2. Optionally give it `droppings` (`{dropping: quantity}`, where a dropping is a name or an article `.tres`), collected when the battle is won.
 3. Optionally turn on `can_reposition` so it moves between slots (see Enemy repositioning).
 4. Place an enemy scene (such as `anfugel.tscn`) in an overworld scene. Set its `enemy_id`, and list the enemy resources it brings into battle (up to 4) in `encounter_enemies`.
@@ -224,12 +224,16 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
 1. Create a resource in `scripts/res/exertions/allies/` with the `exertions_allies.gd` script. Its `category` is `Standard`, `Mechanic` or `Imagery`. The file is named after its id without `exe_`.
 2. Add it to an ally's `exertions_list` as `"NAME": <the .tres>`.
 3. Set its `usage_limit` (use a large number such as `9999999` for no real limit). Without one it is 0, and the exertion can never be used. Enemy exertions (`exertions_enemies.gd`, in `scripts/res/exertions/enemies/`) need one too.
-4. Optional flags: `targets_enemy`, `hits_user`, `conditions_on_user`, and `conditions_on_party` (its conditions go to every ally still in the fight). Enemy exertions have `conditions_on_user` too, which puts their conditions on the enemy using them instead of the ally it attacks.
-5. Its conditions go in `condition_add` as `<condition .tres>: {"chance": 1.0, "duration": 2}`. Each condition is rolled on its own with `randf()`: it lands if the roll is below `chance` (1 always lands, 0.5 half the time, 0 never). `duration` is the number of the affected's turns the condition lasts, overriding the condition's own `duration_turns` (`null` keeps the condition's own). It only changes `TURNS` conditions, so leave it `null` for an exertion that doesn't override, and for other kinds of condition (such as CONSTRICTED or UNALIVE).
+4. Set what it does. Its effects are split by who gets them, the user or the target, and enemy exertions have the same fields (an enemy's target is the ally it attacks):
+   - `user_metric_changes`: `MT`, `MT_percent`, `WN` and `WN_percent`. A positive number is a cost, and a negative one gives it back. Enemies have no MT, so only the WN ones count for them.
+   - `target_metric_changes`: `EM` deals damage (see Damage). `WN`, `MT`, `WN_percent` and `MT_percent` change the target directly: here a positive number gives, and a negative one takes away.
+   - `user_condition_add` / `target_condition_add` and `user_condition_remove` / `target_condition_remove`: the conditions it puts on and takes off.
+5. An ally exertion also has `targets_self`, `targets_ally` and `targets_enemy` (with none set, it only affects its user), `hits_user` (its damage also lands on the user) and `conditions_on_party` (its target conditions go to every ally still in the fight).
+6. Each condition to put on is written `<condition .tres>: {"chance": 1.0, "duration": 2}`. Each is rolled on its own with `randf()`: it lands if the roll is below `chance` (1 always lands, 0.5 half the time, 0 never; left out, it always lands). `duration` is the number of the affected's turns the condition lasts, overriding the condition's own `duration_turns` (`null`, or left out, keeps the condition's own). It only changes `TURNS` conditions, so leave it `null` for an exertion that doesn't override, and for other kinds of condition (such as CONSTRICTED or UNALIVE).
 
 ### A new article
-1. Create a resource in `scripts/res/articles/consumables/edibles/` or `tools/` with the `articles.gd` script. Its `category` is `Edible` or `Tool`, and `quantity` is how many the party starts with. The file is named after its id without `art_`.
-2. Add it to `articles` in `scripts/res/party_inventory.tres` as `"Name": <the .tres>`. That one list is the inventory for the whole party.
+1. Create a resource in `scripts/res/articles/consumables/edibles/` or `tools/` with the `articles.gd` script. Its `category` is `Edible` or `Tool`. The file is named after its id without `art_`.
+2. Add it to `articles` in `scripts/res/party_inventory.tres` as `<the .tres>: quantity`, how many the party starts with. That one list is the inventory for the whole party. The starting quantity is applied once per run, so it doesn't undo what the party has used or picked up.
 3. Set what it does: `metric_changes` (`"WN"` / `"MT"` given to the target, plus `"WN_percent"` / `"MT_percent"` for a share of the target's max, such as `0.25`), `condition_add`, `condition_remove`, who it can go on (`targets_self`, `targets_ally`, `targets_enemy`) and whether it's `reusable` in a battle. Write a `description` (flavour) and an `effect` (what it does) for the description panel.
 4. To place it on the map, make a scene like `scenes/items/articles/hellshroom.tscn` (a sprite with an `Area2D`) whose script preloads the resource. It's picked up with `Z` while Æ is inside the `Area2D`.
 
@@ -243,7 +247,7 @@ Each resource has a string `id`, named by its kind:
 | Kind | `id` | Example |
 | --- | --- | --- |
 | Ally | `player_` + name | `player_ae`, `player_elizyka`, `player_kletzt`, `player_wilseffn` |
-| Enemy | `enemy_` + name | `enemy_anfugel` |
+| Enemy | `ene_` + name | `ene_anfugel` |
 | Condition | `con_` + name | `con_bracing` |
 | Exertion | `exe_` + name | `exe_inquire` (file `inquire.tres`) |
 | Article | `art_` + name | `art_hellshroom` (file `hellshroom.tres`) |
@@ -251,6 +255,16 @@ Each resource has a string `id`, named by its kind:
 Allies also have a numeric `index` (their place in the party), which is what the battle and pause menu use.
 
 ### A new condition
-Create a resource in `scripts/res/conditions/` with the `status_effect.gd` script. Give it an `id` starting with `con_` (such as `con_bracing`). Set its `duration_type`, plus `duration_turns` and `tick_timing` if it lasts a number of turns. Set `icon_pos` to `side`, `center` or `top`. Stat changes go in `flat_modifiers` (for example `"AGR": 3`) or `stat_multipliers` (for example the damage-over-time and VHM factors above), and flags and settings in `custom_properties` (such as `extra_turns`, see Extra turns). `removes_on_apply` lists conditions it takes off the same fighter when put on (Bracing removes Debile), and `applies_on_apply` lists conditions it puts on along with it, each lasting on its own (unlike `afflicts`, whose conditions are `LINKED` to it).
+Create a resource in `scripts/res/conditions/` with the `status_effect.gd` script. Give it an `id` starting with `con_` (such as `con_bracing`). Set its `duration_type`, plus `duration_turns` and `tick_timing` if it lasts a number of turns. Set `icon_pos` to `side`, `center` or `top`. Stat changes go in `flat_modifiers` (for example `"AGR": 3`) or `stat_multipliers` (for example the damage-over-time and VHM factors above), and flags and settings in `custom_properties` (such as `extra_turns`, see Extra turns).
+
+A condition can also act on others on the same fighter. Each of these is a list of condition files:
+
+| Field | Effect |
+| --- | --- |
+| `removes_on_apply` | Taken off when this one is put on (Bracing removes Debile). |
+| `applies_on_apply` | Put on along with this one, each lasting on its own. |
+| `applies_on_expire` | Put on when this one ends. |
+| `afflicts` | Put on along with this one and ending with it. Give them the `duration_type` `LINKED`. |
+| `prevents_conditions` | Can't be put on for as long as this one lasts (Conflagrant prevents Debile). A blocked condition shows no message. One that is already on stays, and Unalive can't be prevented. |
 
 For its look, give it an `icon`, or tick `is_icon_animated` and set `animated_icon` (a SpriteFrames; the first animation with frames plays). To swap the ally's portrait instead, tick `is_portrait` and fill `portrait_replace` with `{ally index: portrait}` for each ally.

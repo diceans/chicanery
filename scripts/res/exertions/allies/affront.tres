@@ -9,7 +9,9 @@ id = "exe_affront"
 descriptions = ["Roast someone and treat them like dregs.", "Inflicts the target either with Mortified or Wroth. Friendlies are unaffected."]
 category = "Mechanic"
 delivery_type = "Acoustic"
-metric_changes = {
+user_metric_changes = {
 "MT": 0
 }
 usage_limit = 9999999
+targets_ally = true
+targets_enemy = true

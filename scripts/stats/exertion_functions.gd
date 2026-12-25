@@ -25,7 +25,7 @@ static func sort_exertions(exertions_list: Dictionary, categories: Array = ALLY_
 
 # The MT an exertion costs. A negative price gives MT back.
 static func mt_price(exertion: Resource) -> int:
-	return int(exertion.metric_changes.get("MT", 0))
+	return int(exertion.user_metric_changes.get("MT", 0))
 
 # Shows an exertion's descriptions in a description panel: the first is the flavour text, the second is
 # what it does. Without an exertion, both labels are cleared.

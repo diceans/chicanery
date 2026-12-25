@@ -9,7 +9,7 @@ id = "exe_affright"
 descriptions = ["Come up to someone and make intense eye contact with them.", "Inflicts Mortified on the target for 1 turn."]
 category = "Mechanic"
 delivery_type = "Visual"
-metric_changes = {
+user_metric_changes = {
 "MT": 5
 }
 usage_limit = 9999999

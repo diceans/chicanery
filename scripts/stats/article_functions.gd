@@ -8,14 +8,28 @@ const CATEGORIES := ["Edible", "Tool"]
 
 # The party's shared inventory resource, edited in one place in the Godot Inspector.
 const PARTY_INVENTORY_PATH := "res://scripts/res/party_inventory.tres"
+# Tracks which article resources have already had their starting quantity applied this run, so using,
+# dropping, or picking up articles isn't overwritten the next time party_inventory() is called.
+static var _seeded_quantities: Dictionary = {}
 
 # The party's inventory: reads from PARTY_INVENTORY_PATH (falling back to merging the given allies'
 # articles_list if missing), listed once in alphabetical order, as name -> resource file.
+# Supports both {article Resource: int quantity} (current) and {String name: article Resource} (legacy).
 static func party_inventory(allies: Array = []) -> Dictionary:
 	var merged := {}
 	var master := ResourceLoader.load(PARTY_INVENTORY_PATH, "", ResourceLoader.CACHE_MODE_IGNORE) as PartyInventory
 	if master != null:
-		merged = master.articles.duplicate()
+		for key in master.articles:
+			var value: Variant = master.articles[key]
+			if key is Resource and (value is int or value is float):
+				var qty := maxi(0, int(value))
+				if not _seeded_quantities.has(key):
+					key.quantity = qty
+					key.disabled = qty <= 0
+					_seeded_quantities[key] = true
+				merged[key.name] = key
+			elif key is String and value is Resource:
+				merged[key] = value
 	else:
 		for ally_resource in allies:
 			merged.merge(ally_resource.articles_list)

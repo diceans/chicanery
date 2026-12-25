@@ -9,7 +9,7 @@ id = "exe_chaff"
 descriptions = ["Grab those gold horns.", "Every present fighter becomes Mortified. All party members gain a SAN boost."]
 category = "Mechanic"
 delivery_type = "Unavoidable"
-metric_changes = {
+user_metric_changes = {
 "MT": 0
 }
 usage_limit = 9999999

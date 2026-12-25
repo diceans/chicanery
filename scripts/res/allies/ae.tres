@@ -2,7 +2,6 @@
 
 [ext_resource type="Script" uid="uid://wu2p1mtt84wi" path="res://scripts/stats/base_ally.gd" id="1_h12ia"]
 [ext_resource type="Texture2D" uid="uid://q77krs3skau6" path="res://assets/characters/ae/AE.png" id="2_farnt"]
-[ext_resource type="Resource" uid="uid://b58bs2swspje" path="res://scripts/res/exertions/allies/counterstroke.tres" id="3_cjo3r"]
 [ext_resource type="Resource" uid="uid://b58jrwpqq2cys" path="res://scripts/res/exertions/allies/devolve.tres" id="4_r6782"]
 [ext_resource type="Resource" uid="uid://bdf8na7js5bi8" path="res://scripts/res/exertions/allies/disenthrall.tres" id="5_8lowo"]
 [ext_resource type="Resource" uid="uid://bpfhclrdd5rub" path="res://scripts/res/exertions/allies/exempt.tres" id="6_gptbw"]
@@ -51,7 +50,6 @@ VHM = 12.0
 ERL = 10.0
 actions = ["ASSAULT", "EXERT", "ARTICLE", "BRACE"]
 exertions_list = {
-"COUNTERSTROKE": ExtResource("3_cjo3r"),
 "DEVOLVE": ExtResource("4_r6782"),
 "DISENTHRALL": ExtResource("5_8lowo"),
 "EXEMPT": ExtResource("6_gptbw"),

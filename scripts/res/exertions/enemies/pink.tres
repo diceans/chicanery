@@ -1,6 +1,5 @@
 [gd_resource type="Resource" format=3 uid="uid://u6f3mqbtithx"]
 
-[ext_resource type="Resource" uid="uid://c1mwqxg6wye4p" path="res://scripts/res/conditions/debile.tres" id="1_0taaj"]
 [ext_resource type="Script" uid="uid://f5fintxjub3a" path="res://scripts/stats/exertions_enemies.gd" id="1_lxgwl"]
 
 [resource]
@@ -9,13 +8,7 @@ name = "PINK"
 id = "exe_pink"
 category = "Enemy"
 delivery_type = "Kinetic"
-metric_changes = {
+target_metric_changes = {
 "EM": 1.0
-}
-condition_add = {
-ExtResource("1_0taaj"): {
-"chance": 1.0,
-"duration": null
-}
 }
 usage_limit = 9999999

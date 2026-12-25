@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dc47brn8nouuq"
-path="res://.godot/imported/enemy_spritesheet.webp-3cbed0aabd074322b8f1389add44035a.ctex"
+path="res://.godot/imported/ene_spritesheet.webp-b33a84bdcd301b53fe99e0dccde1a95e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/characters/npc/enemies/enemy_spritesheet.webp"
-dest_files=["res://.godot/imported/enemy_spritesheet.webp-3cbed0aabd074322b8f1389add44035a.ctex"]
+source_file="res://assets/characters/npc/enemies/ene_spritesheet.webp"
+dest_files=["res://.godot/imported/ene_spritesheet.webp-b33a84bdcd301b53fe99e0dccde1a95e.ctex"]
 
 [params]
 

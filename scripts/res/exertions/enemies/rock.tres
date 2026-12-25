@@ -9,7 +9,7 @@ name = "ROCK"
 id = "exe_rock"
 category = "Enemy"
 delivery_type = "Unavoidable"
-condition_add = {
+target_condition_add = {
 ExtResource("1_const"): {
 "chance": 1.0,
 "duration": null

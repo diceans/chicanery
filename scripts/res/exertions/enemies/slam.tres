@@ -9,10 +9,10 @@ name = "SLAM"
 id = "exe_slam"
 category = "Enemy"
 delivery_type = "Kinetic"
-metric_changes = {
+target_metric_changes = {
 "EM": 1.5
 }
-condition_add = {
+target_condition_add = {
 ExtResource("1_5gff0"): {
 "chance": 1.0,
 "duration": null

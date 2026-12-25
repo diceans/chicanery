@@ -13,10 +13,10 @@ id = "exe_disenthrall"
 descriptions = ["Strip someone of both boons and banes.", "Remove positive and negative conditions from the target. Certain conditions are not affected."]
 category = "Imagery"
 delivery_type = "Unavoidable"
-metric_changes = {
+user_metric_changes = {
 "MT": 40
 }
-condition_remove = {
+target_condition_remove = {
 "CONFLAGRANT": ExtResource("1_k4ypv"),
 "CONSTRICTED": ExtResource("2_kr3ac"),
 "EMPOISONED": ExtResource("3_sexti"),

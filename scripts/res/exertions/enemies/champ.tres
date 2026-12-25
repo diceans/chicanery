@@ -1,0 +1,18 @@
+[gd_resource type="Resource" format=3 uid="uid://kqjvmlnirx00"]
+
+[ext_resource type="Script" uid="uid://f5fintxjub3a" path="res://scripts/stats/exertions_enemies.gd" id="1_lu2kq"]
+[ext_resource type="Resource" uid="uid://c8bcsj5qh0ea7" path="res://scripts/res/conditions/empoisoned.tres" id="2_lu2kq"]
+
+[resource]
+script = ExtResource("1_lu2kq")
+name = "CHAMP"
+id = "exe_champ"
+category = "Enemy"
+delivery_type = "Kinetic"
+target_metric_changes = {
+"EM": 1.0
+}
+target_condition_add = {
+ExtResource("2_lu2kq"): {}
+}
+usage_limit = 9999999

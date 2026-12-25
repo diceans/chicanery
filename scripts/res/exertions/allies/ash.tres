@@ -10,11 +10,13 @@ id = "exe_ash"
 descriptions = ["Send someone to Hell for a fraction of a second.", "Deals damage equal to x1.25 the user’s VHM and inflicts Conflagrant on the target."]
 category = "Imagery"
 delivery_type = "Unavoidable"
-metric_changes = {
-"EM": 1.25,
+user_metric_changes = {
 "MT": 30
 }
-condition_add = {
+target_metric_changes = {
+"EM": 1.25
+}
+target_condition_add = {
 ExtResource("1_gpkkv"): {
 "chance": 1.0,
 "duration": 2

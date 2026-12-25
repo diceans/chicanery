@@ -2,6 +2,7 @@
 
 [ext_resource type="Texture2D" uid="uid://bvgprfbtxsim8" path="res://assets/misc/conditions/con_conflagrant_icon.png" id="1_312kq"]
 [ext_resource type="Script" uid="uid://ccoh04a0ph3n6" path="res://scripts/stats/status_effect.gd" id="1_ntlr5"]
+[ext_resource type="Resource" uid="uid://c1mwqxg6wye4p" path="res://scripts/res/conditions/debile.tres" id="3_d7kt8"]
 
 [resource]
 script = ExtResource("1_ntlr5")
@@ -10,6 +11,7 @@ id = "con_conflagrant"
 icon = ExtResource("1_312kq")
 icon_pos = "side"
 duration_turns = 2
+prevents_conditions = Array[ExtResource("1_ntlr5")]([ExtResource("3_d7kt8")])
 stat_multipliers = {
 "extra_max_wn_factor": 0.1
 }

@@ -10,18 +10,19 @@ id = "exe_pulverise"
 descriptions = ["Ram into someone at 300 kph.", "Deals kinetic damage equal to 4x the user’s Vehemence to both the target and the user. Inflicts Constricted on the user for 1 turn."]
 category = "Imagery"
 delivery_type = "Kinetic"
-metric_changes = {
-"EM": 4.0,
+user_metric_changes = {
 "MT": 25
 }
-condition_add = {
+user_condition_add = {
 ExtResource("1_c1t3c"): {
 "chance": 1.0,
 "duration": null
 }
 }
+target_metric_changes = {
+"EM": 4.0
+}
 cooldown = 4
 usage_limit = 9999999
 targets_enemy = true
 hits_user = true
-conditions_on_user = true

@@ -9,12 +9,11 @@ name = "ENKINDLE"
 id = "exe_enkindle"
 category = "Enemy"
 delivery_type = "Unavoidable"
-metric_changes = {
+target_metric_changes = {
 "EM": 1.25
 }
-condition_add = {
+target_condition_add = {
 ExtResource("1_4pixk"): {
-"chance": 1.0,
 "duration": 2
 }
 }

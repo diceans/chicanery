@@ -3,21 +3,43 @@
 [ext_resource type="Resource" uid="uid://dgqmjcc3vgroe" path="res://scripts/res/articles/consumables/edibles/porse_milk.tres" id="1_hm7lx"]
 [ext_resource type="Resource" uid="uid://bseojvxwjw8vw" path="res://scripts/res/exertions/enemies/recalcitrate.tres" id="2_bx1xb"]
 [ext_resource type="Resource" uid="uid://bi54savpbosow" path="res://scripts/res/exertions/enemies/career.tres" id="3_bx1xb"]
+[ext_resource type="Script" uid="uid://d11gjjegde4cl" path="res://scripts/stats/exertions_allies.gd" id="3_n22f6"]
 [ext_resource type="Script" uid="uid://fmpfei7rq57s" path="res://scripts/stats/base_enemy.gd" id="3_wucqh"]
 [ext_resource type="Texture2D" uid="uid://dovkwfw17qqh4" path="res://assets/characters/npc/enemies/ene_uncivilised_porse.png" id="4_hm7lx"]
+[ext_resource type="Resource" uid="uid://c1epkld6gejej" path="res://scripts/res/conditions/conflagrant.tres" id="4_sc5cn"]
+
+[sub_resource type="Resource" id="Resource_isxmo"]
+script = ExtResource("3_n22f6")
+name = "CHAMP"
+id = "exe_champ"
+descriptions = ["", ""]
+category = "Imagery"
+delivery_type = "Kinetic"
+target_metric_changes = {
+"EM": 0.0
+}
+target_condition_add = {
+ExtResource("4_sc5cn"): {
+"chance": 1.0,
+"duration": 2
+}
+}
+usage_limit = 9999999
+targets_enemy = true
 
 [resource]
 script = ExtResource("3_wucqh")
 name = "Uncivilised Porse"
-id = "enemy_uncivilised_porse"
+id = "ene_uncivilised_porse"
 texture = ExtResource("4_hm7lx")
 WN = 100.0
-VHM = 25.0
-ERL = 15.0
+VHM = 30.0
+ERL = 10.0
 can_reposition = true
-exertions = ["RECALCITRATE", "CAREER"]
+exertions = ["CHAMP", "CHAMP", "CHAMP", "RECALCITRATE", "CAREER"]
 exertions_list = {
 "CAREER": ExtResource("3_bx1xb"),
+"CHAMP": SubResource("Resource_isxmo"),
 "RECALCITRATE": ExtResource("2_bx1xb")
 }
 droppings = {

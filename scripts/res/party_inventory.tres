@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="PartyInventory" format=3 uid="uid://bvo06bjjfbate"]
+[gd_resource type="Resource" script_class="PartyInventory" format=3 uid="uid://blcvws7lh0p4"]
 
 [ext_resource type="Script" uid="uid://d4e07327wwulw" path="res://scripts/stats/party_inventory.gd" id="1_script"]
 [ext_resource type="Resource" uid="uid://bswm0feiw8m0v" path="res://scripts/res/articles/consumables/edibles/banana.tres" id="art_1"]
@@ -31,30 +31,30 @@
 [resource]
 script = ExtResource("1_script")
 articles = {
-"Apple Of Paradise": ExtResource("art_1"),
-"Caulking Paste": ExtResource("art_2"),
-"Deaf Whistle": ExtResource("art_3"),
-"Decelsifier": ExtResource("art_4"),
-"Drake": ExtResource("art_5"),
-"Hellshroom": ExtResource("art_6"),
-"Hibiscus Flower": ExtResource("art_7"),
-"Instant Noodles": ExtResource("art_8"),
-"Klozeberry": ExtResource("art_9"),
-"Lemonade": ExtResource("art_10"),
-"Macefruit": ExtResource("art_11"),
-"Mead": ExtResource("art_12"),
-"Mouldy Bread": ExtResource("art_13"),
-"Mystery Plasticware": ExtResource("art_14"),
-"Nightmare Juice": ExtResource("art_15"),
-"Pasteroom": ExtResource("art_16"),
-"Pocket Seasoning": ExtResource("art_17"),
-"Pomegranate": ExtResource("art_18"),
-"Pomegrenade": ExtResource("art_19"),
-"Porse Milk": ExtResource("art_20"),
-"Prosy Prose Prose": ExtResource("art_21"),
-"Ramjet™ Energy Drink": ExtResource("art_22"),
-"Riceball": ExtResource("art_23"),
-"Scrambled Eggs": ExtResource("art_24"),
-"Velice": ExtResource("art_25"),
-"Weâux Tschiäss™": ExtResource("art_26")
+ExtResource("art_26"): 5,
+ExtResource("art_25"): 4,
+ExtResource("art_24"): 2,
+ExtResource("art_23"): 6,
+ExtResource("art_22"): 3,
+ExtResource("art_21"): 1,
+ExtResource("art_20"): 10,
+ExtResource("art_19"): 8,
+ExtResource("art_18"): 7,
+ExtResource("art_17"): 3,
+ExtResource("art_16"): 2,
+ExtResource("art_15"): 6,
+ExtResource("art_14"): 3,
+ExtResource("art_13"): 7,
+ExtResource("art_12"): 2,
+ExtResource("art_11"): 7,
+ExtResource("art_10"): 7,
+ExtResource("art_9"): 5,
+ExtResource("art_8"): 5,
+ExtResource("art_7"): 7,
+ExtResource("art_6"): 5,
+ExtResource("art_5"): 3,
+ExtResource("art_4"): 1,
+ExtResource("art_3"): 1,
+ExtResource("art_2"): 8,
+ExtResource("art_1"): 7
 }
