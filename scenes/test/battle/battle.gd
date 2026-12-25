@@ -122,6 +122,8 @@ var enemy_secondary_condition: StatusEffect = null
 var enemy_secondary_condition_turns_remaining: int = 0
 var enemy_condition_tracking: Dictionary = {}
 var enemy_secondary_condition_tracking: Dictionary = {}
+# Whether an enemy is making its moves right now (see _put_enemy_condition).
+var enemy_is_acting := false
 # The active enemy's ConditionIcon (main condition) and ConditionIcon2 (second condition). The icons keep the
 # spot and size they have in the editor.
 var enemy_condition_icons: Array[TextureRect] = []
@@ -1102,7 +1104,11 @@ func _apply_enemy_condition(condition_path: String, applier: Resource = null) ->
 		_apply_enemy_condition(extra.resource_path, applier)
 
 # Puts a condition in the active enemy's main slot (main = true) or second slot.
+# One it gets during its own turn (the Flying Saucer's ABDUCT puts CONSTRICTED on itself) is marked "fresh", so it
+# doesn't count down at the end of that turn (see _advance_enemy_condition_turn), the same as for an ally.
 func _put_enemy_condition(status_effect: StatusEffect, main: bool, tracking: Dictionary = {}) -> void:
+	if enemy_is_acting:
+		tracking["fresh"] = true
 	if main:
 		enemy_condition = status_effect
 		enemy_condition_turns_remaining = _starting_turns(status_effect)
@@ -1200,6 +1206,10 @@ func _show_enemy_condition_icons() -> void:
 func _enemy_has_condition_damage() -> bool:
 	return _active_enemy_conditions().any(func(status_effect: StatusEffect) -> bool: return _deals_condition_damage(status_effect))
 
+# Whether the active enemy is constricted, so it can't make a move (see enemy_turn).
+func _is_enemy_constricted() -> bool:
+	return _active_enemy_conditions().any(func(status_effect: StatusEffect) -> bool: return status_effect.custom_properties.has("is_constricted"))
+
 # Deals the active enemy's condition damage (CONFLAGRANT, EMPOISONED, ERODING), worked out the same way as
 # the allies' (see _condition_damage). Each of its conditions that deals damage does, one after the other.
 func _apply_enemy_condition_damage() -> void:
@@ -1209,13 +1219,18 @@ func _apply_enemy_condition_damage() -> void:
 		_apply_enemy_damage(_condition_damage(status_effect, enemy.WN, current_enemy_WN))
 
 # Counts the enemy's conditions down by one turn at the end of the enemy's turn. Only TURNS conditions count down.
+# One put on during this turn (marked "fresh") starts counting down on the enemy's next turn instead.
 func _advance_enemy_condition_turn() -> void:
 	var expired: Array[StatusEffect] = []
-	if enemy_condition != null and enemy_condition.duration_type == "TURNS":
+	var main_fresh: bool = enemy_condition_tracking.get("fresh", false)
+	var secondary_fresh: bool = enemy_secondary_condition_tracking.get("fresh", false)
+	enemy_condition_tracking.erase("fresh")
+	enemy_secondary_condition_tracking.erase("fresh")
+	if enemy_condition != null and enemy_condition.duration_type == "TURNS" and not main_fresh:
 		enemy_condition_turns_remaining = max(0, enemy_condition_turns_remaining - 1)
 		if enemy_condition_turns_remaining <= 0:
 			expired.append(enemy_condition)
-	if enemy_secondary_condition != null and enemy_secondary_condition.duration_type == "TURNS":
+	if enemy_secondary_condition != null and enemy_secondary_condition.duration_type == "TURNS" and not secondary_fresh:
 		enemy_secondary_condition_turns_remaining = max(0, enemy_secondary_condition_turns_remaining - 1)
 		if enemy_secondary_condition_turns_remaining <= 0:
 			expired.append(enemy_secondary_condition)
@@ -2230,9 +2245,10 @@ func enemy_turn(chosen_enemy: Dictionary = {}):
 		if active_enemy["defeated"]:
 			_next_turn()
 			return
-	# With every ally still in the fight abducted, there is nobody to attack, and the turn passes.
-	if _targetable_allies().is_empty():
-		display_text("%s finds no valid target." % enemy.name)
+	# A constricted enemy loses its turn, like a constricted ally. With every ally still in the fight abducted, there
+	# is nobody to attack, and the turn passes too.
+	if _is_enemy_constricted() or _targetable_allies().is_empty():
+		display_text(("%s misses the beat." if _is_enemy_constricted() else "%s finds no valid target.") % enemy.name)
 		await textbox_closed
 		_advance_enemy_condition_turn()
 		_advance_cooldowns(active_enemy)
@@ -2243,20 +2259,23 @@ func enemy_turn(chosen_enemy: Dictionary = {}):
 	# The enemy makes a move, and again while it has extra turns left (FLEET), the same way as an ally (see
 	# _end_ally_move). Its conditions and cooldowns count down only once, after its last move.
 	var enemy_moves_made := 0
+	enemy_is_acting = true
 	while true:
 		# The enemy attacks the standing ally with the highest AGR. Its resource_path identifies that ally so the
 		# exertion's conditions are applied to (or removed from) that ally's current_condition only, never the others'.
 		var attacked_ally: String = _highest_agr_ally()["resource"].resource_path
 		var battle_over: bool = await _enemy_attack(attacked_ally)
 		if battle_over:
+			enemy_is_acting = false
 			return
 		_select_enemy(next_enemy)
 		enemy_moves_made += 1
-		if active_enemy["defeated"] or _living_allies().is_empty() or _targetable_allies().is_empty() \
+		if active_enemy["defeated"] or _is_enemy_constricted() or _living_allies().is_empty() or _targetable_allies().is_empty() \
 				or enemy_moves_made > _enemy_extra_turns() or not _has_available_exertion(active_enemy):
 			break
 		display_text("%s moves again." % enemy.name)
 		await textbox_closed
+	enemy_is_acting = false
 	if not active_enemy["defeated"]:
 		_advance_enemy_condition_turn()
 		_advance_cooldowns(active_enemy)

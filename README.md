@@ -108,7 +108,7 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
   | --- | --- |
   | *Bracing* | The next Kinetic hit deals half damage. Ends on that hit or when the ally's next turn starts. Removes *Debile* when put on. |
   | *Countering* | Blocks the next Kinetic hit and strikes back for half the damage it would have dealt. Ends like Bracing. |
-  | *Constricted* | An ally loses its turns while it lasts: 1 turn by default. It can be put on enemies too (the Flying Saucer's ABDUCT puts it on the Saucer for 3 turns), but they don't lose their turns to it yet. |
+  | *Constricted* | The ally or enemy loses its turns while it lasts ("Flying Saucer misses the beat."): 1 turn by default. The Flying Saucer's ABDUCT puts it on the Saucer itself for 3, starting with its next turn. |
   | *Conflagrant* | Damage over time: 10% of max WN each turn, at least 8 and at most 25, for 2 turns. *Debile* can't be put on while it lasts. |
   | *Empoisoned* | Damage over time: 7.5% of max WN each turn, at least 5 and at most 17, for 6 turns. |
   | *Eroding* | Damage over time: 50% of current WN each turn, for 3 turns. VHM is also lowered by 15% while it lasts. |
