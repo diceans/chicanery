@@ -1,0 +1,24 @@
+[gd_resource type="Resource" format=3 uid="uid://c8naeylvihidq"]
+
+[ext_resource type="Resource" uid="uid://dxf84drjj5sfk" path="res://scripts/res/articles/consumables/edibles/weaux_tschiass.tres" id="1_8adu6"]
+[ext_resource type="Resource" uid="uid://b48ov7xwg3e56" path="res://scripts/res/exertions/enemies/placeholder/placeholder_1.tres" id="2_ah8ce"]
+[ext_resource type="Texture2D" uid="uid://301l234opv4w" path="res://assets/characters/npc/enemies/stinky.png" id="4_rfo76"]
+[ext_resource type="Script" uid="uid://fmpfei7rq57s" path="res://scripts/stats/base_enemy.gd" id="5_mjao3"]
+
+[resource]
+script = ExtResource("5_mjao3")
+name = "Placeholder Enemy 1"
+id = "ene_placeholder_enemy_1"
+texture = ExtResource("4_rfo76")
+WN = 65.0
+VHM = 10.0
+ERL = 10.0
+can_reposition = true
+exertions = ["PLACEHOLDER 1"]
+exertions_list = {
+"PLACEHOLDER 1": ExtResource("2_ah8ce")
+}
+droppings = {
+"DEBRIS": 1,
+ExtResource("1_8adu6"): 1
+}

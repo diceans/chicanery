@@ -1,0 +1,18 @@
+[gd_resource type="Resource" format=3 uid="uid://c55jleg7akmls"]
+
+[ext_resource type="Script" uid="uid://f5fintxjub3a" path="res://scripts/stats/exertions_enemies.gd" id="1_script"]
+[ext_resource type="Resource" uid="uid://c1mwqxg6wye4p" path="res://scripts/res/conditions/debile.tres" id="2_debile"]
+
+[resource]
+script = ExtResource("1_script")
+name = "PLACEHOLDER 2"
+id = "exe_placeholder_2"
+category = "Enemy"
+delivery_type = "Inoffensive"
+target_condition_add = {
+ExtResource("2_debile"): {
+"chance": 1.0,
+"duration": null
+}
+}
+usage_limit = 9999999

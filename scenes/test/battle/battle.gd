@@ -1256,7 +1256,7 @@ func _cycle_condition_names() -> void:
 		member["condition_name_index"] = (member["condition_name_index"] + 1) % names.size()
 		_show_condition_name(member)
 
-# Applies or clears a status effect on the ally whose resource file is ally_applied (such as
+# Applies a status effect on the ally whose resource file is ally_applied (such as
 # "res://scripts/res/allies/ae.tres"), while preserving its main condition. Bracing is kept as a
 # supplemental effect instead of replacing the active status, so states like CONFLAGRANT can coexist
 # with the defensive bracing modifier. exertion_target is the target of the exertion causing it, which an
@@ -1296,17 +1296,6 @@ func _apply_condition(condition_path: String, ally_applied: String, exertion_tar
 					continue
 				_apply_ally_condition(extra, ally_applied, exertion_target, applier)
 			return
-
-	# An exertion without conditions clears the main condition, except ones that deal damage over time
-	# (CONFLAGRANT, EMPOISONED, ERODING), BRACING and COUNTERING: BRACING and COUNTERING only end when a
-	# kinetic hit uses them up or at the start of the ally's next turn.
-	if condition_path.is_empty():
-		if condition != null and (_deals_condition_damage(condition) or _lasts_until_used(condition)):
-			check_condition()
-			return
-		_clear_ally_slot(true)
-		check_condition()
-		return
 
 	var new_condition := load(condition_path) as StatusEffect
 	if new_condition == null:
@@ -1454,10 +1443,6 @@ func _apply_expired_enemy_conditions(expired: Array[StatusEffect]) -> void:
 			if next_effect == null or next_effect.resource_path.is_empty() or _is_same_condition(next_effect, expired_effect):
 				continue
 			_apply_enemy_condition(next_effect.resource_path, enemy)
-
-# Whether a condition lasts until a kinetic hit uses it up or the affected's next turn starts: BRACING and COUNTERING.
-func _lasts_until_used(status_effect: StatusEffect) -> bool:
-	return status_effect.custom_properties.has("is_bracing") or status_effect.custom_properties.has("is_countering")
 
 # Puts a condition in the active ally's main slot (main = true) or second slot.
 func _put_ally_condition(status_effect: StatusEffect, main: bool, tracking: Dictionary = {}) -> void:
@@ -2558,10 +2543,6 @@ func _apply_exertion_conditions(exertion: Resource, user: Resource, attacked_all
 	var landed := _roll_condition_chances(target_add)
 
 	if user == enemy:
-		# An enemy exertion without conditions clears the ally's main condition (see _apply_condition). One whose
-		# conditions all missed their roll leaves the ally's conditions alone.
-		if target_add.is_empty() and user_add.is_empty():
-			_apply_condition("", attacked_ally)
 		for status_effect: StatusEffect in landed:
 			if _is_prevented_for(attacked_ally, status_effect):
 				continue

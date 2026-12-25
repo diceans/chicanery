@@ -113,7 +113,7 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
   | *Empoisoned* | Damage over time: a share of max WN each turn, at least 5 and at most 17. |
   | *Eroding* | Damage over time: 50% of current WN each turn. VHM is also lowered by 20% while it lasts. |
   | *Targeted* | Changes AGR to 3, so enemies go for this ally. |
-  | *Debile* | Put on by Elizyka's IRRADIATE. Kinetic hits on the fighter deal 1.5× damage (`pi_tDIM`). Ends when the fighter is damaged. |
+  | *Debile* | Put on by Elizyka's IRRADIATE (on its user too) or PLACEHOLDER 2. Kinetic hits on the fighter deal 1.5× damage (`pi_tDIM`). Ends when the fighter takes any damage, so the Kinetic hit that gets the 1.5× also ends it. |
   | *Fleet* | Put on the Uncivilised Porse by its own CAREER. One extra move per turn (`extra_turns`: 1) for the whole encounter. See Extra turns. |
   | *Abducted* | Put on by the Flying Saucer's ABDUCT. Every other condition is removed. Like Disengaged, the ally is out of the fight (it can't be targeted and its turns are skipped), but it counts down on those turns and lasts 2 of them. When it ends the ally is returned, and a 50/50 roll decides whether it comes back with a random condition from Abducted's `post_abduction_conditions`. |
   | *Disengaged* | Put on by the Uncivilised Porse's RECALCITRATE (a 50% chance, for 2 turns; no cooldown, so with *Fleet* it can be used on both moves) or the `\` dev key. Every other condition is removed and the ally keeps its WN, but it is out of the fight: it can't be targeted and its turns are skipped ("Klêtzt is disengaged."). It counts down on those skipped turns, 1 by default, and when it ends the ally rejoins the fight. Shows the ally's disengaged portrait. If every ally still standing is disengaged at once, the battle ends as a disengagement. |
@@ -123,7 +123,7 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
   - `extra_max_wn_factor`: a share of max WN. If its `custom_properties` has `min_max_edf` `[min, max]`, the damage is kept within that range.
   - `extra_current_wn_factor`: a share of current WN. At 30/50 WN, 0.5 deals 15.
 
-  Allies take the damage each time the condition counts down on their turn. Enemies take it at the start of their turn. Unlike other conditions, these aren't cleared by an exertion that has no conditions of its own.
+  Allies take the damage each time the condition counts down on their turn. Enemies take it at the start of their turn.
 
   **VHM debuff.** `extra_vhm_factor` (in `stat_multipliers`) lowers VHM once, as `VHM × (1 − factor)`, and restores it as `VHM ÷ (1 − factor)` when the condition ends or the battle does.
 
@@ -181,6 +181,15 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
 | `R` | Show/hide the dev key list | Anywhere |
 
 - **Test encounter (`Backspace`).** It fights the enemies listed in `scripts/res/test_encounter.tres` (a `TestEncounter` resource, up to 4); edit its `enemies` in the inspector to change them. It is reloaded each time, so changes apply without restarting. After a win or disengage, Æ returns to the exact tile it started from. It never removes a real overworld enemy.
+
+  It currently holds the three placeholder enemies (`scripts/res/enemies/placeholders/`), copies of the Dummy that each use one placeholder exertion (`scripts/res/exertions/enemies/placeholder/`), for testing how *Debile* and *Conflagrant* interact:
+
+  | Enemy | Exertion | Effect |
+  | --- | --- | --- |
+  | Placeholder Enemy 1 | PLACEHOLDER 1 | A Kinetic hit, with no condition |
+  | Placeholder Enemy 2 | PLACEHOLDER 2 | *Debile*, with no damage |
+  | Placeholder Enemy 3 | PLACEHOLDER 3 | A Kinetic hit and *Conflagrant* for 2 turns |
+
 - **Restoring WN.** Restoring an unalive ally's WN in combat brings it back into the fight.
 
 ## Project layout
@@ -227,7 +236,7 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
 4. Set what it does. Its effects are split by who gets them, the user or the target, and enemy exertions have the same fields (an enemy's target is the ally it attacks):
    - `user_metric_changes`: `MT`, `MT_percent`, `WN` and `WN_percent`. A positive number is a cost, and a negative one gives it back. Enemies have no MT, so only the WN ones count for them.
    - `target_metric_changes`: `EM` deals damage (see Damage). `WN`, `MT`, `WN_percent` and `MT_percent` change the target directly: here a positive number gives, and a negative one takes away.
-   - `user_condition_add` / `target_condition_add` and `user_condition_remove` / `target_condition_remove`: the conditions it puts on and takes off.
+   - `user_condition_add` / `target_condition_add` and `user_condition_remove` / `target_condition_remove`: the conditions it puts on and takes off. An enemy's conditions go on before its damage, and an ally's after. So an enemy exertion that puts on a condition with `remove_on_damage` (such as Debile) shouldn't deal damage too, or its own hit ends it.
 5. An ally exertion also has `targets_self`, `targets_ally` and `targets_enemy` (with none set, it only affects its user), `hits_user` (its damage also lands on the user) and `conditions_on_party` (its target conditions go to every ally still in the fight).
 6. Each condition to put on is written `<condition .tres>: {"chance": 1.0, "duration": 2}`. Each is rolled on its own with `randf()`: it lands if the roll is below `chance` (1 always lands, 0.5 half the time, 0 never; left out, it always lands). `duration` is the number of the affected's turns the condition lasts, overriding the condition's own `duration_turns` (`null`, or left out, keeps the condition's own). It only changes `TURNS` conditions, so leave it `null` for an exertion that doesn't override, and for other kinds of condition (such as CONSTRICTED or UNALIVE).
 
