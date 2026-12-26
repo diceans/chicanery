@@ -6,7 +6,7 @@
 script = ExtResource("1_ctsug")
 name = "AFFRONT"
 id = "exe_affront"
-descriptions = ["Roast someone and treat them like dregs.", "Inflicts the target either with Mortified or Wroth. Friendlies are unaffected."]
+description = "Inflicts the target either with Mortified or Wroth. Friendlies are unaffected."
 category = "Mechanic"
 delivery_type = "Acoustic"
 user_metric_changes = {

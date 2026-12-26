@@ -1,0 +1,9 @@
+[gd_resource type="Resource" format=3 uid="uid://caens2p3fnyu4"]
+
+[ext_resource type="Script" uid="uid://b324cbtxpt73f" path="res://scripts/stats/articles.gd" id="1_mojfi"]
+
+[resource]
+script = ExtResource("1_mojfi")
+name = "Debris"
+id = "art_debris"
+category = "Debris"

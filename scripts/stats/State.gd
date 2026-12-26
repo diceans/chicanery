@@ -27,9 +27,11 @@ var player_direction: Vector2 = Vector2.ZERO
 # The spawn point (a Marker2D's name) AE arrives at in the next scene, set by the door AE went through.
 # Empty means AE's default position in that scene.
 var next_spawn: StringName = &""
-# How much DEBRIS the party has: the "DEBRIS" droppings won in battle, shown in the pause menu's overview and
-# spent at the recycling room's machine.
-var debris: int = 0
+# The DEBRIS article. Its quantity is how much DEBRIS the party has: the "DEBRIS" droppings won in battle, listed in
+# the pause menu's articles and spent at the recycling room's machine. Held here so the count isn't unloaded.
+var debris_article: Resource = preload("uid://caens2p3fnyu4")
+# How many Kovres (money) the party has, shown in the pause menu's overview.
+var kovres: int = 0
 # The other named droppings Æ owns ({name: how many}), added to from each won battle's enemies' droppings.
 var droppings: Dictionary = {}
 # Articles picked up off the map ("scene path:node path" keys), so they stay gone when the scene reloads.

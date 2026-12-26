@@ -7,7 +7,7 @@
 script = ExtResource("1_absna")
 name = "IRRADIATE"
 id = "exe_irradiate"
-descriptions = ["Shower someone in a generous amount of ionising radiation.", "Inflicts Debile on the target after a delay of 2 turns, causing them to receive double the amount of incoming kinetic damage."]
+description = "Inflicts Debile on the target after a delay of 2 turns, causing them to receive double the amount of incoming kinetic damage."
 category = "Imagery"
 delivery_type = "Unavoidable"
 user_metric_changes = {

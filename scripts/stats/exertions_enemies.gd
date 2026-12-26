@@ -2,7 +2,7 @@ extends Resource
 
 @export var name: String
 @export var id: String
-@export var descriptions: Array = []
+@export var description: String
 @export var category: String
 @export var delivery_type: String
 @export_group("User Effects", "user_")

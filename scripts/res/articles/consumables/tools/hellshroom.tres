@@ -7,7 +7,6 @@
 script = ExtResource("1_jnoam")
 name = "Hellshroom"
 icon = ExtResource("1_2vs8p")
-description = "The Hellshroom dictates who survives."
 id = "art_hellshroom"
 category = "Tool"
 quantity = 5

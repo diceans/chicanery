@@ -6,7 +6,7 @@
 script = ExtResource("1_uesop")
 name = "MISTIFY"
 id = "exe_mistify"
-descriptions = ["Temporarily intercept someone’s vision.", "Inflicts Bisson on the target for 1 turn."]
+description = "Inflicts Bisson on the target for 1 turn."
 category = "Imagery"
 delivery_type = "Unavoidable"
 user_metric_changes = {

@@ -6,7 +6,7 @@
 script = ExtResource("1_enyns")
 name = "DEVOLVE"
 id = "exe_devolve"
-descriptions = ["Share your boons and banes with your adversaries.", "Inflicts both the user’s positive and negative conditions on all enemies. Certain conditions are not affected."]
+description = "Inflicts both the user’s positive and negative conditions on all enemies. Certain conditions are not affected."
 category = "Imagery"
 delivery_type = "Unavoidable"
 user_metric_changes = {

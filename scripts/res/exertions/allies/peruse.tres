@@ -6,7 +6,7 @@
 script = ExtResource("1_anyrx")
 name = "PERUSE"
 id = "exe_peruse"
-descriptions = ["Recall available information on any present fighter.", "Gather available information on any fighter in the battle. Only available if Elizyka is not Insane or Bisson."]
+description = "Gather available information on any fighter in the battle. Only available if Elizyka is not Insane or Bisson."
 category = "Mechanic"
 delivery_type = "Inoffensive"
 user_metric_changes = {

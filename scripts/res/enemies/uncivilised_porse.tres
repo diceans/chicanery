@@ -12,7 +12,6 @@
 script = ExtResource("3_n22f6")
 name = "CHAMP"
 id = "exe_champ"
-descriptions = ["", ""]
 category = "Imagery"
 delivery_type = "Kinetic"
 target_metric_changes = {

@@ -7,7 +7,7 @@
 script = ExtResource("2_c4tul")
 name = "ASH"
 id = "exe_ash"
-descriptions = ["Send someone to Hell for a fraction of a second.", "Deals damage equal to x1.25 the user’s VHM and inflicts Conflagrant on the target."]
+description = "Deals damage equal to x1.25 the user’s VHM and inflicts Conflagrant on the target."
 category = "Imagery"
 delivery_type = "Unavoidable"
 user_metric_changes = {

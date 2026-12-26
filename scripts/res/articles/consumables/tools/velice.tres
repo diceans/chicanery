@@ -5,7 +5,6 @@
 [resource]
 script = ExtResource("1_x1hcx")
 name = "Velice"
-description = "Take me out, hehe…"
 id = "art_velice"
 category = "Tool"
 targets_self = true

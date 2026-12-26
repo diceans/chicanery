@@ -6,7 +6,7 @@
 script = ExtResource("1_lgotb")
 name = "FINGER SALUTE"
 id = "exe_finger_salute"
-descriptions = ["Flash an exquisite gesture of friendship to someone.", "Flip another fighter off—they might be irritated."]
+description = "Flip another fighter off—they might be irritated."
 category = "Mechanic"
 delivery_type = "Visual"
 user_metric_changes = {

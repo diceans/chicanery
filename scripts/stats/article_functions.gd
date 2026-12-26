@@ -5,6 +5,9 @@ extends RefCounted
 
 # The category of each 2nd-level array made by sort_articles, in order: Edible articles, then Tools.
 const CATEGORIES := ["Edible", "Tool"]
+# Articles of this category (DEBRIS) only show in the pause menu, and can't be used from there or in battle: DEBRIS is
+# spent at the recycling machine.
+const DEBRIS_CATEGORY := "Debris"
 
 # The party's shared inventory resource, edited in one place in the Godot Inspector.
 const PARTY_INVENTORY_PATH := "uid://blcvws7lh0p4"
@@ -40,9 +43,14 @@ static func party_inventory(allies: Array = []) -> Dictionary:
 		inventory[article_name] = merged[article_name]
 	return inventory
 
+# Puts an article back to its starting quantity: the next party_inventory() applies it again.
+static func reset_quantity(article: Resource) -> void:
+	article.quantity = 0
+	_seeded_quantities.erase(article)
+
 # Turns an articles_list (or the party inventory) into a three-dimensional array, like sort_exertions: one
 # array per category, each holding a [name, quantity] pair for every article of that category, in the order
-# they are in the list.
+# they are in the list. DEBRIS is left out, since it can't be used in battle.
 # For example: [[["Drake", 3], ["Instant Noodles", 5], ...], [["Deaf Whistle", 8], ...]]
 static func sort_articles(articles_list: Dictionary) -> Array:
 	var sorted: Array = []
@@ -50,6 +58,8 @@ static func sort_articles(articles_list: Dictionary) -> Array:
 		sorted.append([])
 	for article_name in articles_list:
 		var article: Resource = articles_list[article_name]
+		if article.category == DEBRIS_CATEGORY:
+			continue
 		var index: int = CATEGORIES.find(article.category)
 		if index == -1:
 			push_error("%s has category \"%s\"; expected one of %s" % [article_name, article.category, CATEGORIES])
@@ -58,8 +68,6 @@ static func sort_articles(articles_list: Dictionary) -> Array:
 	return sorted
 
 # Shows an article in a description panel (the battle's DescriptionPanel or the pause menu's ArticleDescription):
-# its description (a flavour line) in the panel's FlavourText, and what it does (its effect) in its Description.
-# With no article, both are emptied.
-static func show_descriptions(panel: Node, article: Resource) -> void:
-	panel.get_node("FlavourText").text = article.description if article != null else ""
+# what it does (its effect) goes in the panel's Description. With no article, it is emptied.
+static func show_description(panel: Node, article: Resource) -> void:
 	panel.get_node("Description").text = article.effect if article != null else ""

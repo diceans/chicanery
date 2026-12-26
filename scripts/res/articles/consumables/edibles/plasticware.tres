@@ -5,7 +5,6 @@
 [resource]
 script = ExtResource("1_rnijh")
 name = "Mystery Plasticware"
-description = "Either you get a full stomach or you get to share with your next three generations explosive, corrosive, and pervasive diarrhea at dawn every Monday—doubling the effects for each generation!"
 id = "art_plasticware"
 category = "Edible"
 quantity = 3

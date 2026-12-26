@@ -5,7 +5,6 @@
 [resource]
 script = ExtResource("1_lkhkx")
 name = "Apple Of Paradise"
-description = "Twelve million bananas merged to become one."
 effect = "The user has a 1 percent chance to survive ingesting this fruit."
 id = "art_banana"
 category = "Edible"

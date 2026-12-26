@@ -10,7 +10,7 @@
 script = ExtResource("1_tcaib")
 name = "DISENTHRALL"
 id = "exe_disenthrall"
-descriptions = ["Strip someone of both boons and banes.", "Remove positive and negative conditions from the target. Certain conditions are not affected."]
+description = "Remove positive and negative conditions from the target. Certain conditions are not affected."
 category = "Imagery"
 delivery_type = "Unavoidable"
 user_metric_changes = {

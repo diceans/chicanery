@@ -5,11 +5,11 @@
 [resource]
 script = ExtResource("1_swld6")
 name = "Deaf Whistle"
-description = "Acoustic impairment, right at your hands."
 effect = "Inflicts Surd on everyone for 3 turns."
 id = "art_whistle"
 category = "Tool"
 reusable = true
+targets_all_in_group = true
 targets_self = true
 targets_ally = true
 targets_enemy = true

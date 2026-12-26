@@ -2,7 +2,7 @@ extends Resource
 
 @export var name: String
 @export var id: String
-@export var descriptions: Array = []
+@export var description: String
 @export var category: String
 @export var delivery_type: String
 @export_group("User Effects", "user_")
@@ -35,3 +35,4 @@ extends Resource
 @export var conditions_on_party: bool = false
 # A dialogue in the combat dialogue before the exertion takes effect.
 @export var dialogue: Dictionary
+@export var animation: SpriteFrames

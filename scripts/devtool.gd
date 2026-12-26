@@ -35,6 +35,7 @@ const BATTLE_SCENE := "res://scenes/test/battle/battle.tscn"
 const HOME_1_SCENE := "res://scenes/test/act1/test_scene_player_house_first_floor.tscn"
 const RECEPTIUM_SCENE := "res://scenes/test/act1/test_scene_player_house_outside.tscn"
 
+const Articles := preload("res://scripts/stats/article_functions.gd")
 # Resource holding the enemies the test encounter (Backspace) fights (up to 4). Editable in the Godot Inspector.
 const TEST_ENCOUNTER_PATH := "uid://dk4awlk0phcp3"
 const TEST_ENCOUNTER_ID := &"devtool_test_encounter"
@@ -219,13 +220,15 @@ func _main_scene_path() -> String:
 		return HOME_1_SCENE
 	return main_scene
 
-# Copies the starting value of every variable in State.gd back into State, from a fresh copy of the script.
+# Copies the starting value of every variable in State.gd back into State, from a fresh copy of the script. The
+# DEBRIS is kept in its article instead, so that goes back to its starting quantity.
 func _reset_state() -> void:
 	var fresh: Node = State.get_script().new()
 	for property in fresh.get_property_list():
 		if property["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE:
 			State.set(property["name"], fresh.get(property["name"]))
 	fresh.free()
+	Articles.reset_quantity(State.debris_article)
 
 # Puts an ally's stats back to the values in its .tres file, read from disk rather than from the loaded copy.
 func _reset_ally(ally_resource: Resource) -> void:

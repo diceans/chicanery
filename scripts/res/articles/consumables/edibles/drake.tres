@@ -6,7 +6,6 @@
 [resource]
 script = ExtResource("1_dxhbf")
 name = "Drake"
-description = "A dead mandrake is without its human side."
 effect = "Restores 40 Wholeness and 40 Mentality and inflicts Empoisoned."
 id = "art_drake"
 category = "Edible"

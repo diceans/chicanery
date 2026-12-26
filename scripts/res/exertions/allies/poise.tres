@@ -6,7 +6,7 @@
 script = ExtResource("1_xkgfv")
 name = "POISE"
 id = "exe_poise"
-descriptions = ["Wind down so you don’t blow your brains up.", "Reduces Pressure by 30."]
+description = "Reduces Pressure by 30."
 category = "Mechanic"
 delivery_type = "Inoffensive"
 user_metric_changes = {

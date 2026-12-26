@@ -9,7 +9,7 @@
 script = ExtResource("1_lkeer")
 name = "JEST"
 id = "exe_jest"
-descriptions = ["Utter a series of words to an ally to lift the mood.", "There is a 50% chance that the user and the target both become Mortified. The user and the target also receive a Sanity increase."]
+description = "There is a 50% chance that the user and the target both become Mortified. The user and the target also receive a Sanity increase."
 category = "Mechanic"
 delivery_type = "Acoustic"
 user_metric_changes = {

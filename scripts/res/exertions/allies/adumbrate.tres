@@ -6,7 +6,7 @@
 script = ExtResource("1_owfou")
 name = "ADUMBRATE"
 id = "exe_adumbrate"
-descriptions = ["Cause someone to hallucinate for a while.", "Inflicts the target with Benighted for 2 turns."]
+description = "Inflicts the target with Benighted for 2 turns."
 category = "Imagery"
 delivery_type = "Unavoidable"
 user_metric_changes = {

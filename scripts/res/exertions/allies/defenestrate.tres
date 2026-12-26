@@ -7,7 +7,7 @@
 script = ExtResource("1_ecevv")
 name = "DEFENESTRATE"
 id = "exe_defenestrate"
-descriptions = ["Summon a fully functional window, then launch someone through it at Mach π.", "Deals damage equal to the user’s Vehemence to the target, inflicting Constricted on both the user and the target for 1 turn. Only works on those who know of windows."]
+description = "Deals damage equal to the user’s Vehemence to the target, inflicting Constricted on both the user and the target for 1 turn. Only works on those who know of windows."
 category = "Imagery"
 delivery_type = "Kinetic"
 user_metric_changes = {

@@ -7,7 +7,7 @@
 script = ExtResource("2_ccbgl")
 name = "FOREDOOM"
 id = "exe_foredoom"
-descriptions = ["My life is mine to take.", "End your lives and return to Limbo."]
+description = "End your lives and return to Limbo."
 category = "Standard"
 delivery_type = "Unavoidable"
 target_condition_add = {

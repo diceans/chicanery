@@ -6,9 +6,9 @@
 script = ExtResource("1_bgcey")
 name = "FORBEAR"
 id = "exe_forbear"
-descriptions = ["Stand by and commit to nothing.", "For Æ and Klêtzt: Skip the current turn.
+description = "For Æ and Klêtzt: Skip the current turn.
 For Elizyka: Skip the current turn and gain 25 Drive.
-For Wilseffn: Skip the current turn and gain 25 Stamina."]
+For Wilseffn: Skip the current turn and gain 25 Stamina."
 category = "Standard"
 delivery_type = "Inoffensive"
 user_metric_changes = {

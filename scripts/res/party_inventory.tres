@@ -27,34 +27,36 @@
 [ext_resource type="Resource" uid="uid://g873vcjmjfqy" path="res://scripts/res/articles/consumables/edibles/scrambled_eggs.tres" id="art_24"]
 [ext_resource type="Resource" uid="uid://dn7aeanm877bq" path="res://scripts/res/articles/consumables/tools/velice.tres" id="art_25"]
 [ext_resource type="Resource" uid="uid://dxf84drjj5sfk" path="res://scripts/res/articles/consumables/edibles/weaux_tschiass.tres" id="art_26"]
+[ext_resource type="Resource" uid="uid://caens2p3fnyu4" path="res://scripts/res/articles/debris.tres" id="art_27"]
 
 [resource]
 script = ExtResource("1_script")
 articles = {
-ExtResource("art_26"): 5,
-ExtResource("art_25"): 4,
-ExtResource("art_24"): 2,
-ExtResource("art_23"): 6,
-ExtResource("art_22"): 3,
-ExtResource("art_21"): 1,
-ExtResource("art_20"): 10,
-ExtResource("art_19"): 8,
-ExtResource("art_18"): 7,
-ExtResource("art_17"): 3,
-ExtResource("art_16"): 2,
-ExtResource("art_15"): 6,
-ExtResource("art_14"): 3,
-ExtResource("art_13"): 7,
-ExtResource("art_12"): 2,
-ExtResource("art_11"): 7,
-ExtResource("art_10"): 7,
-ExtResource("art_9"): 5,
-ExtResource("art_8"): 5,
-ExtResource("art_7"): 7,
-ExtResource("art_6"): 5,
-ExtResource("art_5"): 3,
-ExtResource("art_4"): 1,
-ExtResource("art_3"): 1,
+ExtResource("art_1"): 7,
 ExtResource("art_2"): 8,
-ExtResource("art_1"): 7
+ExtResource("art_3"): 1,
+ExtResource("art_4"): 1,
+ExtResource("art_5"): 3,
+ExtResource("art_6"): 5,
+ExtResource("art_7"): 7,
+ExtResource("art_8"): 5,
+ExtResource("art_9"): 5,
+ExtResource("art_10"): 7,
+ExtResource("art_11"): 7,
+ExtResource("art_12"): 2,
+ExtResource("art_13"): 7,
+ExtResource("art_14"): 3,
+ExtResource("art_15"): 6,
+ExtResource("art_16"): 2,
+ExtResource("art_17"): 3,
+ExtResource("art_18"): 7,
+ExtResource("art_19"): 8,
+ExtResource("art_20"): 10,
+ExtResource("art_21"): 1,
+ExtResource("art_22"): 3,
+ExtResource("art_23"): 6,
+ExtResource("art_24"): 2,
+ExtResource("art_25"): 4,
+ExtResource("art_26"): 5,
+ExtResource("art_27"): 0
 }

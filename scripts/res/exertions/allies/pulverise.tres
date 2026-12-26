@@ -7,7 +7,7 @@
 script = ExtResource("2_yxlof")
 name = "PULVERISE"
 id = "exe_pulverise"
-descriptions = ["Ram into someone at 300 kph.", "Deals kinetic damage equal to 4x the user’s Vehemence to both the target and the user. Inflicts Constricted on the user for 1 turn."]
+description = "Deals kinetic damage equal to 4x the user’s Vehemence to both the target and the user. Inflicts Constricted on the user for 1 turn."
 category = "Imagery"
 delivery_type = "Kinetic"
 user_metric_changes = {

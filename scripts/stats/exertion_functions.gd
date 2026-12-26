@@ -1,7 +1,7 @@
 extends RefCounted
 
 # Exertion functions shared by the battle scene and the pause menu. Both preload this script, so an
-# exertion's panel, MT price and descriptions always come from its resource file.
+# exertion's panel, MT price and description always come from its resource file.
 
 # The category of each 2nd-level array made by sort_exertions, in order.
 const ALLY_CATEGORIES := ["Standard", "Mechanic", "Imagery"]
@@ -27,9 +27,6 @@ static func sort_exertions(exertions_list: Dictionary, categories: Array = ALLY_
 static func mt_price(exertion: Resource) -> int:
 	return int(exertion.user_metric_changes.get("MT", 0))
 
-# Shows an exertion's descriptions in a description panel: the first is the flavour text, the second is
-# what it does. Without an exertion, both labels are cleared.
-static func show_descriptions(panel: Node, exertion: Resource) -> void:
-	var descriptions: Array = exertion.descriptions if exertion != null else []
-	panel.get_node("FlavourText").text = descriptions[0] if descriptions.size() > 0 else ""
-	panel.get_node("Description").text = descriptions[1] if descriptions.size() > 1 else ""
+# Shows an exertion's description (what it does) in a description panel. Without an exertion, it is emptied.
+static func show_description(panel: Node, exertion: Resource) -> void:
+	panel.get_node("Description").text = exertion.description if exertion != null else ""

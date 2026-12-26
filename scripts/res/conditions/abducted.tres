@@ -7,6 +7,22 @@
 [ext_resource type="Resource" uid="uid://kib6xx2wcf41" path="res://scripts/res/conditions/eroding.tres" id="5_post"]
 [ext_resource type="Resource" uid="uid://bejyanef3f8hh" path="res://scripts/res/conditions/constricted.tres" id="6_post"]
 [ext_resource type="Resource" uid="uid://c1mwqxg6wye4p" path="res://scripts/res/conditions/debile.tres" id="6_wag3c"]
+[ext_resource type="Resource" uid="uid://d0pycvvgsfwk1" path="res://scripts/res/conditions/bracing.tres" id="8_c06cg"]
+[ext_resource type="Resource" uid="uid://dju8x5nf8rom3" path="res://scripts/res/conditions/countering.tres" id="9_obcnm"]
+[ext_resource type="Texture2D" uid="uid://cjxo1rditsrbg" path="res://assets/misc/conditions/con_exempted.png" id="10_c06cg"]
+[ext_resource type="Resource" uid="uid://vmgjpr7fheks" path="res://scripts/res/conditions/targeted.tres" id="11_agj4d"]
+
+[sub_resource type="Resource" id="Resource_obcnm"]
+script = ExtResource("1_fqlsi")
+effect_name = "EXEMPTED"
+id = "con_exempted"
+icon = ExtResource("10_c06cg")
+icon_pos = "side"
+duration_turns = 3
+prevents_conditions = Array[ExtResource("1_fqlsi")]([ExtResource("3_post"), ExtResource("6_wag3c"), ExtResource("4_post"), ExtResource("5_post")])
+custom_properties = {
+"is_constricted": false
+}
 
 [resource]
 script = ExtResource("1_fqlsi")
@@ -17,12 +33,12 @@ icon_pos = "side"
 duration_turns = 4
 tick_timing = "TURN_START"
 remove_on_applier_unalive = true
-removes_on_apply = Array[ExtResource("1_fqlsi")]([null])
+removes_on_apply = Array[ExtResource("1_fqlsi")]([ExtResource("8_c06cg"), ExtResource("3_post"), ExtResource("6_post"), ExtResource("9_obcnm"), ExtResource("6_wag3c"), ExtResource("4_post"), ExtResource("5_post"), SubResource("Resource_obcnm"), ExtResource("11_agj4d")])
 flat_modifiers = {
 "AGR": 1
 }
 custom_properties = {
 "is_abducted": false,
-"post_abduction_conditions": [ExtResource("3_post"), ExtResource("4_post"), ExtResource("5_post"), ExtResource("6_post"), ExtResource("6_wag3c")]
+"post_abduction_conditions": [ExtResource("3_post"), ExtResource("6_post"), ExtResource("6_wag3c"), ExtResource("4_post"), ExtResource("5_post")]
 }
 metadata/_custom_type_script = "uid://ccoh04a0ph3n6"

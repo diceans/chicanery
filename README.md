@@ -4,7 +4,7 @@
 
 A 2D top-down RPG prototype built with **Godot 4.7** (Forward Plus renderer). The player character **Æ** walks a tile grid, bumps into enemies to start turn-based battles, and fights alongside a party of up to four allies.
 
-> Status: early prototype. Scenes under `scenes/test/` are test content, and articles can be picked in battle but don't do anything yet.
+> Status: early prototype. Scenes under `scenes/test/` are test content.
 
 ## Getting started
 
@@ -75,21 +75,25 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
   - After each enemy's turn, they are spread at random over the empty slots and the slots they are in, so each may move to an empty slot, swap with another, or stay.
   - After an enemy dies, each moves to a random empty slot (one where no living enemy is).
 
+  A constricted enemy stays where it is.
+
   Only the slots the battle uses count (a 1–2 enemy battle uses the first 3).
 - **Damage.** `DO = (VHM + EB) × EM × pi_ACM × DV`, where DV is a random 0.95–1.05. A Kinetic hit on a fighter with *Debile* is multiplied by its `pi_tDIM` (1.5).
 - **Ally actions**
   - **ASSAULT**: pick an enemy and hit it with a basic attack.
   - **EXERT**: opens the exertion panel, with columns for **Standard**, **Mechanics** and **Imageries**.
     - Exertions cost **MT** (a negative price gives MT back) and can have cooldowns and usage limits. A `WN` in `user_metric_changes` works the same way: it is taken from the user, and a negative one gives WN back.
-    - Their descriptions show in the description panel.
+    - The highlighted one's `description` (what it does) shows in the description panel.
+    - **Animation.** An exertion or article with an `animation` (a SpriteFrames) plays it right after the "decides to" / "used" message closes, before any dialogue or effect. It plays once, as large as fits the screen, even if it is set to loop.
     - The Mechanics and Imageries lists scroll.
     - **FOREDOOM** kills the whole party, whoever uses it (its `conditions_on_party` gives its UNALIVE to every ally still in the fight), so the battle is lost.
     - **Dialogue.** An exertion's `dialogue` plays in the combat dialogue before it takes effect, one line at a time, with only the speaking ally's panel shown (found by their `index`). It is a dict of conversations, each in the same `{ {name: portrait}: message }` format as Elizyka's spawnpoint conversations (repeated speakers get trailing spaces on their name to keep the keys apart).
       - **INQUIRE** targets an enemy and plays the conversation keyed by that enemy's resource (Anfugel, Lignolus, the Flying Saucer). An enemy with none gets no dialogue.
       - **JEST** needs no target and plays one of its 10 jokes (keys 0–9) at random.
-  - **ARTICLE**: opens the article panel, with columns for **Edible** and **Tools** (both scroll). Each article shows its quantity; its `description` and `effect` show in the description panel's two labels.
+  - **ARTICLE**: opens the article panel, with columns for **Edible** and **Tools** (both scroll). Each article shows its quantity; the highlighted one's `effect` (what it does) shows in the description panel.
     - **Shared inventory.** The party has one inventory, the same for every member: every article in `scripts/res/party_inventory.tres` (a `PartyInventory` resource, edited in the Inspector as article → starting quantity), listed once (`party_inventory` in `article_functions.gd`; if that file is missing, the allies' `articles_list`s are merged instead), sorted by type into Edible and Tools and alphabetically within each. `favoured_by` doesn't decide who has an article; it's kept for later, for extra gains when an ally who favours an article uses it.
     - **Targets.** An article goes on its user (`targets_self`), another ally (`targets_ally`) and/or an enemy (`targets_enemy`). One that only targets its user is used straight away. Otherwise an arrow picks the target: over an enemy, or in the top right corner of an ally's panel, with the target's name in the name panel. With `targets_enemy` the arrow starts at the first enemy; `Left` / `Right` go through the enemies, then the allies (both by index), wrapping around. Abducted, unalive and disengaged allies can't be picked.
+    - **Whole groups.** An article with `targets_all_in_group` skips the picking and goes on everyone it can target at once: every enemy (`targets_enemy`), every other ally (`targets_ally`), its user too only if `targets_self` is also set, or any mix of these. It still uses up just 1. The Deaf Whistle does this to everyone in the battle.
     - **Effects.** An article's `metric_changes` `WN` and `MT` are given to the target (up to its max). Then `condition_remove` takes conditions off the target and `condition_add` puts them on. Enemies only take the WN part.
     - **Using them up.** A `reusable` article keeps its `quantity` when used; one that isn't loses 1 per use. At 0 an article is `disabled` and can't be used ("There is no Drake left"), and its row is dimmed, until the party gets more of it.
   - **BRACE**: applies *Bracing*.
@@ -108,12 +112,13 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
   | --- | --- |
   | *Bracing* | The next Kinetic hit deals half damage. Ends on that hit or when the ally's next turn starts. Removes *Debile* when put on. |
   | *Countering* | Blocks the next Kinetic hit and strikes back for half the damage it would have dealt. Ends like Bracing. |
-  | *Constricted* | The ally or enemy loses its turns while it lasts ("Flying Saucer misses the beat."): 1 turn by default. The Flying Saucer's ABDUCT puts it on the Saucer itself for 3, starting with its next turn. |
-  | *Conflagrant* | Damage over time: 10% of max WN each turn, at least 8 and at most 25, for 2 turns. *Debile* can't be put on while it lasts. |
+  | *Constricted* | The ally or enemy loses its turns while it lasts ("Flying Saucer misses the beat."): 1 turn by default. The Flying Saucer's ABDUCT puts it on the Saucer itself for 4, starting with its next turn. An enemy can't change slots while it lasts either. |
+  | *Conflagrant* | Damage over time: 10% of max WN each turn, at least 8 and at most 25, for 2 turns. |
   | *Empoisoned* | Damage over time: 7.5% of max WN each turn, at least 5 and at most 17, for 6 turns. |
   | *Eroding* | Damage over time: 50% of current WN each turn, for 3 turns. VHM is also lowered by 15% while it lasts. |
   | *Targeted* | Changes AGR to 3, so enemies go for this ally. Lasts until everyone still in the battle has had a turn since it was applied. |
   | *Debile* | Put on by Elizyka's IRRADIATE (on its user too) or PLACEHOLDER 2. Kinetic hits on the fighter deal 1.5× damage (`pi_tDIM`). Ends when the fighter takes any damage, so the Kinetic hit that gets the 1.5× also ends it. |
+  | *Exempted* | Put on by EXEMPT, which can go on its user, another ally or an enemy. *Conflagrant*, *Debile*, *Empoisoned* and *Eroding* can't be put on while it lasts (3 turns); ones already there stay. |
   | *Fleet* | Put on the Uncivilised Porse by its own CAREER. One extra move per turn (`extra_turns`: 1) for the whole encounter. See Extra turns. |
   | *Abducted* | Put on by the Flying Saucer's ABDUCT. Every other condition is removed. Like Disengaged, the ally is out of the fight (it can't be targeted and its turns are skipped), and it counts down at the start of those turns. It lasts 4 of them: the ally misses 3, then is returned at the start of the 4th, and a 50/50 roll decides whether it comes back with a random condition from Abducted's `post_abduction_conditions` (*Conflagrant*, *Empoisoned*, *Eroding*, *Constricted* or *Debile*). |
   | *Disengaged* | Put on by the Uncivilised Porse's RECALCITRATE (a 50% chance, for 2 turns; no cooldown, so with *Fleet* it can be used on both moves) or the `\` dev key. Every other condition is removed and the ally keeps its WN, but it is out of the fight: it can't be targeted and its turns are skipped ("Klêtzt is disengaged."). It counts down on those skipped turns, 1 by default, and when it ends the ally rejoins the fight. Shows the ally's disengaged portrait. If every ally still standing is disengaged at once, the battle ends as a disengagement. |
@@ -137,15 +142,16 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
   | Disengage (everyone left standing is disengaged) | Disengaged allies keep their WN. Unalive allies come back with 1 WN. |
 
   **Droppings.** A defeated enemy just fades out, with no message. Once every enemy is down, all their `droppings` are added up and shown in the **reward box**, one row per dropping type, with how many this encounter dropped, credited to a random member of the party: "Klêtzt seized 3 DEBRIS." A dropping key is either:
-  - a name: `"DEBRIS"` is counted in the global `State.debris` (an int), and any other name in `State.droppings`, or
+  - a name: `"DEBRIS"` adds to the DEBRIS article's quantity (`State.debris_article`, `scripts/res/articles/debris.tres`), and any other name is counted in `State.droppings`, or
   - an article resource, which adds to that article's `quantity` (the count the article panels show). Its row uses the article's name.
 
   The reward box sits where the text box does. Its height fits the rows: each row is a copy of its `IndividualMessages` panel, stacked below the last, with the same gap above the first row and below the last. It only closes with `Z` or `Enter`. Losing or disengaging gives no droppings.
 
 ## Pause menu (`scenes/test/pause_menu/`)
 
-- **Debris.** The overview's `Currency` label shows how much DEBRIS the party has (`State.debris`), as "8 DEBRIS". It is read again each time the menu opens.
-- **Articles.** The article panel lists the party's shared inventory (the same one the battle uses), edibles and tools together, alphabetically, with their quantities. Articles with none left aren't listed. Using one lowers its quantity, which the battle's article panel shares. The `ArticleDescription` panel shows the highlighted article the same way the battle's description panel does: its `description` in `FlavourText` (grey italics) and its `effect` in `Description` (`Articles.show_descriptions`, used by both).
+- **Kovres.** The overview's `Currency` label shows how many Kovres (money) the party has (`State.kovres`), shortened from a thousand up: "950 Kovres", "1.12M Kovres". It is read again each time the menu opens. Nothing gives or takes Kovres yet, so it starts at 0.
+- **Debris.** DEBRIS is an article (`scripts/res/articles/debris.tres`, category `Debris`), so the article panel lists it (as "Debris") with the others while the party has any. It can't be used from there and isn't listed in battle: it is only spent at the recycling machine.
+- **Articles.** The article panel lists the party's shared inventory (the same one the battle uses), edibles, tools and DEBRIS together, alphabetically, with their quantities. Articles with none left aren't listed. Using one lowers its quantity, which the battle's article panel shares. The `ArticleDescription` panel shows the highlighted article the same way the battle's description panel does: its `effect` in `Description` (`Articles.show_description`, used by both).
 - **Exertions and Equippables.** Both work in two steps: first pick a category (an exertion type, or the Arm/Excessory slot), then a row from its list (exertions, or the equippables). The first category is highlighted as soon as the menu opens, and going back returns to the categories.
   - Exertions: the hovered type has a see-through white background, and pressing Z/Enter turns its text yellow. The hovered exertion gets the same white background.
   - Equippables: the hovered slot (Arm, Excessory) has a see-through white background, like the exertion types, and pressing Z/Enter turns its text yellow; it stays yellow while you browse its equippables. The hovered equippable has yellow text.
@@ -182,7 +188,7 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
 
 - **Test encounter (`Backspace`).** It fights the enemies listed in `scripts/res/test_encounter.tres` (a `TestEncounter` resource, up to 4); edit its `enemies` in the inspector to change them. It is reloaded each time, so changes apply without restarting. After a win or disengage, Æ returns to the exact tile it started from. It never removes a real overworld enemy.
 
-  It currently holds the three placeholder enemies (`scripts/res/enemies/placeholders/`), copies of the Dummy that each use one placeholder exertion (`scripts/res/exertions/enemies/placeholder/`), for testing how *Debile* and *Conflagrant* interact:
+  It currently holds three Flying Saucers. There are also three placeholder enemies to put in it (`scripts/res/enemies/placeholders/`), copies of the Dummy that each use one placeholder exertion (`scripts/res/exertions/enemies/placeholder/`), for testing how *Debile* and *Conflagrant* interact:
 
   | Enemy | Exertion | Effect |
   | --- | --- | --- |
@@ -237,13 +243,13 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
    - `user_metric_changes`: `MT`, `MT_percent`, `WN` and `WN_percent`. A positive number is a cost, and a negative one gives it back. Enemies have no MT, so only the WN ones count for them.
    - `target_metric_changes`: `EM` deals damage (see Damage). `WN`, `MT`, `WN_percent` and `MT_percent` change the target directly: here a positive number gives, and a negative one takes away.
    - `user_condition_add` / `target_condition_add` and `user_condition_remove` / `target_condition_remove`: the conditions it puts on and takes off. An enemy's conditions go on before its damage, and an ally's after. So an enemy exertion that puts on a condition with `remove_on_damage` (such as Debile) shouldn't deal damage too, or its own hit ends it.
-5. An ally exertion also has `targets_self`, `targets_ally` and `targets_enemy` (with none set, it only affects its user), `hits_user` (its damage also lands on the user) and `conditions_on_party` (its target conditions go to every ally still in the fight).
+5. An ally exertion also has `targets_self`, `targets_ally` and `targets_enemy` (with none set, it only affects its user), `hits_user` (its damage also lands on the user) and `conditions_on_party` (its target conditions go to every ally still in the fight). Its `animation` (a SpriteFrames) is optional and plays before its effects; enemy exertions don't have one.
 6. Each condition to put on is written `<condition .tres>: {"chance": 1.0, "duration": 2}`. Each is rolled on its own with `randf()`: it lands if the roll is below `chance` (1 always lands, 0.5 half the time, 0 never; left out, it always lands). `duration` is the number of the affected's turns the condition lasts, overriding the condition's own `duration_turns` (`null`, or left out, keeps the condition's own). It only changes `TURNS` conditions, so leave it `null` for an exertion that doesn't override, and for other kinds of condition (such as TARGETED or UNALIVE).
 
 ### A new article
-1. Create a resource in `scripts/res/articles/consumables/edibles/` or `tools/` with the `articles.gd` script. Its `category` is `Edible` or `Tool`. The file is named after its id without `art_`.
+1. Create a resource in `scripts/res/articles/consumables/edibles/` or `tools/` with the `articles.gd` script. Its `category` is `Edible` or `Tool` (`Debris` is only for the DEBRIS article). The file is named after its id without `art_`.
 2. Add it to `articles` in `scripts/res/party_inventory.tres` as `<the .tres>: quantity`, how many the party starts with. That one list is the inventory for the whole party. The starting quantity is applied once per run, so it doesn't undo what the party has used or picked up.
-3. Set what it does: `metric_changes` (`"WN"` / `"MT"` given to the target, plus `"WN_percent"` / `"MT_percent"` for a share of the target's max, such as `0.25`), `condition_add`, `condition_remove`, who it can go on (`targets_self`, `targets_ally`, `targets_enemy`) and whether it's `reusable` in a battle. Write a `description` (flavour) and an `effect` (what it does) for the description panel.
+3. Set what it does: `metric_changes` (`"WN"` / `"MT"` given to the target, plus `"WN_percent"` / `"MT_percent"` for a share of the target's max, such as `0.25`), `condition_add`, `condition_remove`, who it can go on (`targets_self`, `targets_ally`, `targets_enemy`, plus `targets_all_in_group` to go on all of them at once) and whether it's `reusable` in a battle. Write an `effect` (what it does) for the description panel. An `animation` (a SpriteFrames) is optional and plays before its effects.
 4. To place it on the map, make a scene like `scenes/items/articles/hellshroom.tscn` (a sprite with an `Area2D`) whose script preloads the resource. It's picked up with `Z` while Æ is inside the `Area2D`.
 
 ### A new door
@@ -274,6 +280,6 @@ A condition can also act on others on the same fighter. Each of these is a list 
 | `applies_on_apply` | Put on along with this one, each lasting on its own. |
 | `applies_on_expire` | Put on when this one ends. |
 | `afflicts` | Put on along with this one and ending with it. Give them the `duration_type` `LINKED`. |
-| `prevents_conditions` | Can't be put on for as long as this one lasts (Conflagrant prevents Debile). A blocked condition shows no message. One that is already on stays, and Unalive can't be prevented. |
+| `prevents_conditions` | Can't be put on for as long as this one lasts (Exempted prevents Conflagrant, Debile, Empoisoned and Eroding). A blocked condition shows no message. One that is already on stays, and Unalive can't be prevented. |
 
 For its look, give it an `icon`, or tick `is_icon_animated` and set `animated_icon` (a SpriteFrames; the first animation with frames plays). To swap the ally's portrait instead, tick `is_portrait` and fill `portrait_replace` with `{ally index: portrait}` for each ally.

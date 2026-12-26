@@ -6,7 +6,7 @@
 script = ExtResource("1_gxvpx")
 name = "AFFRIGHT"
 id = "exe_affright"
-descriptions = ["Come up to someone and make intense eye contact with them.", "Inflicts Mortified on the target for 1 turn."]
+description = "Inflicts Mortified on the target for 1 turn."
 category = "Mechanic"
 delivery_type = "Visual"
 user_metric_changes = {

@@ -6,7 +6,6 @@
 [resource]
 script = ExtResource("1_04lkd")
 name = "Scrambled Eggs"
-description = "The real fast food."
 effect = "Restores 50% of Wholeness and grants Bracing."
 id = "art_scrambled_eggs"
 category = "Edible"

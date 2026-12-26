@@ -2,6 +2,10 @@
 
 [ext_resource type="Script" uid="uid://ccoh04a0ph3n6" path="res://scripts/stats/status_effect.gd" id="1_kiovn"]
 [ext_resource type="Texture2D" uid="uid://cjxo1rditsrbg" path="res://assets/misc/conditions/con_exempted.png" id="2_kiovn"]
+[ext_resource type="Resource" uid="uid://c1epkld6gejej" path="res://scripts/res/conditions/conflagrant.tres" id="3_dr7jt"]
+[ext_resource type="Resource" uid="uid://c1mwqxg6wye4p" path="res://scripts/res/conditions/debile.tres" id="4_6brfe"]
+[ext_resource type="Resource" uid="uid://c8bcsj5qh0ea7" path="res://scripts/res/conditions/empoisoned.tres" id="5_xe5jr"]
+[ext_resource type="Resource" uid="uid://kib6xx2wcf41" path="res://scripts/res/conditions/eroding.tres" id="6_6i6fk"]
 
 [resource]
 script = ExtResource("1_kiovn")
@@ -10,6 +14,8 @@ id = "con_exempted"
 icon = ExtResource("2_kiovn")
 icon_pos = "side"
 duration_turns = 3
+prevents_conditions = Array[ExtResource("1_kiovn")]([ExtResource("3_dr7jt"), ExtResource("4_6brfe"), ExtResource("5_xe5jr"), ExtResource("6_6i6fk")])
 custom_properties = {
-"is_constricted": false
+"is_exempted": false
 }
+metadata/_custom_type_script = "uid://ccoh04a0ph3n6"

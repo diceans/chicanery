@@ -5,7 +5,6 @@
 [resource]
 script = ExtResource("1_evka4")
 name = "Prosy Prose Prose"
-description = "An excerpt so prosy it clears your mind of lunacy."
 id = "art_prose"
 category = "Tool"
 reusable = true

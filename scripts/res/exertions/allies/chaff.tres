@@ -6,7 +6,7 @@
 script = ExtResource("1_dwbas")
 name = "CHAFF"
 id = "exe_chaff"
-descriptions = ["Grab those gold horns.", "Every present fighter becomes Mortified. All party members gain a SAN boost."]
+description = "Every present fighter becomes Mortified. All party members gain a SAN boost."
 category = "Mechanic"
 delivery_type = "Unavoidable"
 user_metric_changes = {

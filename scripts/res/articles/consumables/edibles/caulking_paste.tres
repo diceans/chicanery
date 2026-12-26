@@ -7,7 +7,6 @@
 [resource]
 script = ExtResource("1_qhmy8")
 name = "Caulking Paste"
-description = "Seals every single orifice on your body."
 effect = "Removes Empoisoned and Eroding."
 id = "art_caulking_paste"
 category = "Edible"

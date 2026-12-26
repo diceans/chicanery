@@ -11,7 +11,6 @@
 [ext_resource type="Texture2D" uid="uid://c18yap2u76iwl" path="res://assets/characters/npc/allies/Kletzt.png" id="9_f5pu5"]
 [ext_resource type="FontFile" uid="uid://t86kcugym3ie" path="res://uxui/font/Special Elite/SpecialElite-Regular.ttf" id="9_yq2ln"]
 [ext_resource type="Texture2D" uid="uid://ypqswc8s2bs8" path="res://assets/characters/npc/allies/Wilseffn.png" id="10_qcad0"]
-[ext_resource type="FontFile" uid="uid://d3y6bunpkekci" path="res://uxui/font/Lora/static/Lora-Italic.ttf" id="13_f5pu5"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_wvmkm"]
 bg_color = Color(0, 0, 0, 0.8235294)
@@ -2697,23 +2696,10 @@ offset_bottom = 588.0
 grow_horizontal = 0
 theme_override_styles/panel = SubResource("StyleBoxFlat_ay5dm")
 
-[node name="FlavourText" type="Label" parent="DescriptionPanel" unique_id=1779058841]
-layout_mode = 0
-offset_left = 4.0
-offset_top = 5.0
-offset_right = 361.0
-offset_bottom = 186.0
-theme_override_colors/font_color = Color(0.7372549, 0.7372549, 0.7372549, 1)
-theme_override_fonts/font = ExtResource("13_f5pu5")
-theme_override_font_sizes/font_size = 24
-theme_override_styles/normal = SubResource("StyleBoxFlat_j0ler")
-text = "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua."
-autowrap_mode = 3
-
 [node name="Description" type="Label" parent="DescriptionPanel" unique_id=568657172]
 layout_mode = 0
 offset_left = 4.0
-offset_top = 143.0
+offset_top = 5.0
 offset_right = 361.0
 offset_bottom = 342.0
 theme_override_fonts/font = ExtResource("6_3u3hm")

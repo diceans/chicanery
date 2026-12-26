@@ -84,15 +84,27 @@ func open_menu():
 	get_tree().paused = true
 
 # Reads the party's resource files into the character panels' stats, the exertion panel and the article list,
-# and shows how much DEBRIS the party has in the overview's Currency label.
+# and shows how many Kovres the party has in the overview's Currency label.
 func _refresh_party():
-	$OverviewPanel/Currency.text = "%d DEBRIS" % State.debris
+	$OverviewPanel/Currency.text = _format_kovres(State.kovres)
 	_fill_party_stats()
 	_collect_party_exertions()
 	_collect_party_articles()
 	_items()
 
-# Loads the party's shared inventory, whatever their category (edible or tool), sorted by name.
+# How many Kovres there are, shortened from a thousand up to at most 2 decimals, rounded down: 950 Kovres,
+# 12.5K Kovres, 1.12M Kovres.
+func _format_kovres(amount: int) -> String:
+	var text = str(amount)
+	for unit in [["B", 1000000000], ["M", 1000000], ["K", 1000]]:
+		if amount >= unit[1]:
+			@warning_ignore("integer_division")
+			var hundredths: int = amount / (unit[1] / 100)
+			text = str(hundredths / 100.0).trim_suffix(".0") + unit[0]
+			break
+	return text + (" Kovre" if amount == 1 else " Kovres")
+
+# Loads the party's shared inventory, whatever their category (edible, tool or debris), sorted by name.
 func _collect_party_articles():
 	inventory = Articles.party_inventory(State.party)
 
@@ -284,15 +296,15 @@ func update_arrow():
 		if selected_pos<shown_pos:
 			shown_pos=selected_pos
 		move()
-		# The highlighted article's description and effect, as in the battle's article panel.
+		# The highlighted article's effect, as in the battle's article panel.
 		var article_name = options[selected_pos].get_node("Name").text if not options.is_empty() else ""
-		Articles.show_descriptions($ArticlePanel/ArticleDescription, inventory.get(article_name))
+		Articles.show_description($ArticlePanel/ArticleDescription, inventory.get(article_name))
 	elif current_menu=="players":
 		# While picking who uses it, the chosen article stays described.
-		Articles.show_descriptions($ArticlePanel/ArticleDescription, inventory.get(selected_item))
+		Articles.show_description($ArticlePanel/ArticleDescription, inventory.get(selected_item))
 
 	if current_menu=="exertion_types":
-		Exertions.show_descriptions($ExertionPanel/ExertionDescription, null)
+		Exertions.show_description($ExertionPanel/ExertionDescription, null)
 	elif current_menu=="exertions":
 		# Scroll so the highlighted row stays in view, like the article list.
 		if selected_pos-exertion_shown_pos>EXERTION_ROWS_SHOWN-1:
@@ -301,7 +313,7 @@ func update_arrow():
 			exertion_shown_pos=selected_pos
 		_scroll_list($ExertionPanel/ExertionList, exertion_shown_pos, EXERTION_ROWS_SHOWN)
 		var exertion = options[selected_pos].get_node("Name").text if not options.is_empty() else ""
-		Exertions.show_descriptions($ExertionPanel/ExertionDescription, party_exertion_resources.get(exertion))
+		Exertions.show_description($ExertionPanel/ExertionDescription, party_exertion_resources.get(exertion))
 
 func _open(menu):
 	current_menu = menu
@@ -366,7 +378,8 @@ func _physics_process(_delta: float) -> void:
 			elif selected_pos == 6:
 				_open("settings")
 		elif current_menu == "items":
-			if not options.is_empty():
+			# DEBRIS can't be used on anyone; it is only spent at the recycling machine.
+			if not options.is_empty() and inventory[options[selected_pos].get_child(0).text].category != Articles.DEBRIS_CATEGORY:
 				selected_item=options[selected_pos].get_child(0).text
 				selected_item_pos=selected_pos
 				_open("players")

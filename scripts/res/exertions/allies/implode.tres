@@ -7,7 +7,7 @@
 script = ExtResource("1_sjxnx")
 name = "IMPLODE"
 id = "exe_implode"
-descriptions = ["Because outward is too conventional.", "Deals base damage equal to the user’s Vehemence. There is a 36% chance for the target to become Constricted for 1 turn."]
+description = "Deals base damage equal to the user’s Vehemence. There is a 36% chance for the target to become Constricted for 1 turn."
 category = "Imagery"
 delivery_type = "Unavoidable"
 user_metric_changes = {

@@ -1,10 +1,8 @@
 [gd_resource type="Resource" script_class="TestEncounter" format=3 uid="uid://dk4awlk0phcp3"]
 
-[ext_resource type="Resource" uid="uid://c8naeylvihidq" path="res://scripts/res/enemies/placeholders/placeholder_enemy_1.tres" id="1_d3ql0"]
 [ext_resource type="Script" uid="uid://bx4umhhx4fcji" path="res://scripts/stats/test_encounter.gd" id="1_script"]
-[ext_resource type="Resource" uid="uid://cx7q6smku2fgc" path="res://scripts/res/enemies/placeholders/placeholder_enemy_2.tres" id="2_to5o8"]
-[ext_resource type="Resource" uid="uid://b1cxgg5d5o0gy" path="res://scripts/res/enemies/placeholders/placeholder_enemy_3.tres" id="3_1yktq"]
+[ext_resource type="Resource" uid="uid://cp63brbm81ven" path="res://scripts/res/enemies/flying_saucer.tres" id="1_wqm8a"]
 
 [resource]
 script = ExtResource("1_script")
-enemies = Array[Resource]([ExtResource("1_d3ql0"), ExtResource("2_to5o8"), ExtResource("3_1yktq")])
+enemies = Array[Resource]([ExtResource("1_wqm8a"), ExtResource("1_wqm8a"), ExtResource("1_wqm8a")])

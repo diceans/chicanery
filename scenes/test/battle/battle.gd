@@ -882,16 +882,15 @@ func _refresh_menu_selection() -> void:
 		_scroll_article_rows()
 		_update_article_description(selected_index)
 
-# Shows the flavour text and description of the highlighted exertion in the description panel.
+# Shows the description of the highlighted exertion in the description panel.
 func _update_exertion_description(selected_index: int) -> void:
 	var exertion_name: String = exertion_buttons[selected_index].get_meta("exertion_name", "")
-	Exertions.show_descriptions($DescriptionPanel, ally.exertions_list.get(exertion_name))
+	Exertions.show_description($DescriptionPanel, ally.exertions_list.get(exertion_name))
 
-# Shows the highlighted article in the description panel: its description (a flavour line) in FlavourText,
-# and what it does (its effect) in Description, the panel's second label.
+# Shows what the highlighted article does (its effect) in the description panel.
 func _update_article_description(selected_index: int) -> void:
 	var article_name: String = article_buttons[selected_index].get_meta("article_name", "")
-	Articles.show_descriptions($DescriptionPanel, inventory.get(article_name))
+	Articles.show_description($DescriptionPanel, inventory.get(article_name))
 
 # Updates an enemy progress bar and its numeric label, hiding the label once the enemy is defeated.
 # The bar only shows while the enemy is below its max WN, so an untouched enemy's WN stays hidden at the
@@ -2928,8 +2927,8 @@ func _move_enemies_to_slots(moves: Array) -> void:
 
 # Adds every enemy's droppings ({dropping: quantity}) to what Æ owns, and returns a Dictionary of
 # {dropping: quantity_gained_in_this_encounter}, in the order they were first found. A dropping is either a
-# name, or an article resource, whose own quantity goes up (the one the article panels show). "DEBRIS" is
-# counted in State.debris and any other name in State.droppings.
+# name, or an article resource, whose own quantity goes up (the one the article panels show). "DEBRIS" adds
+# to the DEBRIS article (State.debris_article), and any other name is counted in State.droppings.
 func _collect_droppings() -> Dictionary:
 	var gained: Dictionary = {}
 	for entry: Dictionary in enemies:
@@ -2943,7 +2942,7 @@ func _collect_droppings() -> Dictionary:
 			if dropping is Resource:
 				dropping.quantity += quantity
 			elif str(dropping) == "DEBRIS":
-				State.debris += quantity
+				State.debris_article.quantity += quantity
 			else:
 				State.droppings[dropping] = int(State.droppings.get(dropping, 0)) + quantity
 			gained[dropping] = int(gained.get(dropping, 0)) + quantity
@@ -3094,7 +3093,8 @@ func _hide_article_panel() -> void:
 	_refresh_menu_selection()
 
 # Uses the highlighted article. A disabled one (none left) says so in the description panel instead.
-# One that can only go on its user is used straight away; otherwise the player first picks who it goes on.
+# One with targets_all_in_group goes on everyone it can target at once, with no picking. One that can only go on
+# its user is used straight away; otherwise the player first picks who it goes on.
 func _on_article_used(article_name: String) -> void:
 	var article: Resource = inventory.get(article_name)
 	if article == null:
@@ -3108,8 +3108,11 @@ func _on_article_used(article_name: String) -> void:
 		$DescriptionPanel/Description.text = "There is no one to use %s on" % article.name
 		return
 	_hide_article_panel()
+	if article.targets_all_in_group:
+		_use_article(article, targets)
+		return
 	if not article.targets_ally and not article.targets_enemy:
-		_use_article(article, targets[0])
+		_use_article(article, [targets[0]])
 		return
 	var start_index := 0
 	if not article.targets_enemy:
@@ -3119,7 +3122,7 @@ func _on_article_used(article_name: String) -> void:
 		targets,
 		start_index,
 		func(target: Dictionary) -> void:
-			_use_article(article, target),
+			_use_article(article, [target]),
 		func() -> void:
 			_focus_active_ally_container()
 			$ArticlePanel.show()
@@ -3227,31 +3230,45 @@ func _article_target_input(event: InputEvent) -> void:
 		return
 	get_viewport().set_input_as_handled()
 
-# Uses an article on its target, the same way _resolve_exertion resolves an exertion: its metric_changes,
-# then the conditions it removes (condition_remove), then the ones it adds (condition_add). Then one is taken
-# off its quantity, its reusable flag is checked, and the turn ends (or the battle, if that was the last enemy
-# or ally standing).
-func _use_article(article: Resource, target: Dictionary) -> void:
+# Uses an article on its targets (just one, unless it has targets_all_in_group), the same way _resolve_exertion
+# resolves an exertion. Each target in turn gets its metric_changes, then loses the conditions it removes
+# (condition_remove), then gets the ones it adds (condition_add). Then one is taken off its quantity, its reusable
+# flag is checked, and the turn ends (or the battle, if that was the last enemy or ally standing).
+func _use_article(article: Resource, targets: Array[Dictionary]) -> void:
 	var user := active_ally
-	var target_name: String = _article_target_resource(target).name
-	if is_same(target.get("ally"), user):
+	if targets.size() == 1 and is_same(targets[0].get("ally"), user):
 		display_text("%s used %s" % [ally.name, article.name])
 	else:
-		display_text("%s used %s on %s" % [ally.name, article.name, target_name])
+		display_text("%s used %s on %s" % [ally.name, article.name, _article_targets_name(article, targets)])
 	await textbox_closed
-	if target.has("enemy"):
-		_select_enemy(target["enemy"])
-	await _apply_article_metric_changes(article, target)
-	await _remove_article_conditions(article, target)
-	await _apply_article_conditions(article, target, user)
+	await _play_action_animation(article.animation)
+	for target in targets:
+		if target.has("enemy"):
+			_select_enemy(target["enemy"])
+		await _apply_article_metric_changes(article, target)
+		await _remove_article_conditions(article, target)
+		await _apply_article_conditions(article, target, user)
 	_select_ally(user)
 	_check_article_reusable(article)
-	if target.has("enemy") and await _resolve_enemy_defeat():
-		return
+	# Enemies it defeated go down once every target has had its effects.
+	for target in targets:
+		if target.has("enemy"):
+			_select_enemy(target["enemy"])
+			if await _resolve_enemy_defeat():
+				return
 	if _living_allies().is_empty():
 		await _party_out_of_battle()
 		return
 	_end_ally_move()
+
+# Who an article is used on, for its "used ... on ..." message: the target's name, or the group's for an article
+# with targets_all_in_group.
+func _article_targets_name(article: Resource, targets: Array[Dictionary]) -> String:
+	if targets.size() == 1:
+		return _article_target_resource(targets[0]).name
+	if not article.targets_enemy:
+		return "all allies"
+	return "everyone" if article.targets_ally else "all enemies"
 
 # Applies an article's metric_changes to its target. They work like an exertion's (see _apply_metric_changes)
 # with the opposite sign: an exertion's MT is taken from its user, while an article's WN and MT are given to
@@ -3368,6 +3385,31 @@ func _focus_ally_container(focused: Control) -> void:
 		container.visible = container == focused
 	focused.position = ally_container_layouts[$AeContainer]["position"]
 
+# Plays an exertion's or article's `animation` once over the whole battle, as large as fits the screen, and waits for
+# it to end. Does nothing if it has none. It plays the first animation in the SpriteFrames that has frames.
+func _play_action_animation(frames: SpriteFrames) -> void:
+	var animation_name := _condition_icon_animation(frames)
+	if animation_name == &"":
+		return
+	if frames.get_animation_speed(animation_name) <= 0.0:
+		push_warning("An animation with a speed of 0 FPS never ends, so it is skipped: %s" % frames.resource_path)
+		return
+	var frame_size := Vector2.ONE
+	for i in frames.get_frame_count(animation_name):
+		var frame := frames.get_frame_texture(animation_name, i)
+		if frame != null:
+			frame_size = frame_size.max(frame.get_size())
+	var sprite := AnimatedSprite2D.new()
+	# A copy with looping off, since a looping animation (the default for SpriteFrames) never finishes.
+	sprite.sprite_frames = frames.duplicate()
+	sprite.sprite_frames.set_animation_loop(animation_name, false)
+	sprite.position = size * 0.5
+	sprite.scale = Vector2.ONE * minf(size.x / frame_size.x, size.y / frame_size.y)
+	add_child(sprite)
+	sprite.play(animation_name)
+	await sprite.animation_finished
+	sprite.queue_free()
+
 # Plays an exertion's dialogue in the combat dialogue, one line at a time, each with its speaker's name and
 # panel. The dialogue holds conversations, each {speaker info: message} in the order the lines are said,
 # where the speaker info is {name: portrait}, like Elizyka's spawnpoints_dialogues. A speaker's repeated
@@ -3466,6 +3508,7 @@ func _resolve_exertion(exertion: Resource, target: Dictionary = {}) -> void:
 	_hide_exert_panel()
 	display_text("%s decides to %s." % [ally.name, exertion.name])
 	await textbox_closed
+	await _play_action_animation(exertion.animation)
 	await _play_exertion_dialogue(exertion)
 	await _apply_metric_changes(exertion, ally, resolved_target)
 	_select_ally(user)
