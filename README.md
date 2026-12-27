@@ -67,17 +67,17 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
 
 ## Battle (`scenes/test/battle/battle.gd`)
 
-- **Party and enemies.** The party comes from `State.party` (Æ, Elizyka, Klêtzt, Wilseffn), in `index` order. An ally's `index` (0 Æ, 1 Elizyka, 2 Klêtzt, 3 Wilseffn) picks its HUD container and pause-menu panel, breaks turn-order ties and tells which ally an enemy hits. An encounter has up to 4 enemies, set by the overworld enemy's `encounter_enemies`. The enemies so far are Anfugel, Lignolus, the Flying Saucer, the Roughage Vehicle, the Uncivilised Porse and the Dummy, which only uses IDLE.
+- **Party and enemies.** The party comes from `State.party` (Æ, Elizyka, Klêtzt, Wilseffn), in `index` order. An ally's `index` (0 Æ, 1 Elizyka, 2 Klêtzt, 3 Wilseffn) picks its HUD container and pause-menu panel, breaks turn-order ties and tells which ally an enemy hits. An encounter has up to 6 enemies, one per slot (`EnemiesController/1` to `6` in `battle.tscn`, listed in `ENEMY_SLOTS`), set by the overworld enemy's `encounter_enemies`. Slots 1, 3 and 5 are at the back (230 px wide) and 2, 4 and 6 up front (300 px). Each enemy's texture is trimmed to its visible part and fitted inside its slot. The enemies so far are Anfugel, Lignolus, the Flying Saucer, the Roughage Vehicle, the Uncivilised Porse and the Dummy, which only uses IDLE.
 - **Turn order.** Allies and enemies share one queue ordered by **ERL**, highest first. Only a tie for the highest ERL is broken at random. Once everyone still standing has acted, a new round starts.
 - **Extra turns.** A condition with `extra_turns` in its `custom_properties` (*Fleet*: 1) gives an ally or enemy that many extra moves straight after its first one, each turn ("Æ moves again."). Its conditions are processed once per turn, not once per move: those that count down at the start of the turn (`tick_timing`) do so before the first move, the others after the last one, and cooldowns count down then too. `extra_turns` is read after every move, so one gained during the turn counts straight away. A fighter that is unalive, constricted, abducted or disengaged by then, or (an enemy) has nothing left it can use, gets no more moves. See `_end_ally_move` and `enemy_turn`.
 - **Enemy targeting.** Enemies attack the standing ally with the highest **AGR**. Only a tie for the highest AGR is broken at random. A condition with an `"AGR"` flat modifier (such as *Targeted*, AGR 3) changes that ally's AGR while it is active. Abducted allies can't be targeted; if every ally left is abducted, the enemy has no one to attack and its turn passes.
-- **Enemy repositioning.** Enemies with `can_reposition` (Anfugel, the Flying Saucer) move between slots, all sliding at the same time:
+- **Enemy repositioning.** Enemies with `can_reposition` (Anfugel, the Flying Saucer) move between slots, all sliding at the same time and growing or shrinking to fit a front or back slot:
   - After each enemy's turn, they are spread at random over the empty slots and the slots they are in, so each may move to an empty slot, swap with another, or stay.
   - After an enemy dies, each moves to a random empty slot (one where no living enemy is).
 
   A constricted enemy stays where it is.
 
-  Only the slots the battle uses count (a 1–2 enemy battle uses the first 3).
+  Only the slots the battle uses count (a 1–2 enemy battle uses the first 5).
 - **Damage.** `DO = (VHM + EB) × EM × pi_ACM × DV`, where DV is a random 0.95–1.05. A Kinetic hit on a fighter with *Debile* is multiplied by its `pi_tDIM` (1.5).
 - **Ally actions**
   - **ASSAULT**: pick an enemy and hit it with a basic attack.
@@ -93,7 +93,7 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
   - **ARTICLE**: opens the article panel, with columns for **Edible** and **Tools** (both scroll). Each article shows its quantity; the highlighted one's `effect` (what it does) shows in the description panel.
     - **Shared inventory.** The party has one inventory, the same for every member: every article in `scripts/res/party_inventory.tres` (a `PartyInventory` resource, edited in the Inspector as article → starting quantity), listed once (`party_inventory` in `article_functions.gd`; if that file is missing, the allies' `articles_list`s are merged instead), sorted by type into Edible and Tools and alphabetically within each. `favoured_by` doesn't decide who has an article; it's kept for later, for extra gains when an ally who favours an article uses it.
     - **Targets.** An article goes on its user (`targets_self`), another ally (`targets_ally`) and/or an enemy (`targets_enemy`). One that only targets its user is used straight away. Otherwise an arrow picks the target: over an enemy, or in the top right corner of an ally's panel, with the target's name in the name panel. With `targets_enemy` the arrow starts at the first enemy; `Left` / `Right` go through the enemies, then the allies (both by index), wrapping around. Abducted, unalive and disengaged allies can't be picked.
-    - **Whole groups.** An article with `targets_all_in_group` skips the picking and goes on everyone it can target at once: every enemy (`targets_enemy`), every other ally (`targets_ally`), its user too only if `targets_self` is also set, or any mix of these. It still uses up just 1. The Deaf Whistle does this to everyone in the battle.
+    - **Whole groups.** An article with `targets_all_in_group` goes on everyone it can target at once, so there is no one to pick: every target's arrow shows, the name panel lists all their names ("Roughage Vehicle, Lignolus, Flying Saucer"), `Z` / `Enter` confirms and `X` / `Esc` goes back. That is every enemy (`targets_enemy`), every other ally (`targets_ally`), its user too only if `targets_self` is also set, or any mix of these. It still uses up just 1. The Deaf Whistle does this to everyone in the battle. Exertions have the same flag: each target gets the exertion's target effects, while its cost and what it does to its user happen once. None has it ticked yet.
     - **Effects.** An article's `metric_changes` `WN` and `MT` are given to the target (up to its max). Then `condition_remove` takes conditions off the target and `condition_add` puts them on. Enemies only take the WN part.
     - **Using them up.** A `reusable` article keeps its `quantity` when used; one that isn't loses 1 per use. At 0 an article is `disabled` and can't be used ("There is no Drake left"), and its row is dimmed, until the party gets more of it.
   - **BRACE**: applies *Bracing*.
@@ -186,9 +186,9 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
 | `` ` `` | Dev mode on/off. Turning it off brings all 4 party members back. | Anywhere |
 | `R` | Show/hide the dev key list | Anywhere |
 
-- **Test encounter (`Backspace`).** It fights the enemies listed in `scripts/res/test_encounter.tres` (a `TestEncounter` resource, up to 4); edit its `enemies` in the inspector to change them. It is reloaded each time, so changes apply without restarting. After a win or disengage, Æ returns to the exact tile it started from. It never removes a real overworld enemy.
+- **Test encounter (`Backspace`).** It fights the enemies listed in `scripts/res/test_encounter.tres` (a `TestEncounter` resource, up to 6); edit its `enemies` in the inspector to change them. It is reloaded each time, so changes apply without restarting. After a win or disengage, Æ returns to the exact tile it started from. It never removes a real overworld enemy.
 
-  It currently holds three Flying Saucers. There are also three placeholder enemies to put in it (`scripts/res/enemies/placeholders/`), copies of the Dummy that each use one placeholder exertion (`scripts/res/exertions/enemies/placeholder/`), for testing how *Debile* and *Conflagrant* interact:
+  It currently holds two of each of the three placeholder enemies (`scripts/res/enemies/placeholders/`), copies of the Dummy that each use one placeholder exertion (`scripts/res/exertions/enemies/placeholder/`), for testing how *Debile* and *Conflagrant* interact:
 
   | Enemy | Exertion | Effect |
   | --- | --- | --- |
@@ -233,7 +233,7 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
 1. Create an enemy resource in `scripts/res/enemies/` (see `anfugel.tres` / `lignolus.tres`). Give it an `id` starting with `ene_` (such as `ene_anfugel`), WN, VHM, ERL, a texture, an `exertions_list` (name → exertion `.tres`) and an `exertions` roll list.
 2. Optionally give it `droppings` (`{dropping: quantity}`, where a dropping is a name or an article `.tres`), collected when the battle is won.
 3. Optionally turn on `can_reposition` so it moves between slots (see Enemy repositioning).
-4. Place an enemy scene (such as `anfugel.tscn`) in an overworld scene. Set its `enemy_id`, and list the enemy resources it brings into battle (up to 4) in `encounter_enemies`.
+4. Place an enemy scene (such as `anfugel.tscn`) in an overworld scene. Set its `enemy_id`, and list the enemy resources it brings into battle (up to 6) in `encounter_enemies`.
 
 ### A new exertion
 1. Create a resource in `scripts/res/exertions/allies/` with the `exertions_allies.gd` script. Its `category` is `Standard`, `Mechanic` or `Imagery`. The file is named after its id without `exe_`.
@@ -243,7 +243,7 @@ Battle messages also close by themselves after 2 seconds (4 for spoken lines).
    - `user_metric_changes`: `MT`, `MT_percent`, `WN` and `WN_percent`. A positive number is a cost, and a negative one gives it back. Enemies have no MT, so only the WN ones count for them.
    - `target_metric_changes`: `EM` deals damage (see Damage). `WN`, `MT`, `WN_percent` and `MT_percent` change the target directly: here a positive number gives, and a negative one takes away.
    - `user_condition_add` / `target_condition_add` and `user_condition_remove` / `target_condition_remove`: the conditions it puts on and takes off. An enemy's conditions go on before its damage, and an ally's after. So an enemy exertion that puts on a condition with `remove_on_damage` (such as Debile) shouldn't deal damage too, or its own hit ends it.
-5. An ally exertion also has `targets_self`, `targets_ally` and `targets_enemy` (with none set, it only affects its user), `hits_user` (its damage also lands on the user) and `conditions_on_party` (its target conditions go to every ally still in the fight). Its `animation` (a SpriteFrames) is optional and plays before its effects; enemy exertions don't have one.
+5. An ally exertion also has `targets_self`, `targets_ally` and `targets_enemy` (with none set, it only affects its user), `targets_all_in_group` (it goes on all of those at once), `hits_user` (its damage also lands on the user) and `conditions_on_party` (its target conditions go to every ally still in the fight). Its `animation` (a SpriteFrames) is optional and plays before its effects; enemy exertions don't have one.
 6. Each condition to put on is written `<condition .tres>: {"chance": 1.0, "duration": 2}`. Each is rolled on its own with `randf()`: it lands if the roll is below `chance` (1 always lands, 0.5 half the time, 0 never; left out, it always lands). `duration` is the number of the affected's turns the condition lasts, overriding the condition's own `duration_turns` (`null`, or left out, keeps the condition's own). It only changes `TURNS` conditions, so leave it `null` for an exertion that doesn't override, and for other kinds of condition (such as TARGETED or UNALIVE).
 
 ### A new article

@@ -29,6 +29,8 @@ extends Resource
 @export var targets_self: bool = false
 @export var targets_ally: bool = false
 @export var targets_enemy: bool = false
+# Whether it goes on everyone it can target at once, instead of on one the player picks.
+@export var targets_all_in_group: bool = false
 # Whether its damage also lands on the user.
 @export var hits_user: bool = false
 # Whether its conditions go to every ally still in the fight, the user included (FOREDOOM: everyone dies).

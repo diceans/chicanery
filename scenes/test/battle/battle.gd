@@ -93,21 +93,24 @@ var party: Array[Dictionary] = []
 var active_ally: Dictionary = {}
 var ally: Resource = null
 # The enemy slots in EnemiesController. Each is filled with its own copy of the contacted enemy's resource.
-const ENEMY_SLOTS := ["EnemiesController/1", "EnemiesController/2", "EnemiesController/3", "EnemiesController/4"]
+# An encounter can have as many enemies as there are slots. Odd slots are at the back and even ones up front: every slot
+# has the same layout, and the back ones are scaled down (their panel's scale in the editor).
+const ENEMY_SLOTS := ["EnemiesController/1", "EnemiesController/2", "EnemiesController/3", "EnemiesController/4", "EnemiesController/5", "EnemiesController/6"]
 # Encounters with up to SMALL_LINEUP_SIZE enemies only use the first SMALL_LINEUP_SLOTS slots, leaving the last one empty.
 const SMALL_LINEUP_SIZE := 2
-const SMALL_LINEUP_SLOTS := 3
+const SMALL_LINEUP_SLOTS := 5
 # Values that belong to one enemy. They are copied into the variables below while that enemy is active,
 # the same way ALLY_CONDITION_KEYS works for allies.
 const ENEMY_STATE_KEYS := ["current_enemy_WN", "enemy_condition", "enemy_condition_turns_remaining", "enemy_secondary_condition", "enemy_secondary_condition_turns_remaining", "enemy_condition_tracking", "enemy_secondary_condition_tracking"]
 # How long a repositioning enemy takes to slide into an empty slot.
 const ENEMY_REPOSITION_SECONDS := 0.3
 # One entry per enemy slot, holding its resource copy, its nodes, its own values, which slot it is in
-# ("slot", 0 to 3, left to right) and whether it is defeated.
+# ("slot", 0 to 5, left to right) and whether it is defeated.
 var enemies: Array[Dictionary] = []
-# Where each slot is (its panel's starting position), and which panel is in it now. Panels move between
-# slots when enemies reposition.
+# Where each slot is and how big (its panel's starting position and scale), and which panel is in it now. Panels move
+# between slots when enemies reposition, growing or shrinking to the size of the slot they move into.
 var slot_positions: Array[Vector2] = []
+var slot_scales: Array[Vector2] = []
 var slot_panels: Array[Control] = []
 # How many slots this battle uses, from the left (see SMALL_LINEUP_SLOTS). Enemies only reposition within them.
 var used_slot_count: int = 0
@@ -140,10 +143,18 @@ var target_action: Callable
 # EnemyNamePanel. Its targets are the enemies (if targets_enemy) by index, then the allies (targets_self,
 # targets_ally) by index; left and right move through them all, wrapping around.
 var selecting_article_target: bool = false
+# Set while the targets are a whole group (targets_all_in_group): every arrow shows, the name panel lists every
+# name, and accept picks them all.
+var selecting_target_group: bool = false
 var article_targets: Array[Dictionary] = []
 var article_target_index: int = 0
 var article_target_confirm: Callable
 var article_target_cancel: Callable
+# The name panel's size and font for one target's name (as set in the editor), and the wider one for a list of names.
+const TARGET_NAMES_RECT := Rect2(34, 13, 1852, 152)
+const TARGET_NAMES_FONT_SIZE := 60
+var target_name_rect: Rect2
+var target_name_font_size: int
 # COUNTERING lasts until the start of the ally's next turn. If an enemy hits
 # that ally, the ally takes no damage and hits back for COUNTER_FACTOR of the enemy's damage output.
 const COUNTERING_CONDITION_PATH := "uid://dju8x5nf8rom3"
@@ -191,6 +202,8 @@ func _ready():
 	for entry in enemies:
 		current_enemy_ERL = max(current_enemy_ERL, entry["resource"].ERL)
 	# The enemy name panel is only shown while picking a target.
+	target_name_rect = $EnemyNamePanel.get_rect()
+	target_name_font_size = $EnemyNamePanel/EnemyName.get_theme_font_size("font_size")
 	$EnemyNamePanel.hide()
 
 	# The textbox, name panel and action menu are set up by display_text below; the action menu is shown
@@ -320,6 +333,7 @@ func _build_enemies(lineup: Array[Resource]) -> void:
 		panel.get_node("ConditionIcon").visible = false
 		panel.get_node("ConditionIcon2").visible = false
 		slot_positions.append(panel.position)
+		slot_scales.append(panel.scale)
 		slot_panels.append(panel)
 		if not assigned.has(slot_index):
 			panel.hide()
@@ -351,7 +365,7 @@ func _build_enemies(lineup: Array[Resource]) -> void:
 			"defeated": false,
 			"turns": 0,
 		}
-		entry["sprite"].texture = enemy_resource.texture
+		entry["sprite"].texture = _trimmed_texture(enemy_resource.texture)
 		set_WN(entry["bar"], enemy_resource.WN, enemy_resource.WN)
 		# The Damage label stays in place, invisible; a copy of it floats up when the enemy is hit.
 		entry["damage_label"].modulate.a = 0.0
@@ -364,6 +378,16 @@ func _build_enemies(lineup: Array[Resource]) -> void:
 			icon_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			icon_slot.hide()
 		enemies.append(entry)
+
+# A texture cut down to its visible pixels, so an enemy fills its slot whatever empty space its image has around it.
+func _trimmed_texture(texture: Texture2D) -> Texture2D:
+	var image := texture.get_image() if texture != null else null
+	if image == null or image.is_empty():
+		return texture
+	var trimmed := AtlasTexture.new()
+	trimmed.atlas = texture
+	trimmed.region = Rect2(image.get_used_rect())
+	return trimmed if trimmed.region.has_area() else texture
 
 # Formats the battle-start announcement for single, uniform, or mixed enemy lineups.
 func _format_appears_text() -> String:
@@ -438,7 +462,29 @@ func _refresh_target_selection() -> void:
 	var selected: Dictionary = living[target_index]
 	for entry in enemies:
 		entry["arrow"].visible = is_same(entry, selected)
-	$EnemyNamePanel/EnemyName.text = selected["resource"].name
+	_show_target_names(selected["resource"].name, false)
+
+# Puts who is being targeted in the name panel. A list of names (is_list) gets a wider panel with smaller text, which
+# wraps onto more lines and shrinks further if it still doesn't fit.
+func _show_target_names(names: String, is_list: bool) -> void:
+	var panel: Panel = $EnemyNamePanel
+	var label: Label = $EnemyNamePanel/EnemyName
+	var rect := TARGET_NAMES_RECT if is_list else target_name_rect
+	var font_size := TARGET_NAMES_FONT_SIZE if is_list else target_name_font_size
+	label.text = names
+	panel.position = rect.position
+	panel.size = rect.size
+	# The room for the text: the panel, less the margins the label has in the editor.
+	var room := rect.size + Vector2(label.offset_right - label.offset_left, label.offset_bottom - label.offset_top)
+	var font := label.get_theme_font("font")
+	var spacing := label.get_theme_constant("line_spacing")
+	while is_list and font_size > 20:
+		var text_size := font.get_multiline_string_size(names, HORIZONTAL_ALIGNMENT_CENTER, room.x, font_size)
+		var line_count := roundi(text_size.y / font.get_height(font_size))
+		if text_size.y + spacing * (line_count - 1) <= room.y:
+			break
+		font_size -= 2
+	label.add_theme_font_size_override("font_size", font_size)
 
 # Hides the arrows and the enemy name panel once a target is chosen or the selection is cancelled.
 func _end_target_selection() -> void:
@@ -2432,9 +2478,10 @@ func _damage_output(attacker: Resource, exertion_modifier: float) -> float:
 	var DV := randf_range(0.95, 1.05)
 	return (attacker.VHM + attacker.EB) * exertion_modifier * attacker.pi_ACM * DV
 
-# Applies an exertion's user_metric_changes and target_metric_changes.
-func _apply_metric_changes(exertion: Resource, user: Resource, target: Dictionary = {}) -> void:
-	var user_changes: Dictionary = exertion.user_metric_changes
+# Applies an exertion's user_metric_changes and target_metric_changes. With `affects_user` off, it leaves its user
+# alone (every target after the first of an exertion with targets_all_in_group).
+func _apply_metric_changes(exertion: Resource, user: Resource, target: Dictionary = {}, affects_user: bool = true) -> void:
+	var user_changes: Dictionary = exertion.user_metric_changes if affects_user else {}
 	var target_changes: Dictionary = exertion.target_metric_changes
 	# User MT cost / gain.
 	if user == ally and (user_changes.has("MT") or user_changes.has("MT_percent")):
@@ -2493,7 +2540,7 @@ func _apply_metric_changes(exertion: Resource, user: Resource, target: Dictionar
 	if not target_changes.has("EM"):
 		return
 	var em := float(target_changes["EM"])
-	if user == ally and exertion.hits_user:
+	if user == ally and exertion.hits_user and affects_user:
 		await _apply_shared_damage(em)
 		return
 	var damage_output := _damage_output(user, em)
@@ -2563,10 +2610,11 @@ func _damage_active_ally(exertion: Resource) -> void:
 		_apply_player_damage(enemy_DI)
 
 # Applies an exertion's User Effects (user_condition_remove, user_condition_add) and Target Effects
-# (target_condition_remove, target_condition_add).
-func _apply_exertion_conditions(exertion: Resource, user: Resource, attacked_ally: String = "", target: Dictionary = {}) -> void:
-	var user_remove: Dictionary = exertion.user_condition_remove
-	var user_add: Dictionary = exertion.user_condition_add
+# (target_condition_remove, target_condition_add). With `affects_user` off, it skips the User Effects and
+# conditions_on_party (every target after the first of an exertion with targets_all_in_group).
+func _apply_exertion_conditions(exertion: Resource, user: Resource, attacked_ally: String = "", target: Dictionary = {}, affects_user: bool = true) -> void:
+	var user_remove: Dictionary = exertion.user_condition_remove if affects_user else {}
+	var user_add: Dictionary = exertion.user_condition_add if affects_user else {}
 	var target_remove: Dictionary = exertion.target_condition_remove
 	var target_add: Dictionary = exertion.target_condition_add
 
@@ -2621,7 +2669,8 @@ func _apply_exertion_conditions(exertion: Resource, user: Resource, attacked_all
 				await _announce_condition(ally.name, status_effect)
 		return
 	if exertion.get("conditions_on_party"):
-		await _apply_party_conditions(landed)
+		if affects_user:
+			await _apply_party_conditions(landed)
 		return
 	var user_entry := active_ally
 	var on_enemy: bool = resolved_target.has("enemy")
@@ -2915,11 +2964,12 @@ func _move_enemies_to_slots(moves: Array) -> void:
 		for entry in enemies:
 			if entry["panel"] == panel:
 				entry["slot"] = slot_index
-		if panel.position == slot_positions[slot_index]:
+		if panel.position == slot_positions[slot_index] and panel.scale == slot_scales[slot_index]:
 			continue
 		if tween == null:
 			tween = create_tween().set_parallel(true)
 		tween.tween_property(panel, "position", slot_positions[slot_index], ENEMY_REPOSITION_SECONDS)
+		tween.tween_property(panel, "scale", slot_scales[slot_index], ENEMY_REPOSITION_SECONDS)
 	# Keeps the enemy list in left-to-right slot order, which target selection goes by.
 	enemies.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["slot"] < b["slot"])
 	if tween != null:
@@ -3093,8 +3143,8 @@ func _hide_article_panel() -> void:
 	_refresh_menu_selection()
 
 # Uses the highlighted article. A disabled one (none left) says so in the description panel instead.
-# One with targets_all_in_group goes on everyone it can target at once, with no picking. One that can only go on
-# its user is used straight away; otherwise the player first picks who it goes on.
+# One that can only go on its user is used straight away. One with targets_all_in_group goes on everyone it can
+# target at once, which the player only confirms; otherwise the player picks who it goes on.
 func _on_article_used(article_name: String) -> void:
 	var article: Resource = inventory.get(article_name)
 	if article == null:
@@ -3108,9 +3158,6 @@ func _on_article_used(article_name: String) -> void:
 		$DescriptionPanel/Description.text = "There is no one to use %s on" % article.name
 		return
 	_hide_article_panel()
-	if article.targets_all_in_group:
-		_use_article(article, targets)
-		return
 	if not article.targets_ally and not article.targets_enemy:
 		_use_article(article, [targets[0]])
 		return
@@ -3121,8 +3168,9 @@ func _on_article_used(article_name: String) -> void:
 	_begin_multi_target_selection(
 		targets,
 		start_index,
-		func(target: Dictionary) -> void:
-			_use_article(article, [target]),
+		article.targets_all_in_group,
+		func(chosen: Array[Dictionary]) -> void:
+			_use_article(article, chosen),
 		func() -> void:
 			_focus_active_ally_container()
 			$ArticlePanel.show()
@@ -3169,11 +3217,13 @@ func _collect_targets(action: Resource) -> Array[Dictionary]:
 			targets.append({"ally": member})
 	return targets
 
-# Starts picking a target from `targets` starting at `start_index`. Calls `on_confirm(target)` on accept
-# and `on_cancel()` on back.
-func _begin_multi_target_selection(targets: Array[Dictionary], start_index: int, on_confirm: Callable, on_cancel: Callable) -> void:
+# Starts picking a target from `targets` starting at `start_index`, or confirming all of them if `whole_group`.
+# Calls `on_confirm(chosen)` on accept, with an array of the one target picked or of all of them, and
+# `on_cancel()` on back.
+func _begin_multi_target_selection(targets: Array[Dictionary], start_index: int, whole_group: bool, on_confirm: Callable, on_cancel: Callable) -> void:
 	article_targets = targets
 	article_target_index = start_index
+	selecting_target_group = whole_group
 	article_target_confirm = on_confirm
 	article_target_cancel = on_cancel
 	selecting_article_target = true
@@ -3181,13 +3231,27 @@ func _begin_multi_target_selection(targets: Array[Dictionary], start_index: int,
 	_refresh_article_target_selection()
 
 # Shows the arrow on the selected target only (over an enemy, or in the top right corner of an ally's panel),
-# and puts its name in the name panel.
+# and puts its name in the name panel. For a whole group, shows every target's arrow and lists all their names.
 func _refresh_article_target_selection() -> void:
 	article_target_index = posmod(article_target_index, article_targets.size())
 	_hide_target_arrows()
+	if selecting_target_group:
+		for target in article_targets:
+			_article_target_arrow(target).show()
+		_show_target_names(_article_target_names(article_targets), article_targets.size() > 1)
+		return
 	var selected: Dictionary = article_targets[article_target_index]
 	_article_target_arrow(selected).show()
-	$EnemyNamePanel/EnemyName.text = _article_target_resource(selected).name
+	_show_target_names(_article_target_resource(selected).name, false)
+
+# The names of all the given targets, as "Roughage Vehicle, Lignolus, Flying Saucer".
+func _article_target_names(targets: Array[Dictionary]) -> String:
+	var names := ""
+	for target in targets:
+		if not names.is_empty():
+			names += ", "
+		names += _article_target_resource(target).name
+	return names
 
 # Hides the arrows and the name panel once an article's target is chosen or the selection is cancelled.
 func _end_article_target_selection() -> void:
@@ -3211,7 +3275,7 @@ func _article_target_resource(target: Dictionary) -> Resource:
 
 # Handles the keys while picking an article's target: left and right move through the targets (wrapping
 # from the enemies to the allies and back), accept uses the article on the selected one, and X/Esc goes
-# back to the article panel.
+# back to the article panel. With a whole group there is nothing to move through, and accept picks them all.
 func _article_target_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_left"):
 		article_target_index -= 1
@@ -3220,9 +3284,9 @@ func _article_target_input(event: InputEvent) -> void:
 		article_target_index += 1
 		_refresh_article_target_selection()
 	elif _is_accept(event):
-		var target: Dictionary = article_targets[article_target_index]
+		var chosen: Array[Dictionary] = article_targets if selecting_target_group else [article_targets[article_target_index]]
 		_end_article_target_selection()
-		article_target_confirm.call(target)
+		article_target_confirm.call(chosen)
 	elif _is_back(event):
 		_end_article_target_selection()
 		article_target_cancel.call()
@@ -3457,7 +3521,7 @@ func _restore_ally_containers() -> void:
 		container.visible = ally_container_layouts[container]["visible"]
 
 # Picks an exertion. Self-only ones resolve straight away; otherwise the player picks a target among the
-# allowed enemies and/or allies. If the active ally can't use it or there is no valid target, the
+# allowed enemies and/or allies, or confirms all of them at once for one with targets_all_in_group. If the active ally can't use it or there is no valid target, the
 # description panel says why and another exertion can be picked.
 func _on_exertion_pressed(exertion_name: String) -> void:
 	var exertion: Resource = ally.exertions_list[exertion_name]
@@ -3470,16 +3534,15 @@ func _on_exertion_pressed(exertion_name: String) -> void:
 		$DescriptionPanel/Description.text = "There is no one to use %s on" % exertion.name
 		return
 	if not exertion.targets_ally and not exertion.targets_enemy:
-		_resolve_exertion(exertion, targets[0])
+		_resolve_exertion(exertion, [targets[0]])
 		return
 	_hide_exert_panel()
 	_begin_multi_target_selection(
 		targets,
 		0,
-		func(target: Dictionary) -> void:
-			if target.has("enemy"):
-				_select_enemy(target["enemy"])
-			_resolve_exertion(exertion, target),
+		exertion.targets_all_in_group,
+		func(chosen: Array[Dictionary]) -> void:
+			_resolve_exertion(exertion, chosen),
 		func() -> void:
 			_focus_active_ally_container()
 			$ExertPanel.show()
@@ -3498,23 +3561,33 @@ func _exertion_unavailable_reason(exertion: Resource) -> String:
 		return "Not enough MT for %s" % exertion.name
 	return ""
 
-# Resolves any exertion for the active ally from its resource file, on the selected target (enemy or ally,
-# defaulting to the user for self-only exertions), and ends the turn, or ends the battle if that was the last
-# enemy or ally standing.
-func _resolve_exertion(exertion: Resource, target: Dictionary = {}) -> void:
+# Resolves any exertion for the active ally from its resource file, on its targets (just one, unless it has
+# targets_all_in_group), and ends the turn, or ends the battle if that was the last enemy or ally standing.
+# Each target gets the exertion's metric changes, then its conditions. What it does to its user, and its
+# conditions_on_party, only happen once, with the first target.
+func _resolve_exertion(exertion: Resource, targets: Array[Dictionary]) -> void:
 	var user := active_ally
-	var resolved_target := target if not target.is_empty() else {"ally": user}
+	if targets[0].has("enemy"):
+		_select_enemy(targets[0]["enemy"])
 	_set_cooldown_and_usage(user, exertion)
 	_hide_exert_panel()
 	display_text("%s decides to %s." % [ally.name, exertion.name])
 	await textbox_closed
 	await _play_action_animation(exertion.animation)
 	await _play_exertion_dialogue(exertion)
-	await _apply_metric_changes(exertion, ally, resolved_target)
-	_select_ally(user)
-	await _apply_exertion_conditions(exertion, ally, "", resolved_target)
-	if await _resolve_enemy_defeat():
-		return
+	for i in targets.size():
+		if targets[i].has("enemy"):
+			_select_enemy(targets[i]["enemy"])
+		await _apply_metric_changes(exertion, ally, targets[i], i == 0)
+		_select_ally(user)
+		await _apply_exertion_conditions(exertion, ally, "", targets[i], i == 0)
+		_select_ally(user)
+	# Enemies it defeated go down once every target has had its effects.
+	for target in targets:
+		if target.has("enemy"):
+			_select_enemy(target["enemy"])
+			if await _resolve_enemy_defeat():
+				return
 	if _living_allies().is_empty():
 		await _party_out_of_battle()
 		return
