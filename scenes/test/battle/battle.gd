@@ -442,7 +442,7 @@ func _play_enemy_animation(animation_name: StringName) -> void:
 
 # Starts picking which enemy to hit. The arrow shows over the selected enemy and its name in
 # EnemyNamePanel; left and right move between enemies still standing, accept calls on_confirm on the
-# chosen enemy, and back returns to the menu it came from.
+# chosen enemy, and back returns to the menu it came from. The active ally's name panel is hidden meanwhile.
 func _begin_target_selection(on_confirm: Callable) -> void:
 	var living := _living_enemies()
 	if living.is_empty():
@@ -450,6 +450,7 @@ func _begin_target_selection(on_confirm: Callable) -> void:
 	target_action = on_confirm
 	selecting_target = true
 	target_index = clampi(target_index, 0, living.size() - 1)
+	$NamePanel.hide()
 	$EnemyNamePanel.show()
 	_refresh_target_selection()
 
@@ -486,9 +487,11 @@ func _show_target_names(names: String, is_list: bool) -> void:
 		font_size -= 2
 	label.add_theme_font_size_override("font_size", font_size)
 
-# Hides the arrows and the enemy name panel once a target is chosen or the selection is cancelled.
+# Hides the arrows and the enemy name panel once a target is chosen or the selection is cancelled, and brings back
+# the active ally's name panel (the "commits an assault!" message hides it again straight away).
 func _end_target_selection() -> void:
 	selecting_target = false
+	$NamePanel.show()
 	for entry in enemies:
 		entry["arrow"].hide()
 	$EnemyNamePanel.hide()
@@ -3227,6 +3230,7 @@ func _begin_multi_target_selection(targets: Array[Dictionary], start_index: int,
 	article_target_confirm = on_confirm
 	article_target_cancel = on_cancel
 	selecting_article_target = true
+	$NamePanel.hide()
 	$EnemyNamePanel.show()
 	_refresh_article_target_selection()
 
@@ -3253,9 +3257,11 @@ func _article_target_names(targets: Array[Dictionary]) -> String:
 		names += _article_target_resource(target).name
 	return names
 
-# Hides the arrows and the name panel once an article's target is chosen or the selection is cancelled.
+# Hides the arrows and the targets' name panel once an article's or exertion's target is chosen or the selection is
+# cancelled, and brings back the active ally's name panel (the "used" / "decides to" message hides it again straight away).
 func _end_article_target_selection() -> void:
 	selecting_article_target = false
+	$NamePanel.show()
 	_hide_target_arrows()
 	$EnemyNamePanel.hide()
 
@@ -3284,7 +3290,9 @@ func _article_target_input(event: InputEvent) -> void:
 		article_target_index += 1
 		_refresh_article_target_selection()
 	elif _is_accept(event):
-		var chosen: Array[Dictionary] = article_targets if selecting_target_group else [article_targets[article_target_index]]
+		var chosen: Array[Dictionary] = [article_targets[article_target_index]]
+		if selecting_target_group:
+			chosen = article_targets
 		_end_article_target_selection()
 		article_target_confirm.call(chosen)
 	elif _is_back(event):

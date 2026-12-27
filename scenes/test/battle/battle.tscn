@@ -5,7 +5,7 @@
 [ext_resource type="Texture2D" uid="uid://bb7gaowvmiwqa" path="res://assets/background/battle/taiwan3.jpg" id="3_uuwk3"]
 [ext_resource type="FontFile" uid="uid://cjed4d02nrwc5" path="res://uxui/font/Courier Prime/Courier Prime Bold.ttf" id="4_uuwk3"]
 [ext_resource type="FontFile" uid="uid://daep05kl8e0hm" path="res://uxui/font/Lora/static/Lora-Regular.ttf" id="6_3u3hm"]
-[ext_resource type="Texture2D" uid="uid://0hc2uawkynk0" path="res://assets/misc/Selected_Enemy_Marker.png" id="6_ce6at"]
+[ext_resource type="Texture2D" uid="uid://dr7x3sssojnji" path="res://assets/misc/glove_pointer (scaled).png" id="6_f5pu5"]
 [ext_resource type="Texture2D" uid="uid://q77krs3skau6" path="res://assets/characters/ae/AE.png" id="7_3u3hm"]
 [ext_resource type="Texture2D" uid="uid://dudk4kgi571d5" path="res://assets/characters/npc/allies/Elizyka.png" id="8_ce6at"]
 [ext_resource type="Texture2D" uid="uid://c18yap2u76iwl" path="res://assets/characters/npc/allies/Kletzt.png" id="9_f5pu5"]
@@ -336,7 +336,7 @@ offset_left = -80.0
 offset_top = -74.0
 offset_bottom = 6.0
 grow_horizontal = 0
-texture = ExtResource("6_ce6at")
+texture = ExtResource("6_f5pu5")
 expand_mode = 1
 
 [node name="Enemy" type="TextureRect" parent="EnemiesController/1" unique_id=1696506467]
@@ -460,7 +460,7 @@ offset_left = -80.0
 offset_top = -74.0
 offset_bottom = 6.0
 grow_horizontal = 0
-texture = ExtResource("6_ce6at")
+texture = ExtResource("6_f5pu5")
 expand_mode = 1
 
 [node name="Enemy" type="TextureRect" parent="EnemiesController/2" unique_id=428314653]
@@ -585,7 +585,7 @@ offset_left = -80.0
 offset_top = -74.0
 offset_bottom = 6.0
 grow_horizontal = 0
-texture = ExtResource("6_ce6at")
+texture = ExtResource("6_f5pu5")
 expand_mode = 1
 
 [node name="Enemy" type="TextureRect" parent="EnemiesController/3" unique_id=91886395]
@@ -709,7 +709,7 @@ offset_left = -80.0
 offset_top = -74.0
 offset_bottom = 6.0
 grow_horizontal = 0
-texture = ExtResource("6_ce6at")
+texture = ExtResource("6_f5pu5")
 expand_mode = 1
 
 [node name="Enemy" type="TextureRect" parent="EnemiesController/4" unique_id=374719604]
@@ -834,7 +834,7 @@ offset_left = -80.0
 offset_top = -74.0
 offset_bottom = 6.0
 grow_horizontal = 0
-texture = ExtResource("6_ce6at")
+texture = ExtResource("6_f5pu5")
 expand_mode = 1
 
 [node name="Enemy" type="TextureRect" parent="EnemiesController/5" unique_id=1126954751]
@@ -958,7 +958,7 @@ offset_left = -80.0
 offset_top = -74.0
 offset_bottom = 6.0
 grow_horizontal = 0
-texture = ExtResource("6_ce6at")
+texture = ExtResource("6_f5pu5")
 expand_mode = 1
 
 [node name="Enemy" type="TextureRect" parent="EnemiesController/6" unique_id=368842797]
@@ -1992,10 +1992,14 @@ layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -110.0
-offset_bottom = 110.0
+offset_left = -94.0
+offset_top = 12.0
+offset_right = -14.0
+offset_bottom = 92.0
 grow_horizontal = 0
-texture = ExtResource("6_ce6at")
+texture = ExtResource("6_f5pu5")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="Portrait" type="TextureRect" parent="AeContainer" unique_id=722763652]
 layout_mode = 1
@@ -2231,10 +2235,14 @@ layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -110.0
-offset_bottom = 110.0
+offset_left = -94.0
+offset_top = 12.0
+offset_right = -14.0
+offset_bottom = 92.0
 grow_horizontal = 0
-texture = ExtResource("6_ce6at")
+texture = ExtResource("6_f5pu5")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="TextureRect" type="TextureRect" parent="Elizyka" unique_id=2051066340]
 layout_mode = 1
@@ -2476,10 +2484,14 @@ layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -110.0
-offset_bottom = 110.0
+offset_left = -94.0
+offset_top = 12.0
+offset_right = -14.0
+offset_bottom = 92.0
 grow_horizontal = 0
-texture = ExtResource("6_ce6at")
+texture = ExtResource("6_f5pu5")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="TextureRect" type="TextureRect" parent="Kletzt" unique_id=1170441983]
 layout_mode = 1
@@ -2721,10 +2733,14 @@ layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -110.0
-offset_bottom = 110.0
+offset_left = -94.0
+offset_top = 12.0
+offset_right = -14.0
+offset_bottom = 92.0
 grow_horizontal = 0
-texture = ExtResource("6_ce6at")
+texture = ExtResource("6_f5pu5")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="TextureRect" type="TextureRect" parent="Wilseffn" unique_id=995989203]
 layout_mode = 1
